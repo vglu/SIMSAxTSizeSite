@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityDuty xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvAdvisorMaintain</Name>
+	<Description>@SIMSAdvisor:DutyMaintainHelp</Description>
+	<Label>@SIMSAdvisor:DutyMaintain</Label>
+	<Privileges>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSAdvCleanupProcess</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSAdvDatabaseAccessProbeProcess</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSAdvEvaluateProcess</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSAdvFindingsDismiss</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSAdvRulesMaintain</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSFndSetupEnvironmentView</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSAdvSetupStatusView</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSAdvTelemetryGapView</Name>
+		</AxSecurityPrivilegeReference>
+	</Privileges>
+</AxSecurityDuty>

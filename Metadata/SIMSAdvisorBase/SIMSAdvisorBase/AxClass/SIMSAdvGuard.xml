@@ -1,0 +1,145 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvGuard</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Applies the three safeguards of a rule: evidence, forbidden actions and the managed environment.
+/// </summary>
+public final class SIMSAdvGuard
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>forbids</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a draft proposes an action that its rule forbids.
+    /// </summary>
+    /// <param name = "_rule">The rule.</param>
+    /// <param name = "_proposedActions">The bits of the actions that the draft proposes.</param>
+    /// <returns>true if the rule forbids one of the actions; otherwise, false.</returns>
+    public static boolean forbids(SIMSAdvRule _rule, int _proposedActions)
+    {
+        return (_rule.ForbiddenActions & _proposedActions) != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>forbidsDraft</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a draft proposes an action that its rule or its own object forbids.
+    /// </summary>
+    /// <param name = "_rule">The rule.</param>
+    /// <param name = "_draft">The draft.</param>
+    /// <returns>true if one of the proposed actions is forbidden; otherwise, false.</returns>
+    public static boolean forbidsDraft(SIMSAdvRule _rule, SIMSAdvFindingDraft _draft)
+    {
+        return SIMSAdvGuard::forbids(_rule, _draft.parmProposedActions())
+            || (_draft.parmObjectForbiddenActions() & _draft.parmProposedActions()) != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isPrivate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a draft keeps the privacy rules of the advisors.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule, its settings and the module.</param>
+    /// <param name = "_draft">The draft.</param>
+    /// <returns>true if the caption is masked where the module hides names and the evidence holds numbers only.</returns>
+    /// <remarks>
+    /// A statement text, a parameter value or a user name never reaches a finding: texts come from labels.
+    /// </remarks>
+    public static boolean isPrivate(SIMSAdvRuleContext _ruleContext, SIMSAdvFindingDraft _draft)
+    {
+        if (_ruleContext.hideNames() && !_draft.parmObjectCaptionMasked())
+        {
+            return false;
+        }
+
+        return SIMSAdvGuard::holdsNumbersOnly(_draft.parmEvidenceData());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>holdsNumbersOnly</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether every element of an evidence container is a number, an enum value or a date.
+    /// </summary>
+    /// <param name = "_evidence">The evidence of a draft.</param>
+    /// <returns>true if no element is a string, a container or an object; otherwise, false.</returns>
+    public static boolean holdsNumbersOnly(container _evidence)
+    {
+        int i;
+
+        for (i = 1; i <= conLen(_evidence); i++)
+        {
+            switch (typeOf(conPeek(_evidence, i)))
+            {
+                case Types::Integer:
+                case Types::Int64:
+                case Types::Real:
+                case Types::Enum:
+                case Types::Date:
+                case Types::UtcDateTime:
+                    break;
+
+                default:
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isRankable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a finding may be ranked and counted on a card.
+    /// </summary>
+    /// <param name = "_rule">The rule.</param>
+    /// <param name = "_draft">The draft.</param>
+    /// <returns>true for an evidence-based rule that is not an opinion and a draft with local evidence.</returns>
+    public static boolean isRankable(SIMSAdvRule _rule, SIMSAdvFindingDraft _draft)
+    {
+        return _rule.IsEvidenceBased == NoYes::Yes
+            && _rule.Confidence != SIMSAdvConfidenceType::Opinion
+            && _draft.parmHasLocalEvidence();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>appliesHere</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the client can act on the rule in this environment.
+    /// </summary>
+    /// <param name = "_rule">The rule.</param>
+    /// <returns>false for a rule that only support or the vendor can act on in a managed environment.</returns>
+    public static boolean appliesHere(SIMSAdvRule _rule)
+    {
+        if (_rule.ManagedApplicability == SIMSAdvManagedApplicabilityType::ClientCan)
+        {
+            return true;
+        }
+
+        return !SIMSAdvEnvironment::isManaged();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

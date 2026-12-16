@@ -1,0 +1,46 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFindingDismiss</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Dismisses the selected finding of the findings page.
+/// </summary>
+internal final class SIMSAdvFindingDismiss
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Dismisses the finding of the caller and refreshes the page.
+    /// </summary>
+    /// <param name = "_args">The arguments; the record is the finding.</param>
+    public static void main(Args _args)
+    {
+        SIMSAdvFinding finding;
+        FormDataSource dataSource;
+
+        if (!_args || !_args.record() || _args.dataset() != tableNum(SIMSAdvFinding))
+        {
+            throw error("@SIMSAdvisor:ErrorNoFindingSelected");
+        }
+
+        finding = _args.record();
+        SIMSAdvFindingWriter::construct().dismiss(finding.RecId);
+
+        dataSource = FormDataUtil::getFormDataSource(finding);
+
+        if (dataSource)
+        {
+            dataSource.research(true);
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

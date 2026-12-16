@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityPrivilege xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndSetupEnvironmentView</Name>
+	<Description>@SIMSFoundation:PrivilegeSetupEnvironmentViewDescription</Description>
+	<Label>@SIMSFoundation:PrivilegeSetupEnvironmentView</Label>
+	<DataEntityPermissions />
+	<DirectAccessPermissions />
+	<EntryPoints>
+		<AxSecurityEntryPointReference>
+			<Name>SIMSFndSetupEnvironmentPart</Name>
+			<Grant>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectName>SIMSFndSetupEnvironmentPart</ObjectName>
+			<ObjectType>MenuItemDisplay</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+	</EntryPoints>
+	<FormControlOverrides />
+</AxSecurityPrivilege>

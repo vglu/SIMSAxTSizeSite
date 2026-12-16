@@ -1,0 +1,381 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvRuleSeedLoader</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Loads the rules and settings that a module ships in its JSON resource.
+/// </summary>
+/// <remarks>
+/// A missing rule or setting is inserted. A rule whose shipped version is higher gets its shipped fields;
+/// the fields of the client (enabled, administrator only, the value of a setting) are never changed.
+/// </remarks>
+public final class SIMSAdvRuleSeedLoader
+{
+    private const str RowKind = 'Row';
+    private const str RowKindSetting = 'Setting';
+    private const str ListSeparator = ';';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the loader.
+    /// </summary>
+    /// <returns>The loader.</returns>
+    public static SIMSAdvRuleSeedLoader construct()
+    {
+        return new SIMSAdvRuleSeedLoader();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>loadAll</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Loads the seeds of all installed modules.
+    /// </summary>
+    /// <returns>The number of rules inserted or updated.</returns>
+    public static int loadAll()
+    {
+        ListEnumerator moduleEnumerator = SIMSAdvModuleRegistry::installed().getEnumerator();
+        SIMSAdvRuleSeedLoader loader = SIMSAdvRuleSeedLoader::construct();
+        int changed;
+
+        while (moduleEnumerator.moveNext())
+        {
+            changed += loader.load(moduleEnumerator.current());
+        }
+
+        return changed;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>loadMissing</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Loads the seed of every installed module that has no rule yet.
+    /// </summary>
+    /// <returns>The number of rules inserted.</returns>
+    public static int loadMissing()
+    {
+        ListEnumerator moduleEnumerator = SIMSAdvModuleRegistry::installed().getEnumerator();
+        SIMSAdvRuleSeedLoader loader = SIMSAdvRuleSeedLoader::construct();
+        SIMSAdvIModule module;
+        SIMSAdvRule rule;
+        int changed;
+
+        while (moduleEnumerator.moveNext())
+        {
+            module = moduleEnumerator.current();
+
+            select firstOnly RecId from rule
+                where rule.Module == module.module();
+
+            if (!rule.RecId)
+            {
+                changed += loader.load(module);
+            }
+        }
+
+        return changed;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>load</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Loads the seed resource of one module.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <returns>The number of rules inserted or updated.</returns>
+    public int load(SIMSAdvIModule _module)
+    {
+        if (!_module || !_module.seedResource())
+        {
+            return 0;
+        }
+
+        return this.loadText(_module.module(), SIMSAdvRuleSeedLoader::resourceText(_module.seedResource()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>loadText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Loads rule and setting rows from a JSON array; the rules of the module come first in the array.
+    /// </summary>
+    /// <param name = "_module">The module that owns the rules.</param>
+    /// <param name = "_json">The JSON array.</param>
+    /// <returns>The number of rules inserted or updated.</returns>
+    internal int loadText(SIMSAdvModuleType _module, str _json)
+    {
+        Newtonsoft.Json.Linq.JArray rows = Newtonsoft.Json.Linq.JArray::Parse(_json);
+        Newtonsoft.Json.Linq.JToken rowToken;
+        Set changedRules = new Set(Types::String);
+        int rowCount = rows.get_Count();
+        int rowNumber;
+
+        ttsbegin;
+
+        for (rowNumber = 0; rowNumber < rowCount; rowNumber++)
+        {
+            rowToken = rows.get_Item(rowNumber);
+
+            if (SIMSAdvRuleSeedLoader::text(rowToken, RowKind) == RowKindSetting)
+            {
+                this.loadSetting(rowToken, changedRules);
+            }
+            else if (this.loadRule(_module, rowToken))
+            {
+                changedRules.add(SIMSAdvRuleSeedLoader::text(rowToken, fieldStr(SIMSAdvRule, RuleId)));
+            }
+        }
+
+        ttscommit;
+
+        return changedRules.elements();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>loadRule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Inserts a rule, or updates its shipped fields when the shipped version is higher.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_rowToken">The JSON row of the rule.</param>
+    /// <returns>true if the rule was inserted or updated; otherwise, false.</returns>
+    private boolean loadRule(SIMSAdvModuleType _module, Newtonsoft.Json.Linq.JToken _rowToken)
+    {
+        SIMSAdvRuleId ruleId = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, RuleId));
+        SIMSAdvRuleVersion version = str2Int(SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, Version)));
+        SIMSAdvRule rule = SIMSAdvRule::find(ruleId, true);
+
+        if (!ruleId)
+        {
+            return false;
+        }
+
+        if (!SIMSAdvRuleSeedLoader::hasSafeguards(_rowToken))
+        {
+            warning(strFmt("@SIMSAdvisor:WarningSeedRuleWithoutSafeguards", ruleId));
+            return false;
+        }
+
+        if (rule.RecId && rule.Version >= version)
+        {
+            return false;
+        }
+
+        rule.RuleId = ruleId;
+        rule.Module = _module;
+        rule.Version = version;
+        rule.Family = symbol2Enum(enumNum(SIMSAdvFamilyType), SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, Family)));
+        rule.EvaluatorKind = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, EvaluatorKind));
+        rule.Mode = symbol2Enum(enumNum(SIMSAdvModeType), SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, Mode)));
+        rule.OwnerRole = symbol2Enum(enumNum(SIMSAdvOwnerRoleType), SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, OwnerRole)));
+        rule.Confidence = symbol2Enum(enumNum(SIMSAdvConfidenceType), SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, Confidence)));
+        rule.IsEvidenceBased = SIMSAdvRuleSeedLoader::flag(_rowToken, fieldStr(SIMSAdvRule, IsEvidenceBased));
+        rule.ForbiddenActions = SIMSAdvRuleSeedLoader::actionBits(SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, ForbiddenActions)));
+        rule.ManagedApplicability = symbol2Enum(enumNum(SIMSAdvManagedApplicabilityType), SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, ManagedApplicability)));
+        rule.TitleLabel = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, TitleLabel));
+        rule.CauseLabel = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, CauseLabel));
+        rule.ActionLabel = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, ActionLabel));
+        rule.WhereLabel = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, WhereLabel));
+        rule.RiskLabel = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, RiskLabel));
+        rule.VerifyLabel = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, VerifyLabel));
+        rule.WhereMenuItem = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, WhereMenuItem));
+        rule.WhereMenuItemType = symbol2Enum(enumNum(MenuItemType), SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, WhereMenuItemType)));
+        rule.RecommendationPortalId = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, RecommendationPortalId));
+        rule.TelemetryGapRuleId = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, TelemetryGapRuleId));
+        rule.AliasRuleId = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, AliasRuleId));
+
+        if (rule.RecId)
+        {
+            rule.update();
+            return true;
+        }
+
+        rule.Enabled = SIMSAdvRuleSeedLoader::flag(_rowToken, fieldStr(SIMSAdvRule, Enabled));
+        rule.AdministratorOnly = SIMSAdvRuleSeedLoader::flag(_rowToken, fieldStr(SIMSAdvRule, AdministratorOnly));
+        rule.insert();
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>loadSetting</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Inserts a setting of a rule, or updates its shipped fields when its rule was loaded in this pass.
+    /// </summary>
+    /// <param name = "_rowToken">The JSON row of the setting.</param>
+    /// <param name = "_changedRules">The rules inserted or updated in this pass.</param>
+    private void loadSetting(Newtonsoft.Json.Linq.JToken _rowToken, Set _changedRules)
+    {
+        SIMSAdvRuleId ruleId = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRuleSetting, RuleId));
+        SIMSAdvSettingName name = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRuleSetting, Name));
+        SIMSAdvRuleSetting ruleSetting = SIMSAdvRuleSetting::find(ruleId, name, true);
+
+        if (!ruleId || !name || !SIMSAdvRule::exist(ruleId))
+        {
+            return;
+        }
+
+        if (ruleSetting.RecId && !_changedRules.in(ruleId))
+        {
+            return;
+        }
+
+        ruleSetting.RuleId = ruleId;
+        ruleSetting.Name = name;
+        ruleSetting.Unit = symbol2Enum(enumNum(SIMSAdvUnitType), SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRuleSetting, Unit)));
+        ruleSetting.DefaultValue = str2Num(SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRuleSetting, DefaultValue)));
+        ruleSetting.TextValue = SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRuleSetting, TextValue));
+
+        if (ruleSetting.RecId)
+        {
+            ruleSetting.update();
+            return;
+        }
+
+        ruleSetting.Value = ruleSetting.DefaultValue;
+        ruleSetting.IsOverridden = NoYes::No;
+        ruleSetting.insert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasSafeguards</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a rule row names its three safeguards; an empty list of forbidden actions counts as named.
+    /// </summary>
+    /// <param name = "_rowToken">The JSON row of the rule.</param>
+    /// <returns>true if the evidence flag, the forbidden actions and the managed applicability are present; otherwise, false.</returns>
+    internal static boolean hasSafeguards(Newtonsoft.Json.Linq.JToken _rowToken)
+    {
+        return !CLRInterop::isNull(_rowToken.get_Item(fieldStr(SIMSAdvRule, IsEvidenceBased)))
+            && !CLRInterop::isNull(_rowToken.get_Item(fieldStr(SIMSAdvRule, ForbiddenActions)))
+            && SIMSAdvRuleSeedLoader::text(_rowToken, fieldStr(SIMSAdvRule, ManagedApplicability)) != '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>actionBits</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Converts a list of action names separated by semicolons into the bits of the actions.
+    /// </summary>
+    /// <param name = "_names">The names of the values of <c>SIMSAdvForbiddenActionType</c>.</param>
+    /// <returns>The bits.</returns>
+    public static int actionBits(str _names)
+    {
+        container names = str2con(_names, ListSeparator, false);
+        str name;
+        int forbiddenBits;
+        int i;
+
+        for (i = 1; i <= conLen(names); i++)
+        {
+            name = strLTrim(strRTrim(conPeek(names, i)));
+
+            if (name)
+            {
+                forbiddenBits = forbiddenBits | SIMSAdvConstants::forbiddenBit(symbol2Enum(enumNum(SIMSAdvForbiddenActionType), name));
+            }
+        }
+
+        return forbiddenBits;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>resourceText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the text of a JSON resource.
+    /// </summary>
+    /// <param name = "_resourceName">The name of the resource.</param>
+    /// <returns>The text.</returns>
+    private static str resourceText(str _resourceName)
+    {
+        ResourceNode resourceNode = SysResource::getResourceNode(_resourceName);
+        BinData binData = new BinData();
+
+        if (!resourceNode)
+        {
+            throw error(strFmt("@SIMSAdvisor:ErrorSeedResourceMissing", _resourceName));
+        }
+
+        resourceNode.AOTload();
+        binData.setData(SysResource::getResourceNodeData(resourceNode));
+
+        return binData.getStrData();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>text</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a property of a JSON row as text.
+    /// </summary>
+    /// <param name = "_rowToken">The row.</param>
+    /// <param name = "_name">The name of the property, equal to the field name.</param>
+    /// <returns>The value; empty when the property is missing.</returns>
+    private static str text(Newtonsoft.Json.Linq.JToken _rowToken, str _name)
+    {
+        Newtonsoft.Json.Linq.JToken value = _rowToken.get_Item(_name);
+
+        return CLRInterop::isNull(value) ? '' : value.ToString();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>flag</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a property of a JSON row as a yes or no value; 1 is yes.
+    /// </summary>
+    /// <param name = "_rowToken">The row.</param>
+    /// <param name = "_name">The name of the property.</param>
+    /// <returns>The value.</returns>
+    private static NoYes flag(Newtonsoft.Json.Linq.JToken _rowToken, str _name)
+    {
+        return str2Int(SIMSAdvRuleSeedLoader::text(_rowToken, _name)) ? NoYes::Yes : NoYes::No;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

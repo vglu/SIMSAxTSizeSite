@@ -1,0 +1,213 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvRuleSetting</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One setting of an advisor rule; the client may override the number, the shipped default stays.
+/// </summary>
+public class SIMSAdvRuleSetting extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds a setting of a rule.
+    /// </summary>
+    /// <param name = "_ruleId">The rule ID.</param>
+    /// <param name = "_name">The name of the setting.</param>
+    /// <param name = "_forUpdate">true to select the record for update.</param>
+    /// <returns>The setting; an empty buffer when it does not exist.</returns>
+    public static SIMSAdvRuleSetting find(SIMSAdvRuleId _ruleId, SIMSAdvSettingName _name, boolean _forUpdate = false)
+    {
+        SIMSAdvRuleSetting ruleSetting;
+
+        if (_ruleId && _name)
+        {
+            ruleSetting.selectForUpdate(_forUpdate);
+
+            select firstonly ruleSetting
+                where ruleSetting.RuleId == _ruleId
+                   && ruleSetting.Name == _name;
+        }
+
+        return ruleSetting;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>modifiedField</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Marks the value as the value of the client when the user changes it.
+    /// </summary>
+    /// <param name = "_fieldId">The ID of the changed field.</param>
+    public void modifiedField(FieldId _fieldId)
+    {
+        super(_fieldId);
+
+        if (_fieldId == fieldNum(SIMSAdvRuleSetting, Value))
+        {
+            this.IsOverridden = this.Value != this.DefaultValue ? NoYes::Yes : NoYes::No;
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>
+	<DeveloperDocumentation>One row per rule and setting: the threshold or the pattern of a rule. About 250 rows; removed with the rule.</DeveloperDocumentation>
+	<Label>@SIMSAdvisor:TableRuleSetting</Label>
+	<TableGroup>Parameter</TableGroup>
+	<TitleField1>RuleId</TitleField1>
+	<TitleField2>Name</TitleField2>
+	<CacheLookup>Found</CacheLookup>
+	<ClusteredIndex>RuleNameIdx</ClusteredIndex>
+	<PrimaryIndex>RuleNameIdx</PrimaryIndex>
+	<ReplacementKey>RuleNameIdx</ReplacementKey>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>SettingList</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>Name</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Unit</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>DefaultValue</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Value</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IsOverridden</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>TextValue</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>RuleId</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvRuleId</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Name</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvSettingName</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Unit</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvUnitType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>DefaultValue</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvMeasure</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldDefaultValueHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldDefaultValue</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>Value</Name>
+			<ExtendedDataType>SIMSAdvMeasure</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldSettingValueHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldSettingValue</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsOverridden</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldIsOverriddenHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldIsOverridden</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TextValue</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvSettingText</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>RuleNameIdx</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>RuleId</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>Name</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations>
+		<AxTableRelation>
+			<Name>SIMSAdvRule</Name>
+			<Cardinality>ZeroMore</Cardinality>
+			<RelatedTable>SIMSAdvRule</RelatedTable>
+			<RelatedTableCardinality>ZeroOne</RelatedTableCardinality>
+			<RelationshipType>Association</RelationshipType>
+			<Validate>No</Validate>
+			<Constraints>
+				<AxTableRelationConstraint xmlns=""
+					i:type="AxTableRelationConstraintField">
+					<Name>RuleId</Name>
+					<Field>RuleId</Field>
+					<RelatedField>RuleId</RelatedField>
+				</AxTableRelationConstraint>
+			</Constraints>
+		</AxTableRelation>
+	</Relations>
+	<StateMachines />
+</AxTable>

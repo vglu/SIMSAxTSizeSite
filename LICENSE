@@ -1,3 +1,12 @@
+This repository contains parts under different licenses.
+
+- Metadata/SIMSFoundation and Metadata/SIMSAdvisorBase: SIMS Source-Available
+  License 1.0, see the LICENSE file in each folder. The MIT License below does
+  NOT apply to them.
+- Everything else, including Metadata/SIMSTSizeBase: the MIT License below.
+
+----------------------------------------------------------------------
+
 MIT License
 
 Copyright (c) 2026 SIMS

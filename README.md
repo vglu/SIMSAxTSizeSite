@@ -31,3 +31,12 @@ SIMSFoundation, SIMSAdvisorBase, SIMSTSizeBase. Besides these, they need Microso
 - On cloud environments some database statistics may be refused. This has not been verified on production.
 
 Installation: [INSTALL.md](INSTALL.md).
+
+## Licenses
+| Model | License | Use | Modify | Sell |
+|---|---|---|---|---|
+| [SIMSTSizeBase](Metadata/SIMSTSizeBase) | [MIT](Metadata/SIMSTSizeBase/LICENSE) | yes | yes | yes |
+| [SIMSFoundation](Metadata/SIMSFoundation) | [SIMS Source-Available 1.0](Metadata/SIMSFoundation/LICENSE) | yes, unmodified | no | no |
+| [SIMSAdvisorBase](Metadata/SIMSAdvisorBase) | [SIMS Source-Available 1.0](Metadata/SIMSAdvisorBase/LICENSE) | yes, unmodified | no | no |
+
+SIMSFoundation and SIMSAdvisorBase are source-available, not open source.

@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndSetupIssue</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One setup issue in memory: code, severity, text and the menu item of the page that fixes it.
+/// </summary>
+public final class SIMSFndSetupIssue
+{
+    private SIMSFndSetupIssueCode code;
+    private SIMSFndSetupSeverityType severity;
+    private SIMSFndSetupIssueText text;
+    private SIMSFndMenuItemName fixMenuItemName;
+    private MenuItemType fixMenuItemType;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    private void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a setup issue.
+    /// </summary>
+    /// <param name = "_code">The code of the issue, stable for tests</param>
+    /// <param name = "_severity">The severity</param>
+    /// <param name = "_text">The text, already formatted</param>
+    /// <param name = "_fixMenuItemName">The menu item of the page that fixes the issue; optional</param>
+    /// <param name = "_fixMenuItemType">The type of that menu item; Display by default</param>
+    /// <returns>The issue.</returns>
+    public static SIMSFndSetupIssue construct(SIMSFndSetupIssueCode _code, SIMSFndSetupSeverityType _severity, str _text,
+        str _fixMenuItemName = '', MenuItemType _fixMenuItemType = MenuItemType::Display)
+    {
+        SIMSFndSetupIssue issue = new SIMSFndSetupIssue();
+
+        issue.code = _code;
+        issue.severity = _severity;
+        issue.text = _text;
+        issue.fixMenuItemName = _fixMenuItemName;
+        issue.fixMenuItemType = _fixMenuItemType;
+
+        return issue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>code</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the code of the issue.
+    /// </summary>
+    /// <returns>The code.</returns>
+    public SIMSFndSetupIssueCode code()
+    {
+        return code;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>severity</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the severity of the issue.
+    /// </summary>
+    /// <returns>The severity.</returns>
+    public SIMSFndSetupSeverityType severity()
+    {
+        return severity;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>text</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the text of the issue.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public SIMSFndSetupIssueText text()
+    {
+        return text;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fixMenuItemName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the menu item of the page that fixes the issue.
+    /// </summary>
+    /// <returns>The name of the menu item; empty when there is none.</returns>
+    public SIMSFndMenuItemName fixMenuItemName()
+    {
+        return fixMenuItemName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fixMenuItemType</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the type of the menu item of the page that fixes the issue.
+    /// </summary>
+    /// <returns>The type of the menu item.</returns>
+    public MenuItemType fixMenuItemType()
+    {
+        return fixMenuItemType;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

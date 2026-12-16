@@ -1,0 +1,590 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <BuildTasksDirectory Condition=" '$(BuildTasksDirectory)' == ''">$(MSBuildProgramFiles32)\MSBuild\Microsoft\Dynamics\AX</BuildTasksDirectory>
+    <Model>SIMSAdvisorBase</Model>
+    <TargetFrameworkVersion>v4.6</TargetFrameworkVersion>
+    <OutputPath>bin</OutputPath>
+    <SchemaVersion>2.0</SchemaVersion>
+    <GenerateCrossReferences>True</GenerateCrossReferences>
+    <RunAppCheckerRules>False</RunAppCheckerRules>
+    <LogAppcheckerDiagsAsErrors>False</LogAppcheckerDiagsAsErrors>
+    <DeployOnline>False</DeployOnline>
+    <ProjectGuid>{9c23b9fb-b868-4442-9fd8-04a575d11fa5}</ProjectGuid>
+    <Name>SIMSAdvisorBase</Name>
+    <RootNamespace>SIMSAdvisorBase</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
+    <Configuration>Debug</Configuration>
+    <DBSyncInBuild>False</DBSyncInBuild>
+    <GenerateFormAdaptors>False</GenerateFormAdaptors>
+    <Company>
+    </Company>
+    <Partition>initial</Partition>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DataEntityExpandParentChildRelations>False</DataEntityExpandParentChildRelations>
+    <DataEntityUseLabelTextAsFieldName>False</DataEntityUseLabelTextAsFieldName>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DebugSymbols>true</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <ItemGroup>
+    <Folder Include="Action Menu Items\" />
+    <Folder Include="Base Enums\" />
+    <Folder Include="Classes\" />
+    <Folder Include="Configuration Keys\" />
+    <Folder Include="Display Menu Items\" />
+    <Folder Include="EDT Integers\" />
+    <Folder Include="EDT Reals\" />
+    <Folder Include="EDT Strings\" />
+    <Folder Include="Extended Data Types\" />
+    <Folder Include="Forms\" />
+    <Folder Include="Label Files\" />
+    <Folder Include="Menu Extensions\" />
+    <Folder Include="Security Duties\" />
+    <Folder Include="Security Privileges\" />
+    <Folder Include="Tables\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="AxClass\SIMSAdvCardFacts">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvCardFacts</Name>
+      <Link>Classes\SIMSAdvCardFacts</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvCleanupController">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvCleanupController</Name>
+      <Link>Classes\SIMSAdvCleanupController</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvCleanupService">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvCleanupService</Name>
+      <Link>Classes\SIMSAdvCleanupService</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvConstants">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvConstants</Name>
+      <Link>Classes\SIMSAdvConstants</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvDatabaseAccessProbe">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvDatabaseAccessProbe</Name>
+      <Link>Classes\SIMSAdvDatabaseAccessProbe</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvElementOwner">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvElementOwner</Name>
+      <Link>Classes\SIMSAdvElementOwner</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvEnvironment">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEnvironment</Name>
+      <Link>Classes\SIMSAdvEnvironment</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvEvaluationContract">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEvaluationContract</Name>
+      <Link>Classes\SIMSAdvEvaluationContract</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvEvaluationController">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEvaluationController</Name>
+      <Link>Classes\SIMSAdvEvaluationController</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvEvaluationService">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEvaluationService</Name>
+      <Link>Classes\SIMSAdvEvaluationService</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvEvaluator">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEvaluator</Name>
+      <Link>Classes\SIMSAdvEvaluator</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvFindingsAdvisorRule">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsAdvisorRule</Name>
+      <Link>Classes\SIMSAdvFindingsAdvisorRule</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvEvaluatorAttribute">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEvaluatorAttribute</Name>
+      <Link>Classes\SIMSAdvEvaluatorAttribute</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvFindingAccess">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingAccess</Name>
+      <Link>Classes\SIMSAdvFindingAccess</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvFindingDismiss">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingDismiss</Name>
+      <Link>Classes\SIMSAdvFindingDismiss</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvFindingDraft">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingDraft</Name>
+      <Link>Classes\SIMSAdvFindingDraft</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvFindingFilter">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingFilter</Name>
+      <Link>Classes\SIMSAdvFindingFilter</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvFindingSink">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingSink</Name>
+      <Link>Classes\SIMSAdvFindingSink</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvFindingWriter">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingWriter</Name>
+      <Link>Classes\SIMSAdvFindingWriter</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvGuard">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvGuard</Name>
+      <Link>Classes\SIMSAdvGuard</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvIModule">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvIModule</Name>
+      <Link>Classes\SIMSAdvIModule</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvMeasureResult">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvMeasureResult</Name>
+      <Link>Classes\SIMSAdvMeasureResult</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvModuleBase">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvModuleBase</Name>
+      <Link>Classes\SIMSAdvModuleBase</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvModuleRegistry">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvModuleRegistry</Name>
+      <Link>Classes\SIMSAdvModuleRegistry</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvPageLink">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvPageLink</Name>
+      <Link>Classes\SIMSAdvPageLink</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvRuleContext">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleContext</Name>
+      <Link>Classes\SIMSAdvRuleContext</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvRuleSeedLoader">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleSeedLoader</Name>
+      <Link>Classes\SIMSAdvRuleSeedLoader</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvSetup">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvSetup</Name>
+      <Link>Classes\SIMSAdvSetup</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvSetupStatus">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvSetupStatus</Name>
+      <Link>Classes\SIMSAdvSetupStatus</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvTelemetryFlagEvaluator">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvTelemetryFlagEvaluator</Name>
+      <Link>Classes\SIMSAdvTelemetryFlagEvaluator</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvTelemetryFlags">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvTelemetryFlags</Name>
+      <Link>Classes\SIMSAdvTelemetryFlags</Link>
+    </Content>
+    <Content Include="AxTable\SIMSAdvConfirmation">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvConfirmation</Name>
+      <Link>Tables\SIMSAdvConfirmation</Link>
+    </Content>
+    <Content Include="AxTable\SIMSAdvFinding">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFinding</Name>
+      <Link>Tables\SIMSAdvFinding</Link>
+    </Content>
+    <Content Include="AxTable\SIMSAdvParameters">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvParameters</Name>
+      <Link>Tables\SIMSAdvParameters</Link>
+    </Content>
+    <Content Include="AxTable\SIMSAdvRule">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRule</Name>
+      <Link>Tables\SIMSAdvRule</Link>
+    </Content>
+    <Content Include="AxTable\SIMSAdvRuleRun">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleRun</Name>
+      <Link>Tables\SIMSAdvRuleRun</Link>
+    </Content>
+    <Content Include="AxTable\SIMSAdvRuleSetting">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleSetting</Name>
+      <Link>Tables\SIMSAdvRuleSetting</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvConfidenceType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvConfidenceType</Name>
+      <Link>Base Enums\SIMSAdvConfidenceType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvElementOwnerType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvElementOwnerType</Name>
+      <Link>Base Enums\SIMSAdvElementOwnerType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvFamilyType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFamilyType</Name>
+      <Link>Base Enums\SIMSAdvFamilyType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvFindingShowType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingShowType</Name>
+      <Link>Base Enums\SIMSAdvFindingShowType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvFindingStateType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingStateType</Name>
+      <Link>Base Enums\SIMSAdvFindingStateType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvFlagStateType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFlagStateType</Name>
+      <Link>Base Enums\SIMSAdvFlagStateType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvForbiddenActionType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvForbiddenActionType</Name>
+      <Link>Base Enums\SIMSAdvForbiddenActionType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvManagedApplicabilityType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvManagedApplicabilityType</Name>
+      <Link>Base Enums\SIMSAdvManagedApplicabilityType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvModeType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvModeType</Name>
+      <Link>Base Enums\SIMSAdvModeType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvModuleType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvModuleType</Name>
+      <Link>Base Enums\SIMSAdvModuleType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvObjectType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvObjectType</Name>
+      <Link>Base Enums\SIMSAdvObjectType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvOwnerRoleType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvOwnerRoleType</Name>
+      <Link>Base Enums\SIMSAdvOwnerRoleType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvRunResultType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRunResultType</Name>
+      <Link>Base Enums\SIMSAdvRunResultType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvUnitType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvUnitType</Name>
+      <Link>Base Enums\SIMSAdvUnitType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvWithdrawReasonType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvWithdrawReasonType</Name>
+      <Link>Base Enums\SIMSAdvWithdrawReasonType</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvCount">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvCount</Name>
+      <Link>EDT Integers\SIMSAdvCount</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvDateTime">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvDateTime</Name>
+      <Link>Extended Data Types\SIMSAdvDateTime</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvDedupKey">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvDedupKey</Name>
+      <Link>EDT Strings\SIMSAdvDedupKey</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvDurationMs">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvDurationMs</Name>
+      <Link>EDT Integers\SIMSAdvDurationMs</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvEffectGB">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEffectGB</Name>
+      <Link>EDT Reals\SIMSAdvEffectGB</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvEffectMinutes">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEffectMinutes</Name>
+      <Link>EDT Reals\SIMSAdvEffectMinutes</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvEvaluatorKind">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEvaluatorKind</Name>
+      <Link>EDT Strings\SIMSAdvEvaluatorKind</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvFindingTitle">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingTitle</Name>
+      <Link>EDT Strings\SIMSAdvFindingTitle</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvForbiddenActions">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvForbiddenActions</Name>
+      <Link>EDT Integers\SIMSAdvForbiddenActions</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvLabelId">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvLabelId</Name>
+      <Link>EDT Strings\SIMSAdvLabelId</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvMeasure">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvMeasure</Name>
+      <Link>EDT Reals\SIMSAdvMeasure</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvMeasurementRef">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvMeasurementRef</Name>
+      <Link>EDT Integers\SIMSAdvMeasurementRef</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvMenuItemName">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvMenuItemName</Name>
+      <Link>EDT Strings\SIMSAdvMenuItemName</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvObjectCaption">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvObjectCaption</Name>
+      <Link>EDT Strings\SIMSAdvObjectCaption</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvObjectKey">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvObjectKey</Name>
+      <Link>EDT Strings\SIMSAdvObjectKey</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvRecommendationId">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRecommendationId</Name>
+      <Link>EDT Strings\SIMSAdvRecommendationId</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvRetentionDays">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRetentionDays</Name>
+      <Link>EDT Integers\SIMSAdvRetentionDays</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvRuleId">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleId</Name>
+      <Link>EDT Strings\SIMSAdvRuleId</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvRuleVersion">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleVersion</Name>
+      <Link>EDT Integers\SIMSAdvRuleVersion</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvSettingName">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvSettingName</Name>
+      <Link>EDT Strings\SIMSAdvSettingName</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSAdvSettingText">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvSettingText</Name>
+      <Link>EDT Strings\SIMSAdvSettingText</Link>
+    </Content>
+    <Content Include="AxForm\SIMSAdvFindings">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindings</Name>
+      <Link>Forms\SIMSAdvFindings</Link>
+    </Content>
+    <Content Include="AxForm\SIMSAdvFindingsPart">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsPart</Name>
+      <Link>Forms\SIMSAdvFindingsPart</Link>
+    </Content>
+    <Content Include="AxForm\SIMSAdvParameters">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvParameters</Name>
+      <Link>Forms\SIMSAdvParameters</Link>
+    </Content>
+    <Content Include="AxForm\SIMSAdvRules">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRules</Name>
+      <Link>Forms\SIMSAdvRules</Link>
+    </Content>
+    <Content Include="AxForm\SIMSAdvWorkspaceCard">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvWorkspaceCard</Name>
+      <Link>Forms\SIMSAdvWorkspaceCard</Link>
+    </Content>
+    <Content Include="AxLabelFile\SIMSAdvisor_en-US">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvisor_en-US</Name>
+      <Link>Label Files\SIMSAdvisor_en-US</Link>
+    </Content>
+    <Content Include="AxMenuExtension\SystemAdministration.SIMSAdvisorBase">
+      <SubType>Content</SubType>
+      <Name>SystemAdministration.SIMSAdvisorBase</Name>
+      <Link>Menu Extensions\SystemAdministration.SIMSAdvisorBase</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvCardBatch">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvCardBatch</Name>
+      <Link>Display Menu Items\SIMSAdvCardBatch</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvCardSize">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvCardSize</Name>
+      <Link>Display Menu Items\SIMSAdvCardSize</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvCardSql">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvCardSql</Name>
+      <Link>Display Menu Items\SIMSAdvCardSql</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvFindings">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindings</Name>
+      <Link>Display Menu Items\SIMSAdvFindings</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvFindingsPartBatch">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsPartBatch</Name>
+      <Link>Display Menu Items\SIMSAdvFindingsPartBatch</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvFindingsPartSize">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsPartSize</Name>
+      <Link>Display Menu Items\SIMSAdvFindingsPartSize</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvFindingsPartSql">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsPartSql</Name>
+      <Link>Display Menu Items\SIMSAdvFindingsPartSql</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvFindingsTelemetryGap">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsTelemetryGap</Name>
+      <Link>Display Menu Items\SIMSAdvFindingsTelemetryGap</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvParameters">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvParameters</Name>
+      <Link>Display Menu Items\SIMSAdvParameters</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvRules">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRules</Name>
+      <Link>Display Menu Items\SIMSAdvRules</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvSetupStatus">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvSetupStatus</Name>
+      <Link>Display Menu Items\SIMSAdvSetupStatus</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSAdvSetupStatusPart">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvSetupStatusPart</Name>
+      <Link>Display Menu Items\SIMSAdvSetupStatusPart</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSAdvCleanupController">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvCleanupController</Name>
+      <Link>Action Menu Items\SIMSAdvCleanupController</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSAdvDatabaseAccessProbe">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvDatabaseAccessProbe</Name>
+      <Link>Action Menu Items\SIMSAdvDatabaseAccessProbe</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSAdvEvaluationController">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEvaluationController</Name>
+      <Link>Action Menu Items\SIMSAdvEvaluationController</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSAdvFindingDismiss">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingDismiss</Name>
+      <Link>Action Menu Items\SIMSAdvFindingDismiss</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSAdvCleanupProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvCleanupProcess</Name>
+      <Link>Security Privileges\SIMSAdvCleanupProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSAdvDatabaseAccessProbeProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvDatabaseAccessProbeProcess</Name>
+      <Link>Security Privileges\SIMSAdvDatabaseAccessProbeProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSAdvEvaluateProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvEvaluateProcess</Name>
+      <Link>Security Privileges\SIMSAdvEvaluateProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSAdvFindingsDismiss">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsDismiss</Name>
+      <Link>Security Privileges\SIMSAdvFindingsDismiss</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSAdvFindingsView">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsView</Name>
+      <Link>Security Privileges\SIMSAdvFindingsView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSAdvRulesMaintain">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRulesMaintain</Name>
+      <Link>Security Privileges\SIMSAdvRulesMaintain</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSAdvSetupStatusView">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvSetupStatusView</Name>
+      <Link>Security Privileges\SIMSAdvSetupStatusView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSAdvTelemetryGapView">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvTelemetryGapView</Name>
+      <Link>Security Privileges\SIMSAdvTelemetryGapView</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\SIMSAdvAdvisorInquire">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvAdvisorInquire</Name>
+      <Link>Security Duties\SIMSAdvAdvisorInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\SIMSAdvAdvisorMaintain">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvAdvisorMaintain</Name>
+      <Link>Security Duties\SIMSAdvAdvisorMaintain</Link>
+    </Content>
+    <Content Include="AxConfigurationKey\SIMSAdvisorBase">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvisorBase</Name>
+      <Link>Configuration Keys\SIMSAdvisorBase</Link>
+    </Content>
+  </ItemGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.Common.targets" />
+  <Import Project="$(BuildTasksDirectory)\Microsoft.Dynamics.Framework.Tools.BuildTasks.17.0.targets" />
+</Project>

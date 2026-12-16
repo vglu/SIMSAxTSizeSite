@@ -1,0 +1,176 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvConfirmation</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One confirmation: a later measurement of the module showed the drop that a finding expected.
+/// </summary>
+public class SIMSAdvConfirmation extends common
+{
+}
+]]></Declaration>
+		<Methods />
+	</SourceCode>
+	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>
+	<DeveloperDocumentation>One row per confirmed finding: the drop shown by a later measurement of the module. A few rows a month; deleted by SIMSAdvCleanupService after ConfirmationRetentionDays (1095).</DeveloperDocumentation>
+	<Label>@SIMSAdvisor:TableConfirmation</Label>
+	<TableGroup>Transaction</TableGroup>
+	<TitleField1>RuleId</TitleField1>
+	<TitleField2>ConfirmedDateTime</TitleField2>
+	<ClusteredIndex>ModuleTimeIdx</ClusteredIndex>
+	<CreateRecIdIndex>Yes</CreateRecIdIndex>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>FindingRefRecId</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>RefRecId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldFindingRefRecIdHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldFindingRefRecId</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>RuleId</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvRuleId</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Module</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvModuleType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ObjectKey</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvObjectKey</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>ConfirmedDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDateTime</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldConfirmedDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldConfirmedDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>MeasurementRef</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvMeasurementRef</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>BeforeValue</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvMeasure</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldBeforeValueHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldBeforeValue</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>AfterValue</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvMeasure</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldAfterValueHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldAfterValue</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>GBFreed</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvEffectGB</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldGBFreedHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldGBFreed</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>MinutesPerDaySaved</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvEffectMinutes</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldMinutesPerDaySavedHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldMinutesPerDaySaved</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>LicensesSaved</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvCount</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldLicensesSavedHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldLicensesSaved</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>ModuleTimeIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>Module</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>ConfirmedDateTime</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations>
+		<AxTableRelation>
+			<Name>SIMSAdvFinding</Name>
+			<Cardinality>ZeroMore</Cardinality>
+			<RelatedTable>SIMSAdvFinding</RelatedTable>
+			<RelatedTableCardinality>ZeroOne</RelatedTableCardinality>
+			<RelationshipType>Association</RelationshipType>
+			<Validate>No</Validate>
+			<Constraints>
+				<AxTableRelationConstraint xmlns=""
+					i:type="AxTableRelationConstraintField">
+					<Name>FindingRefRecId</Name>
+					<Field>FindingRefRecId</Field>
+					<RelatedField>RecId</RelatedField>
+				</AxTableRelationConstraint>
+			</Constraints>
+		</AxTableRelation>
+	</Relations>
+	<StateMachines />
+</AxTable>

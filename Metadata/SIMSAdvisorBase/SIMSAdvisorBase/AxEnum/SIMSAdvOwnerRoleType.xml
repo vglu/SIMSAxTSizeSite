@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvOwnerRoleType</Name>
+	<Help>@SIMSAdvisor:EnumOwnerRoleHelp</Help>
+	<Label>@SIMSAdvisor:EnumOwnerRole</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>ClientAdministrator</Name>
+			<Label>@SIMSAdvisor:EnumOwnerRoleClientAdministrator</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Partner</Name>
+			<Label>@SIMSAdvisor:EnumOwnerRolePartner</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>MicrosoftSupport</Name>
+			<Label>@SIMSAdvisor:EnumOwnerRoleMicrosoftSupport</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>SisProduct</Name>
+			<Label>@SIMSAdvisor:EnumOwnerRoleSisProduct</Label>
+			<Value>3</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>ClientAzureAdministrator</Name>
+			<Label>@SIMSAdvisor:EnumOwnerRoleClientAzureAdministrator</Label>
+			<Value>4</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

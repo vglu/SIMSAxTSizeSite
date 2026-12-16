@@ -1,0 +1,171 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvElementOwner</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tells who publishes the model of a table or a class: Microsoft, SIS, another vendor, or unknown.
+/// </summary>
+public final class SIMSAdvElementOwner
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>ownerOfTable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the publisher kind of a table from the model that defines it.
+    /// </summary>
+    /// <param name = "_table">The name of the table in the application.</param>
+    /// <returns>The publisher kind.</returns>
+    public static SIMSAdvElementOwnerType ownerOfTable(TableName _table)
+    {
+        if (!_table || !tableName2Id(_table))
+        {
+            return SIMSAdvElementOwnerType::Unknown;
+        }
+
+        return SIMSAdvElementOwner::ownerOfModel(SIMSAdvElementOwner::definingModel(_table, new Microsoft.Dynamics.AX.Metadata.MetaModel.AxTable().GetType()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ownerOfClass</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the publisher kind of a class from the model that defines it.
+    /// </summary>
+    /// <param name = "_class">The name of the class.</param>
+    /// <returns>The publisher kind.</returns>
+    public static SIMSAdvElementOwnerType ownerOfClass(ClassName _class)
+    {
+        if (!_class || !className2Id(_class))
+        {
+            return SIMSAdvElementOwnerType::Unknown;
+        }
+
+        return SIMSAdvElementOwner::ownerOfModel(SIMSAdvElementOwner::definingModel(_class, new Microsoft.Dynamics.AX.Metadata.MetaModel.AxClass().GetType()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>modelOfTable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Names the model that defines a table.
+    /// </summary>
+    /// <param name = "_table">The name of the table in the application.</param>
+    /// <returns>The name of the model; empty for a table that the application does not know.</returns>
+    public static str modelOfTable(TableName _table)
+    {
+        Microsoft.Dynamics.AX.Metadata.MetaModel.ModelInfo modelInfo;
+
+        if (!_table || !tableName2Id(_table))
+        {
+            return '';
+        }
+
+        modelInfo = SIMSAdvElementOwner::definingModel(_table, new Microsoft.Dynamics.AX.Metadata.MetaModel.AxTable().GetType());
+
+        return modelInfo ? modelInfo.get_Name() : '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ownerOfModel</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the publisher kind of a model from its publisher and its name.
+    /// </summary>
+    /// <param name = "_modelInfo">The model; null when unknown.</param>
+    /// <returns>The publisher kind.</returns>
+    public static SIMSAdvElementOwnerType ownerOfModel(Microsoft.Dynamics.AX.Metadata.MetaModel.ModelInfo _modelInfo)
+    {
+        str publisher;
+        str modelName;
+
+        if (!_modelInfo)
+        {
+            return SIMSAdvElementOwnerType::Unknown;
+        }
+
+        publisher = _modelInfo.get_Publisher();
+        modelName = _modelInfo.get_Name();
+
+        return SIMSAdvElementOwner::ownerOfNames(publisher, modelName);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ownerOfNames</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the publisher kind of a publisher and a model name; SIS models start with SIS or SIMS.
+    /// </summary>
+    /// <param name = "_publisher">The publisher of the model.</param>
+    /// <param name = "_modelName">The name of the model.</param>
+    /// <returns>The publisher kind.</returns>
+    public static SIMSAdvElementOwnerType ownerOfNames(str _publisher, str _modelName)
+    {
+        if (strStartsWith(_publisher, SIMSAdvConstants::MicrosoftPublisherPrefix))
+        {
+            return SIMSAdvElementOwnerType::Microsoft;
+        }
+
+        if (strStartsWith(_publisher, SIMSAdvConstants::SisPublisherPrefix)
+            || strStartsWith(_modelName, SIMSAdvConstants::SisPublisherPrefix)
+            || strStartsWith(_publisher, SIMSAdvConstants::SimsPublisherPrefix)
+            || strStartsWith(_modelName, SIMSAdvConstants::SimsPublisherPrefix))
+        {
+            return SIMSAdvElementOwnerType::Sis;
+        }
+
+        return SIMSAdvElementOwnerType::Other;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>definingModel</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the model that defines an element; the other models of the element extend it.
+    /// </summary>
+    /// <param name = "_name">The name of the element.</param>
+    /// <param name = "_type">The metadata type of the element.</param>
+    /// <returns>The model; null when the metadata cannot be read.</returns>
+    private static Microsoft.Dynamics.AX.Metadata.MetaModel.ModelInfo definingModel(str _name, System.Type _type)
+    {
+        System.Collections.IEnumerable models;
+        System.Collections.IEnumerator modelEnumerator;
+        System.Exception metadataException;
+        Microsoft.Dynamics.AX.Metadata.MetaModel.ModelInfo modelInfo;
+
+        try
+        {
+            models = Microsoft.Dynamics.Ax.Xpp.MetadataSupport::GetModelsOfMetadataArtifact(_name, _type);
+            modelEnumerator = models.GetEnumerator();
+
+            if (modelEnumerator.MoveNext())
+            {
+                modelInfo = modelEnumerator.get_Current();
+            }
+        }
+        catch (metadataException)
+        {
+            modelInfo = null;
+        }
+
+        return modelInfo;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

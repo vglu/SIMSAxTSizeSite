@@ -1,0 +1,151 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvEvaluator</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Evaluates the rules of one evaluator kind; it only reads and hands drafts to the sink.
+/// </summary>
+/// <remarks>
+/// A subclass lives in the module that owns the data and carries <c>SIMSAdvEvaluatorAttribute</c>.
+/// Only <c>SIMSAdvFindingWriter</c> writes findings, rule runs and confirmations.
+/// </remarks>
+public abstract class SIMSAdvEvaluator
+{
+    private real measure1;
+    private real measure2;
+    private real measure3;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>newForKind</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the evaluator of a kind through the class attribute.
+    /// </summary>
+    /// <param name = "_kind">The kind string of the rule.</param>
+    /// <returns>The evaluator; null when no installed class has the kind.</returns>
+    public static SIMSAdvEvaluator newForKind(SIMSAdvEvaluatorKind _kind)
+    {
+        if (!_kind)
+        {
+            return null;
+        }
+
+        return SysExtensionAppClassFactory::getClassFromSysAttribute(classStr(SIMSAdvEvaluator), new SIMSAdvEvaluatorAttribute(_kind)) as SIMSAdvEvaluator;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isApplicable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the data that the rule needs exists in this environment.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <returns>true if the rule can be evaluated; otherwise, false.</returns>
+    public abstract boolean isApplicable(SIMSAdvRuleContext _ruleContext)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the data of the module and adds one draft for each object that meets the rule.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <param name = "_findingSink">The collector of the drafts.</param>
+    public abstract void evaluate(SIMSAdvRuleContext _ruleContext, SIMSAdvFindingSink _findingSink)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>remeasure</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Measures again an open finding that the last evaluation did not find.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <param name = "_finding">The stored finding.</param>
+    /// <returns>The new measurement; not measured by default.</returns>
+    public SIMSAdvMeasureResult remeasure(SIMSAdvRuleContext _ruleContext, SIMSAdvFinding _finding)
+    {
+        return SIMSAdvMeasureResult::notMeasured();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evidenceText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the evidence of a finding as a text for the details of the findings page.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The measured value and the threshold.</returns>
+    public str evidenceText(SIMSAdvFinding _finding)
+    {
+        return strFmt("@SIMSAdvisor:EvidenceMeasuredThreshold", _finding.MeasuredValue, _finding.ThresholdValue);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setMeasures</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Keeps the numbers that the rule run stores, also when nothing is found.
+    /// </summary>
+    /// <param name = "_measure1">The first number of the rule.</param>
+    /// <param name = "_measure2">The second number of the rule.</param>
+    /// <param name = "_measure3">The third number of the rule.</param>
+    protected void setMeasures(real _measure1, real _measure2 = 0, real _measure3 = 0)
+    {
+        measure1 = _measure1;
+        measure2 = _measure2;
+        measure3 = _measure3;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measureLabels</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the names of the three measures of the rule runs of this evaluator.
+    /// </summary>
+    /// <returns>A container of three label texts, an empty text for an unused position; empty when the measures are not shown.</returns>
+    /// <remarks>
+    /// A position keeps one meaning in every result of the evaluator, also when the rule is not applicable.
+    /// </remarks>
+    public container measureLabels()
+    {
+        return conNull();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measures</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the numbers of the last evaluation for the rule run.
+    /// </summary>
+    /// <returns>A container of three reals.</returns>
+    public container measures()
+    {
+        return [measure1, measure2, measure3];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

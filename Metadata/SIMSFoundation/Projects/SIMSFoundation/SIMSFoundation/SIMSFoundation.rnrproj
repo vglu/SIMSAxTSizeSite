@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <BuildTasksDirectory Condition=" '$(BuildTasksDirectory)' == ''">$(MSBuildProgramFiles32)\MSBuild\Microsoft\Dynamics\AX</BuildTasksDirectory>
+    <Model>SIMSFoundation</Model>
+    <TargetFrameworkVersion>v4.6</TargetFrameworkVersion>
+    <OutputPath>bin</OutputPath>
+    <SchemaVersion>2.0</SchemaVersion>
+    <GenerateCrossReferences>True</GenerateCrossReferences>
+    <RunAppCheckerRules>False</RunAppCheckerRules>
+    <LogAppcheckerDiagsAsErrors>False</LogAppcheckerDiagsAsErrors>
+    <DeployOnline>False</DeployOnline>
+    <ProjectGuid>{3f6b1c52-8d0e-4b7a-9c21-5e4a7d90f1a3}</ProjectGuid>
+    <Name>SIMSFoundation</Name>
+    <RootNamespace>SIMSFoundation</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
+    <Configuration>Debug</Configuration>
+    <DBSyncInBuild>False</DBSyncInBuild>
+    <GenerateFormAdaptors>False</GenerateFormAdaptors>
+    <Company>
+    </Company>
+    <Partition>initial</Partition>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DataEntityExpandParentChildRelations>False</DataEntityExpandParentChildRelations>
+    <DataEntityUseLabelTextAsFieldName>False</DataEntityUseLabelTextAsFieldName>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DebugSymbols>true</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <ItemGroup>
+    <Folder Include="Action Menu Items\" />
+    <Folder Include="Base Enums\" />
+    <Folder Include="Classes\" />
+    <Folder Include="Display Menu Items\" />
+    <Folder Include="Extended Data Types\" />
+    <Folder Include="Forms\" />
+    <Folder Include="Label Files\" />
+    <Folder Include="Security Privileges\" />
+    <Folder Include="Tables\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="AxClass\SIMSFndBatchTaskMove">
+      <SubType>Content</SubType>
+      <Name>SIMSFndBatchTaskMove</Name>
+      <Link>Classes\SIMSFndBatchTaskMove</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndBatchTaskMoveAction">
+      <SubType>Content</SubType>
+      <Name>SIMSFndBatchTaskMoveAction</Name>
+      <Link>Classes\SIMSFndBatchTaskMoveAction</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndEnvironmentConfirm">
+      <SubType>Content</SubType>
+      <Name>SIMSFndEnvironmentConfirm</Name>
+      <Link>Classes\SIMSFndEnvironmentConfirm</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndEnvironmentTestContext">
+      <SubType>Content</SubType>
+      <Name>SIMSFndEnvironmentTestContext</Name>
+      <Link>Classes\SIMSFndEnvironmentTestContext</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndFingerprint">
+      <SubType>Content</SubType>
+      <Name>SIMSFndFingerprint</Name>
+      <Link>Classes\SIMSFndFingerprint</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndIEnvironmentIdentity">
+      <SubType>Content</SubType>
+      <Name>SIMSFndIEnvironmentIdentity</Name>
+      <Link>Classes\SIMSFndIEnvironmentIdentity</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndIObsoleteBatchTask">
+      <SubType>Content</SubType>
+      <Name>SIMSFndIObsoleteBatchTask</Name>
+      <Link>Classes\SIMSFndIObsoleteBatchTask</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndIOutboundChannel">
+      <SubType>Content</SubType>
+      <Name>SIMSFndIOutboundChannel</Name>
+      <Link>Classes\SIMSFndIOutboundChannel</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndIOutboundConfirmCheck">
+      <SubType>Content</SubType>
+      <Name>SIMSFndIOutboundConfirmCheck</Name>
+      <Link>Classes\SIMSFndIOutboundConfirmCheck</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndISetupStatus">
+      <SubType>Content</SubType>
+      <Name>SIMSFndISetupStatus</Name>
+      <Link>Classes\SIMSFndISetupStatus</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndOutboundChannelRegistry">
+      <SubType>Content</SubType>
+      <Name>SIMSFndOutboundChannelRegistry</Name>
+      <Link>Classes\SIMSFndOutboundChannelRegistry</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndOutboundGate">
+      <SubType>Content</SubType>
+      <Name>SIMSFndOutboundGate</Name>
+      <Link>Classes\SIMSFndOutboundGate</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndPlatformEnvironmentIdentity">
+      <SubType>Content</SubType>
+      <Name>SIMSFndPlatformEnvironmentIdentity</Name>
+      <Link>Classes\SIMSFndPlatformEnvironmentIdentity</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndPluginRegistry">
+      <SubType>Content</SubType>
+      <Name>SIMSFndPluginRegistry</Name>
+      <Link>Classes\SIMSFndPluginRegistry</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndSecretProbe">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSecretProbe</Name>
+      <Link>Classes\SIMSFndSecretProbe</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndSetupCheck">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupCheck</Name>
+      <Link>Classes\SIMSFndSetupCheck</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndSetupIssue">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupIssue</Name>
+      <Link>Classes\SIMSFndSetupIssue</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndSetupIssueList">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupIssueList</Name>
+      <Link>Classes\SIMSFndSetupIssueList</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndSetupJob">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupJob</Name>
+      <Link>Classes\SIMSFndSetupJob</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndSetupStatusCollector">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupStatusCollector</Name>
+      <Link>Classes\SIMSFndSetupStatusCollector</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndSetupStatusRegistry">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupStatusRegistry</Name>
+      <Link>Classes\SIMSFndSetupStatusRegistry</Link>
+    </Content>
+    <Content Include="AxClass\SIMSFndUserTimeText">
+      <SubType>Content</SubType>
+      <Name>SIMSFndUserTimeText</Name>
+      <Link>Classes\SIMSFndUserTimeText</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSFndChannelId">
+      <SubType>Content</SubType>
+      <Name>SIMSFndChannelId</Name>
+      <Link>Extended Data Types\SIMSFndChannelId</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSFndDateTime">
+      <SubType>Content</SubType>
+      <Name>SIMSFndDateTime</Name>
+      <Link>Extended Data Types\SIMSFndDateTime</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSFndFingerprintHash">
+      <SubType>Content</SubType>
+      <Name>SIMSFndFingerprintHash</Name>
+      <Link>Extended Data Types\SIMSFndFingerprintHash</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSFndHostUrl">
+      <SubType>Content</SubType>
+      <Name>SIMSFndHostUrl</Name>
+      <Link>Extended Data Types\SIMSFndHostUrl</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSFndMenuItemName">
+      <SubType>Content</SubType>
+      <Name>SIMSFndMenuItemName</Name>
+      <Link>Extended Data Types\SIMSFndMenuItemName</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSFndSetupFixCaption">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupFixCaption</Name>
+      <Link>Extended Data Types\SIMSFndSetupFixCaption</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSFndSetupIssueCode">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupIssueCode</Name>
+      <Link>Extended Data Types\SIMSFndSetupIssueCode</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSFndSetupIssueText">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupIssueText</Name>
+      <Link>Extended Data Types\SIMSFndSetupIssueText</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSFndSetupStatusId">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupStatusId</Name>
+      <Link>Extended Data Types\SIMSFndSetupStatusId</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSFndJobReachType">
+      <SubType>Content</SubType>
+      <Name>SIMSFndJobReachType</Name>
+      <Link>Base Enums\SIMSFndJobReachType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSFndOutboundDecisionType">
+      <SubType>Content</SubType>
+      <Name>SIMSFndOutboundDecisionType</Name>
+      <Link>Base Enums\SIMSFndOutboundDecisionType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSFndSecretStateType">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSecretStateType</Name>
+      <Link>Base Enums\SIMSFndSecretStateType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSFndSetupSeverityType">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupSeverityType</Name>
+      <Link>Base Enums\SIMSFndSetupSeverityType</Link>
+    </Content>
+    <Content Include="AxForm\SIMSFndBatchTaskMove">
+      <SubType>Content</SubType>
+      <Name>SIMSFndBatchTaskMove</Name>
+      <Link>Forms\SIMSFndBatchTaskMove</Link>
+    </Content>
+    <Content Include="AxForm\SIMSFndSetupEnvironmentPart">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupEnvironmentPart</Name>
+      <Link>Forms\SIMSFndSetupEnvironmentPart</Link>
+    </Content>
+    <Content Include="AxForm\SIMSFndSetupStatus">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupStatus</Name>
+      <Link>Forms\SIMSFndSetupStatus</Link>
+    </Content>
+    <Content Include="AxForm\SIMSFndSetupStatusCard">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupStatusCard</Name>
+      <Link>Forms\SIMSFndSetupStatusCard</Link>
+    </Content>
+    <Content Include="AxForm\SIMSFndSetupStatusPart">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupStatusPart</Name>
+      <Link>Forms\SIMSFndSetupStatusPart</Link>
+    </Content>
+    <Content Include="AxTable\SIMSFndBatchTaskMoveTmp">
+      <SubType>Content</SubType>
+      <Name>SIMSFndBatchTaskMoveTmp</Name>
+      <Link>Tables\SIMSFndBatchTaskMoveTmp</Link>
+    </Content>
+    <Content Include="AxTable\SIMSFndOutboundConfirmation">
+      <SubType>Content</SubType>
+      <Name>SIMSFndOutboundConfirmation</Name>
+      <Link>Tables\SIMSFndOutboundConfirmation</Link>
+    </Content>
+    <Content Include="AxTable\SIMSFndSetupIssueTmp">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupIssueTmp</Name>
+      <Link>Tables\SIMSFndSetupIssueTmp</Link>
+    </Content>
+    <Content Include="AxLabelFile\SIMSFoundation_en-US">
+      <SubType>Content</SubType>
+      <Name>SIMSFoundation_en-US</Name>
+      <Link>Label Files\SIMSFoundation_en-US</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSFndBatchTaskMoveAction">
+      <SubType>Content</SubType>
+      <Name>SIMSFndBatchTaskMoveAction</Name>
+      <Link>Action Menu Items\SIMSFndBatchTaskMoveAction</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSFndBatchTaskMove">
+      <SubType>Content</SubType>
+      <Name>SIMSFndBatchTaskMove</Name>
+      <Link>Display Menu Items\SIMSFndBatchTaskMove</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSFndSetupEnvironmentPart">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupEnvironmentPart</Name>
+      <Link>Display Menu Items\SIMSFndSetupEnvironmentPart</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSFndBatchTaskMoveMaintain">
+      <SubType>Content</SubType>
+      <Name>SIMSFndBatchTaskMoveMaintain</Name>
+      <Link>Security Privileges\SIMSFndBatchTaskMoveMaintain</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSFndSetupEnvironmentView">
+      <SubType>Content</SubType>
+      <Name>SIMSFndSetupEnvironmentView</Name>
+      <Link>Security Privileges\SIMSFndSetupEnvironmentView</Link>
+    </Content>
+  </ItemGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.Common.targets" />
+  <Import Project="$(BuildTasksDirectory)\Microsoft.Dynamics.Framework.Tools.BuildTasks.17.0.targets" />
+</Project>

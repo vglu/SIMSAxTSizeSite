@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvManagedApplicabilityType</Name>
+	<Help>@SIMSAdvisor:EnumManagedApplicabilityHelp</Help>
+	<Label>@SIMSAdvisor:EnumManagedApplicability</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>ClientCan</Name>
+			<Label>@SIMSAdvisor:EnumManagedApplicabilityClientCan</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>SupportOnly</Name>
+			<Label>@SIMSAdvisor:EnumManagedApplicabilitySupportOnly</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>NotInManaged</Name>
+			<Label>@SIMSAdvisor:EnumManagedApplicabilityNotInManaged</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

@@ -1,0 +1,281 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFindingDraft</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Holds one finding in memory until the writer merges it with the stored findings.
+/// </summary>
+public final class SIMSAdvFindingDraft
+{
+    private SIMSAdvObjectType objectType;
+    private SIMSAdvObjectKey objectKey;
+    private SIMSAdvObjectCaption objectCaption;
+    private boolean objectCaptionMasked;
+    private DataAreaId company;
+    private real measuredValue;
+    private real thresholdValue;
+    private real effectGB;
+    private real effectMinutesPerDay;
+    private boolean effectIsUpTo;
+    private boolean hasLocalEvidence;
+    private int proposedActions;
+    private int objectForbiddenActions;
+    private boolean ownerRoleSet;
+    private SIMSAdvOwnerRoleType ownerRole;
+    private SIMSAdvDedupKey dedupKey;
+    private container evidenceData;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newFor</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a draft about one object of one company.
+    /// </summary>
+    /// <param name = "_type">The type of the object.</param>
+    /// <param name = "_objectKey">The key of the object, unique within the rule.</param>
+    /// <param name = "_company">The company; empty for all companies.</param>
+    /// <returns>The draft, with local evidence set.</returns>
+    public static SIMSAdvFindingDraft newFor(SIMSAdvObjectType _type, SIMSAdvObjectKey _objectKey, DataAreaId _company = '')
+    {
+        SIMSAdvFindingDraft draft = new SIMSAdvFindingDraft();
+
+        draft.objectType = _type;
+        draft.objectKey = _objectKey;
+        draft.objectCaption = _objectKey;
+        draft.company = _company;
+        draft.hasLocalEvidence = true;
+
+        return draft;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmObjectType</Name>
+				<Source><![CDATA[
+    public SIMSAdvObjectType parmObjectType(SIMSAdvObjectType _objectType = objectType)
+    {
+        objectType = _objectType;
+        return objectType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmObjectKey</Name>
+				<Source><![CDATA[
+    public SIMSAdvObjectKey parmObjectKey(SIMSAdvObjectKey _objectKey = objectKey)
+    {
+        objectKey = _objectKey;
+        return objectKey;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmObjectCaption</Name>
+				<Source><![CDATA[
+    public SIMSAdvObjectCaption parmObjectCaption(SIMSAdvObjectCaption _objectCaption = objectCaption)
+    {
+        objectCaption = _objectCaption;
+        return objectCaption;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmObjectCaptionMasked</Name>
+				<Source><![CDATA[
+    public boolean parmObjectCaptionMasked(boolean _objectCaptionMasked = objectCaptionMasked)
+    {
+        objectCaptionMasked = _objectCaptionMasked;
+        return objectCaptionMasked;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompany</Name>
+				<Source><![CDATA[
+    public DataAreaId parmCompany(DataAreaId _company = company)
+    {
+        company = _company;
+        return company;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMeasuredValue</Name>
+				<Source><![CDATA[
+    public real parmMeasuredValue(real _measuredValue = measuredValue)
+    {
+        measuredValue = _measuredValue;
+        return measuredValue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmThresholdValue</Name>
+				<Source><![CDATA[
+    public real parmThresholdValue(real _thresholdValue = thresholdValue)
+    {
+        thresholdValue = _thresholdValue;
+        return thresholdValue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEffectGB</Name>
+				<Source><![CDATA[
+    public real parmEffectGB(real _effectGB = effectGB)
+    {
+        effectGB = _effectGB;
+        return effectGB;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEffectMinutesPerDay</Name>
+				<Source><![CDATA[
+    public real parmEffectMinutesPerDay(real _effectMinutesPerDay = effectMinutesPerDay)
+    {
+        effectMinutesPerDay = _effectMinutesPerDay;
+        return effectMinutesPerDay;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEffectIsUpTo</Name>
+				<Source><![CDATA[
+    public boolean parmEffectIsUpTo(boolean _effectIsUpTo = effectIsUpTo)
+    {
+        effectIsUpTo = _effectIsUpTo;
+        return effectIsUpTo;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmHasLocalEvidence</Name>
+				<Source><![CDATA[
+    public boolean parmHasLocalEvidence(boolean _hasLocalEvidence = hasLocalEvidence)
+    {
+        hasLocalEvidence = _hasLocalEvidence;
+        return hasLocalEvidence;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmProposedActions</Name>
+				<Source><![CDATA[
+    public int parmProposedActions(int _proposedActions = proposedActions)
+    {
+        proposedActions = _proposedActions;
+        return proposedActions;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmObjectForbiddenActions</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the actions forbidden for this object only, such as Withhold for a recreated job.
+    /// </summary>
+    /// <param name = "_objectForbiddenActions">The bits of the actions; the writer refuses a draft that proposes one.</param>
+    /// <returns>The bits.</returns>
+    public int parmObjectForbiddenActions(int _objectForbiddenActions = objectForbiddenActions)
+    {
+        objectForbiddenActions = _objectForbiddenActions;
+        return objectForbiddenActions;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDedupKey</Name>
+				<Source><![CDATA[
+    public SIMSAdvDedupKey parmDedupKey(SIMSAdvDedupKey _dedupKey = dedupKey)
+    {
+        dedupKey = _dedupKey;
+        return dedupKey;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEvidenceData</Name>
+				<Source><![CDATA[
+    public container parmEvidenceData(container _evidenceData = evidenceData)
+    {
+        evidenceData = _evidenceData;
+        return evidenceData;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setOwnerRole</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets who acts when it differs from the rule, such as a partner for a table of another vendor.
+    /// </summary>
+    /// <param name = "_ownerRole">The role that acts.</param>
+    public void setOwnerRole(SIMSAdvOwnerRoleType _ownerRole)
+    {
+        ownerRole = _ownerRole;
+        ownerRoleSet = true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ownerRoleOr</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns who acts on the draft; the role of the rule when the draft sets none.
+    /// </summary>
+    /// <param name = "_ruleOwnerRole">The role of the rule.</param>
+    /// <returns>The role.</returns>
+    public SIMSAdvOwnerRoleType ownerRoleOr(SIMSAdvOwnerRoleType _ruleOwnerRole)
+    {
+        return ownerRoleSet ? ownerRole : _ruleOwnerRole;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rankEffect</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the number by which the sink keeps the largest drafts: gigabytes, then minutes a day.
+    /// </summary>
+    /// <returns>The number.</returns>
+    public real rankEffect()
+    {
+        return effectGB * SIMSAdvConstants::MegabytesPerGigabyte + effectMinutesPerDay;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

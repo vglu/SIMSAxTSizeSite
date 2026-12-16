@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndPlatformEnvironmentIdentity</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+using EnvironmentFactory = Microsoft.Dynamics.ApplicationPlatform.Environment.EnvironmentFactory;
+
+/// <summary>
+/// Identity of the running environment, read from the application environment of the platform.
+/// </summary>
+/// <remarks>This is the only reader of the environment identifier and address in the SIMS models.</remarks>
+public final class SIMSFndPlatformEnvironmentIdentity implements SIMSFndIEnvironmentIdentity
+{
+    private const str TestIdentityOwner = 'SIMSFndPlatformEnvironmentIdentity.TestIdentity';
+    private const int TestIdentityKey = 1;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    private void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the identity of the running environment.
+    /// </summary>
+    /// <returns>The identity.</returns>
+    public static SIMSFndPlatformEnvironmentIdentity construct()
+    {
+        return new SIMSFndPlatformEnvironmentIdentity();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>current</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the identity that the gate and the fingerprints read: the test identity when one is set, else this environment.
+    /// </summary>
+    /// <returns>The identity.</returns>
+    public static SIMSFndIEnvironmentIdentity current()
+    {
+        SIMSFndIEnvironmentIdentity testIdentity = SIMSFndPlatformEnvironmentIdentity::testIdentity();
+
+        if (testIdentity)
+        {
+            return testIdentity;
+        }
+
+        return SIMSFndPlatformEnvironmentIdentity::construct();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testIdentity</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the identity that a test set for the session.
+    /// </summary>
+    /// <returns>The test identity; null when none is set.</returns>
+    internal static SIMSFndIEnvironmentIdentity testIdentity()
+    {
+        return classfactory.globalCache().get(TestIdentityOwner, TestIdentityKey, null);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setTestIdentity</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the identity that replaces this environment for the session, or removes it.
+    /// </summary>
+    /// <param name = "_identity">The test identity; null to read this environment again.</param>
+    /// <remarks>Only <c>SIMSFndEnvironmentTestContext</c> calls it.</remarks>
+    internal static void setTestIdentity(SIMSFndIEnvironmentIdentity _identity)
+    {
+        if (!_identity)
+        {
+            classfactory.globalCache().remove(TestIdentityOwner, TestIdentityKey);
+            return;
+        }
+
+        classfactory.globalCache().set(TestIdentityOwner, TestIdentityKey, _identity);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lcsEnvironmentId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the Lifecycle Services identifier of the environment.
+    /// </summary>
+    /// <returns>The identifier; empty when the environment has none.</returns>
+    public str lcsEnvironmentId()
+    {
+        try
+        {
+            return EnvironmentFactory::GetApplicationEnvironment().LCS.LCSEnvironmentId;
+        }
+        catch (Exception::CLRError)
+        {
+            return '';
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hostUrl</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the address of the environment.
+    /// </summary>
+    /// <returns>The address; empty when it cannot be read.</returns>
+    public str hostUrl()
+    {
+        try
+        {
+            return EnvironmentFactory::GetApplicationEnvironment().Infrastructure.HostUrl;
+        }
+        catch (Exception::CLRError)
+        {
+            return '';
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

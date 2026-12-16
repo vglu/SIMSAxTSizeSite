@@ -1,0 +1,207 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvMeasureResult</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Holds a new measurement of an open finding: not measured, object gone, or the measured numbers.
+/// </summary>
+public final class SIMSAdvMeasureResult
+{
+    private boolean measured;
+    private boolean objectGone;
+    private boolean conditionHolds;
+    private real value;
+    private real freedGB;
+    private real savedMinutes;
+    private int64 measurementRef;
+    private utcdatetime measuredAt;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>notMeasured</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a result for a finding that the evaluator cannot measure again.
+    /// </summary>
+    /// <returns>The result.</returns>
+    public static SIMSAdvMeasureResult notMeasured()
+    {
+        return new SIMSAdvMeasureResult();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>gone</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a result for a finding whose object no longer exists.
+    /// </summary>
+    /// <returns>The result.</returns>
+    public static SIMSAdvMeasureResult gone()
+    {
+        SIMSAdvMeasureResult result = new SIMSAdvMeasureResult();
+
+        result.objectGone = true;
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newValue</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a result from a measurement of the module.
+    /// </summary>
+    /// <param name = "_conditionHolds">Whether the object still meets the rule.</param>
+    /// <param name = "_value">The measured value in the unit of the finding.</param>
+    /// <param name = "_freedGB">The gigabytes freed since the finding was found.</param>
+    /// <param name = "_savedMinutes">The minutes a day saved since the finding was found.</param>
+    /// <param name = "_measurementRef">The reference of the measurement, such as a snapshot run.</param>
+    /// <param name = "_measuredAt">The moment of the measurement.</param>
+    /// <returns>The result.</returns>
+    public static SIMSAdvMeasureResult newValue(boolean _conditionHolds, real _value, real _freedGB, real _savedMinutes, int64 _measurementRef, utcdatetime _measuredAt)
+    {
+        SIMSAdvMeasureResult result = new SIMSAdvMeasureResult();
+
+        result.measured = true;
+        result.conditionHolds = _conditionHolds;
+        result.value = _value;
+        result.freedGB = _freedGB;
+        result.savedMinutes = _savedMinutes;
+        result.measurementRef = _measurementRef;
+        result.measuredAt = _measuredAt;
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isMeasured</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the finding was measured again.
+    /// </summary>
+    /// <returns>true if measured; otherwise, false.</returns>
+    public boolean isMeasured()
+    {
+        return measured;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isObjectGone</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the object of the finding no longer exists.
+    /// </summary>
+    /// <returns>true if the object is gone; otherwise, false.</returns>
+    public boolean isObjectGone()
+    {
+        return objectGone;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>conditionHolds</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the object still meets the rule.
+    /// </summary>
+    /// <returns>true if the condition holds; otherwise, false.</returns>
+    public boolean conditionHolds()
+    {
+        return conditionHolds;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>value</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the measured value in the unit of the finding.
+    /// </summary>
+    /// <returns>The value.</returns>
+    public real value()
+    {
+        return value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>freedGB</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the gigabytes freed since the finding was found.
+    /// </summary>
+    /// <returns>The gigabytes.</returns>
+    public real freedGB()
+    {
+        return freedGB;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>savedMinutes</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the minutes a day saved since the finding was found.
+    /// </summary>
+    /// <returns>The minutes.</returns>
+    public real savedMinutes()
+    {
+        return savedMinutes;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measurementRef</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the reference of the measurement.
+    /// </summary>
+    /// <returns>The reference.</returns>
+    public int64 measurementRef()
+    {
+        return measurementRef;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measuredAt</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the moment of the measurement.
+    /// </summary>
+    /// <returns>The moment.</returns>
+    public utcdatetime measuredAt()
+    {
+        return measuredAt;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

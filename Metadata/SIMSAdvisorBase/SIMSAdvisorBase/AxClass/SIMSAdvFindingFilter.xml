@@ -1,0 +1,109 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFindingFilter</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Applies the user filters of a findings list: which findings to show and the object of a calling page.
+/// </summary>
+/// <remarks>
+/// What a user may see is limited by <c>SIMSAdvFindingAccess</c>, not here.
+/// </remarks>
+public final class SIMSAdvFindingFilter
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>applyShow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the ranges of a show choice on the findings; a second call replaces the ranges of the first.
+    /// </summary>
+    /// <param name = "_finding">The data source of <c>SIMSAdvFinding</c>.</param>
+    /// <param name = "_show">The findings to show.</param>
+    public static void applyShow(QueryBuildDataSource _finding, SIMSAdvFindingShowType _show)
+    {
+        QueryBuildRange stateRange = SysQuery::findOrCreateRange(_finding, fieldNum(SIMSAdvFinding, State));
+        QueryBuildRange countedRange = SysQuery::findOrCreateRange(_finding, fieldNum(SIMSAdvFinding, CountedOnCard));
+
+        stateRange.status(RangeStatus::Hidden);
+        countedRange.status(RangeStatus::Hidden);
+        stateRange.value('');
+        countedRange.value('');
+
+        switch (_show)
+        {
+            case SIMSAdvFindingShowType::Open:
+                stateRange.value(SysQuery::value(SIMSAdvFindingStateType::Found));
+                break;
+
+            case SIMSAdvFindingShowType::OnCard:
+                stateRange.value(SysQuery::value(SIMSAdvFindingStateType::Found));
+                countedRange.value(SysQuery::value(NoYes::Yes));
+                break;
+
+            case SIMSAdvFindingShowType::Confirmed:
+                stateRange.value(SysQuery::value(SIMSAdvFindingStateType::Confirmed));
+                break;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the show choice that a menu item passes as the symbol of <c>SIMSAdvFindingShowType</c> in its parameters.
+    /// </summary>
+    /// <param name = "_args">The arguments of the page; may be null.</param>
+    /// <returns>The show choice; Open when none or an unknown symbol is passed.</returns>
+    public static SIMSAdvFindingShowType showOf(Args _args)
+    {
+        DictEnum dictEnum = new DictEnum(enumNum(SIMSAdvFindingShowType));
+        str symbol = _args ? _args.parm() : '';
+        int i;
+
+        if (!symbol)
+        {
+            return SIMSAdvFindingShowType::Open;
+        }
+
+        for (i = 0; i < dictEnum.values(); i++)
+        {
+            if (dictEnum.index2Symbol(i) == symbol)
+            {
+                return dictEnum.index2Value(i);
+            }
+        }
+
+        return SIMSAdvFindingShowType::Open;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>applyObject</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Limits the findings to the object of the page that opened the list.
+    /// </summary>
+    /// <param name = "_finding">The data source of <c>SIMSAdvFinding</c>.</param>
+    /// <param name = "_objectKey">The object key that the evaluators write; empty for no limit.</param>
+    public static void applyObject(QueryBuildDataSource _finding, SIMSAdvObjectKey _objectKey)
+    {
+        if (!_objectKey)
+        {
+            return;
+        }
+
+        SysQuery::findOrCreateRange(_finding, fieldNum(SIMSAdvFinding, ObjectKey)).value(queryValue(_objectKey));
+        SysQuery::findOrCreateRange(_finding, fieldNum(SIMSAdvFinding, ObjectKey)).status(RangeStatus::Locked);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

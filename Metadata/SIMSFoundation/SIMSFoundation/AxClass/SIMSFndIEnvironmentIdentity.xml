@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndIEnvironmentIdentity</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Identity of an environment that the environment fingerprint is computed from.
+/// </summary>
+public interface SIMSFndIEnvironmentIdentity
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>lcsEnvironmentId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the Lifecycle Services identifier of the environment.
+    /// </summary>
+    /// <returns>The identifier; empty when the environment has none.</returns>
+    public str lcsEnvironmentId()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hostUrl</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the address of the environment.
+    /// </summary>
+    /// <returns>The address; empty when it cannot be read.</returns>
+    public str hostUrl()
+    {
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

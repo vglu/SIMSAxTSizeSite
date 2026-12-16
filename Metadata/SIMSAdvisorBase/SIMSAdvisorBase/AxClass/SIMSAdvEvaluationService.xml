@@ -1,0 +1,250 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvEvaluationService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Evaluates the enabled rules of one module by rule ID; a second run of the same module is refused.
+/// </summary>
+public final class SIMSAdvEvaluationService extends SysOperationServiceBase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>runModule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Evaluates a module; a module job calls it after its own commit.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    public static void runModule(SIMSAdvModuleType _module)
+    {
+        SIMSAdvEvaluationContract contract = new SIMSAdvEvaluationContract();
+
+        contract.parmModule(_module);
+        new SIMSAdvEvaluationService().process(contract);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>process</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Evaluates the enabled rules of the module of the contract.
+    /// </summary>
+    /// <param name = "_contract">The contract.</param>
+    public void process(SIMSAdvEvaluationContract _contract)
+    {
+        SIMSAdvModuleType moduleType = _contract.parmModule();
+        SIMSAdvIModule module = SIMSAdvModuleRegistry::find(moduleType);
+        SIMSAdvFindingWriter writer = SIMSAdvFindingWriter::construct();
+        System.Diagnostics.Stopwatch stopwatch = new System.Diagnostics.Stopwatch();
+        utcdatetime startedAt = DateTimeUtil::utcNow();
+        SIMSAdvRule rule;
+        int evaluated;
+
+        if (!module || !module.isAvailable())
+        {
+            warning(strFmt("@SIMSAdvisor:WarningModuleNotInstalled", moduleType));
+            return;
+        }
+
+        if (!SIMSAdvEvaluationService::acquireRun(moduleType, startedAt))
+        {
+            warning(strFmt("@SIMSAdvisor:WarningEvaluationRunning", moduleType));
+            return;
+        }
+
+        stopwatch.Start();
+
+        try
+        {
+            SIMSAdvRuleSeedLoader::construct().load(module);
+
+            while select RuleId from rule
+                where rule.Module == moduleType
+                   && rule.Enabled == NoYes::No
+            {
+                writer.withdrawRule(rule.RuleId);
+            }
+
+            while select rule
+                order by RuleId
+                where rule.Module == moduleType
+                   && rule.Enabled == NoYes::Yes
+            {
+                evaluated++;
+
+                if (evaluated > SIMSAdvConstants::MaxRulesPerModule)
+                {
+                    break;
+                }
+
+                this.evaluateRule(rule, module, writer, startedAt);
+            }
+
+            writer.markCounted(moduleType, SIMSAdvModuleBase::unitOf(moduleType));
+        }
+        finally
+        {
+            SIMSAdvEvaluationService::releaseRun(moduleType, startedAt, stopwatch.get_ElapsedMilliseconds());
+        }
+
+        info(strFmt("@SIMSAdvisor:InfoEvaluated", min(evaluated, SIMSAdvConstants::MaxRulesPerModule), moduleType));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluateRule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Evaluates one rule; a failure is stored as a failed rule run and the next rule runs.
+    /// </summary>
+    /// <param name = "_rule">The rule.</param>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_writer">The writer.</param>
+    /// <param name = "_evaluatedAt">The moment of the evaluation of the module.</param>
+    private void evaluateRule(SIMSAdvRule _rule, SIMSAdvIModule _module, SIMSAdvFindingWriter _writer, utcdatetime _evaluatedAt)
+    {
+        System.Exception clrException;
+        System.Diagnostics.Stopwatch stopwatch = new System.Diagnostics.Stopwatch();
+        SIMSAdvRuleContext ruleContext = SIMSAdvRuleContext::newForRule(_rule, _module, _evaluatedAt);
+        SIMSAdvEvaluator evaluator = SIMSAdvEvaluator::newForKind(_rule.EvaluatorKind);
+        SIMSAdvFindingSink sink;
+        boolean failed;
+
+        stopwatch.Start();
+
+        try
+        {
+            if (!evaluator || !evaluator.isApplicable(ruleContext))
+            {
+                _writer.writeRunOnly(ruleContext, SIMSAdvRunResultType::NotApplicable, evaluator ? evaluator.measures() : conNull(), stopwatch.get_ElapsedMilliseconds());
+                return;
+            }
+
+            sink = SIMSAdvFindingSink::construct(SIMSAdvParameters::find().effectiveMaxFindingsPerRule());
+            evaluator.evaluate(ruleContext, sink);
+            _writer.write(ruleContext, evaluator, sink, stopwatch.get_ElapsedMilliseconds());
+        }
+        catch (Exception::Error)
+        {
+            failed = true;
+        }
+        catch (clrException)
+        {
+            failed = true;
+        }
+
+        if (failed)
+        {
+            _writer.writeRunOnly(ruleContext, SIMSAdvRunResultType::Failed, conNull(), stopwatch.get_ElapsedMilliseconds());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>acquireRun</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Stores the running mark of a module unless a younger open mark exists.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_startedAt">The start of this run.</param>
+    /// <returns>true if this run may go on; false if another run of the module is open.</returns>
+    internal static boolean acquireRun(SIMSAdvModuleType _module, utcdatetime _startedAt)
+    {
+        SIMSAdvParameters parameters;
+        SIMSAdvRuleRun ruleRun;
+        utcdatetime cutoff = DateTimeUtil::addSeconds(_startedAt, -SIMSAdvConstants::RunLockSeconds);
+
+        SIMSAdvParameters::find();
+
+        ttsbegin;
+
+        // The lock of the parameter row makes the check and the insert of the mark one step.
+        select firstonly pessimisticlock RecId from parameters;
+
+        select firstonly RecId from ruleRun
+            where ruleRun.RuleId == SIMSAdvConstants::RunLockRuleId
+               && ruleRun.Module == _module
+               && ruleRun.DurationMs == 0
+               && ruleRun.EvaluatedDateTime > cutoff;
+
+        if (ruleRun.RecId)
+        {
+            ttscommit;
+            SIMSAdvEvaluationService::insertMark(_module, _startedAt, SIMSAdvRunResultType::Refused, 1);
+            return false;
+        }
+
+        SIMSAdvEvaluationService::insertMark(_module, _startedAt, SIMSAdvRunResultType::NothingFound, 0);
+
+        ttscommit;
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertMark</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Inserts the mark row of a run of a module; a refused run has a duration so it never blocks.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_startedAt">The start of the run.</param>
+    /// <param name = "_result">The result of the mark.</param>
+    /// <param name = "_durationMs">The duration; zero while the run is open.</param>
+    private static void insertMark(SIMSAdvModuleType _module, utcdatetime _startedAt, SIMSAdvRunResultType _result, int64 _durationMs)
+    {
+        SIMSAdvRuleRun ruleRun;
+
+        ttsbegin;
+        ruleRun.RuleId = SIMSAdvConstants::RunLockRuleId;
+        ruleRun.Module = _module;
+        ruleRun.EvaluatedDateTime = _startedAt;
+        ruleRun.Result = _result;
+        ruleRun.DurationMs = _durationMs;
+        ruleRun.insert();
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>releaseRun</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Closes the running mark of a module by storing its duration.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_startedAt">The start of the run.</param>
+    /// <param name = "_durationMs">The duration in milliseconds.</param>
+    internal static void releaseRun(SIMSAdvModuleType _module, utcdatetime _startedAt, int64 _durationMs)
+    {
+        SIMSAdvRuleRun ruleRun;
+        int64 duration = max(1, _durationMs);
+
+        ttsbegin;
+
+        update_recordset ruleRun
+            setting DurationMs = duration
+            where ruleRun.RuleId == SIMSAdvConstants::RunLockRuleId
+               && ruleRun.Module == _module
+               && ruleRun.EvaluatedDateTime == _startedAt
+               && ruleRun.DurationMs == 0;
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvConfidenceType</Name>
+	<Help>@SIMSAdvisor:EnumConfidenceHelp</Help>
+	<Label>@SIMSAdvisor:EnumConfidence</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Proven</Name>
+			<Label>@SIMSAdvisor:EnumConfidenceProven</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>CommonPractice</Name>
+			<Label>@SIMSAdvisor:EnumConfidenceCommonPractice</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Opinion</Name>
+			<Label>@SIMSAdvisor:EnumConfidenceOpinion</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

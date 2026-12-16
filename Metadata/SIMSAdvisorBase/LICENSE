@@ -1,0 +1,34 @@
+SIMS Source-Available License, version 1.0
+
+Copyright (c) 2026 SIMS. All rights reserved.
+
+This license covers everything in this folder ("the Model"). It is not an
+open source license.
+
+You may, free of charge:
+1. read the source code of the Model;
+2. compile the Model without changes;
+3. install and use the Model, unmodified, including inside a company and in
+   production, together with the Table size add-on published in this
+   repository or with another add-on published by SIMS;
+4. make the copies that such compiling, installing, deploying and backing up
+   technically require.
+
+You may not, without prior written permission from SIMS:
+1. modify the Model or create derivative works of it;
+2. copy the Model or any part of its code into another product or project;
+3. sell, rent, sublicense or otherwise charge for the Model, alone or as part
+   of another product;
+4. distribute or publish the Model separately from this repository;
+5. remove or change this notice.
+
+Extending the Model through the standard extension mechanisms of Dynamics 365
+Finance and Operations, without changing its files, is not a modification.
+
+THE MODEL IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL SIMS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM THE MODEL OR ITS USE.
+
+This license does not limit rights that GitHub's Terms of Service give other
+GitHub users to view and fork a public repository on GitHub.

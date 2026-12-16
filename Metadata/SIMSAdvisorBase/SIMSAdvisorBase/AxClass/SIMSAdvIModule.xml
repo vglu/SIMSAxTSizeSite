@@ -1,0 +1,97 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvIModule</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Registers an advisor module; a module package exports one implementation for the plug-in factory.
+/// </summary>
+/// <remarks>
+/// The interface does not grow; a module extends <c>SIMSAdvModuleBase</c>, which carries every later method.
+/// </remarks>
+public interface SIMSAdvIModule
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>module</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the module.
+    /// </summary>
+    /// <returns>The module.</returns>
+    public SIMSAdvModuleType module()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>advisorMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the display menu item that opens the findings of the module; access to it grants the findings.
+    /// </summary>
+    /// <returns>The name of the menu item.</returns>
+    public str advisorMenuItem()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>seedResource</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the name of the JSON resource with the rules of the module.
+    /// </summary>
+    /// <returns>The name of the resource.</returns>
+    public str seedResource()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currentMode</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the data mode that the module runs in.
+    /// </summary>
+    /// <returns>The mode.</returns>
+    public SIMSAdvModeType currentMode()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hideNames</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the module hides the names of jobs and objects.
+    /// </summary>
+    /// <returns>true if names are hidden; otherwise, false.</returns>
+    public boolean hideNames()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isAvailable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the module can evaluate in this environment.
+    /// </summary>
+    /// <returns>true if available; otherwise, false.</returns>
+    public boolean isAvailable()
+    {
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

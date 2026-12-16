@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndEnvironmentConfirm</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Runs the action Confirm this environment for the channel named in the parameters of the menu item of a model.
+/// </summary>
+/// <remarks>The run is refused unless it comes from the confirm menu item of the channel, whose privilege grants the right.</remarks>
+public final class SIMSFndEnvironmentConfirm
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Asks the user and confirms this environment for the channel of the menu item.
+    /// </summary>
+    /// <param name = "_args">The arguments of the menu item; the parameters hold the channel</param>
+    public static void main(Args _args)
+    {
+        SIMSFndChannelId channelId = _args ? _args.parm() : '';
+        SIMSFndIOutboundChannel channel = SIMSFndOutboundChannelRegistry::find(channelId);
+        SIMSFndIEnvironmentIdentity identity = SIMSFndPlatformEnvironmentIdentity::current();
+        SIMSFndIOutboundConfirmCheck confirmCheck;
+        str destination;
+        str question;
+        str note;
+
+        if (!channel || _args.menuItemName() != channel.confirmMenuItem())
+        {
+            throw error("@SIMSFoundation:ErrorConfirmWrongEntry");
+        }
+
+        destination = channel.destinationText();
+
+        if (!destination)
+        {
+            throw error("@SIMSFoundation:ErrorDestinationMissing");
+        }
+
+        if (!SIMSFndFingerprint::environmentHash(identity))
+        {
+            throw error("@SIMSFoundation:ErrorEnvironmentUnknown");
+        }
+
+        question = strFmt("@SIMSFoundation:EnvironmentConfirmQuestion", identity.hostUrl(), destination);
+        confirmCheck = channel is SIMSFndIOutboundConfirmCheck ? channel as SIMSFndIOutboundConfirmCheck : null;
+        note = confirmCheck ? confirmCheck.confirmNote() : '';
+
+        if (note)
+        {
+            question += ' ' + note;
+        }
+
+        if (Box::yesNo(question, DialogButton::No) != DialogButton::Yes)
+        {
+            return;
+        }
+
+        if (confirmCheck)
+        {
+            confirmCheck.verifyBeforeConfirm();
+        }
+
+        SIMSFndOutboundGate::confirm(channelId);
+        info(strFmt("@SIMSFoundation:EnvironmentConfirmed", channel.displayName()));
+
+        SIMSFndEnvironmentConfirm::refreshCaller(_args);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>refreshCaller</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the setup status of the calling page again after the confirmation.
+    /// </summary>
+    /// <param name = "_args">The arguments of the menu item</param>
+    private static void refreshCaller(Args _args)
+    {
+        FormRun callerForm = _args.caller() as FormRun;
+        Object caller = callerForm;
+
+        if (callerForm && formHasMethod(callerForm, identifierStr(refreshStatus)))
+        {
+            caller.refreshStatus();
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

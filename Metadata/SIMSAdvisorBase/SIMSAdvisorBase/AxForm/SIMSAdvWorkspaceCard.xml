@@ -1,0 +1,234 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSAdvWorkspaceCard</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+/// <summary>
+/// Shows the advisor card of a module workspace: counted findings, confirmed amount and check date.
+/// </summary>
+[Form]
+public class SIMSAdvWorkspaceCard extends FormRun
+{
+    private const int ConfirmedPeriodDays = 365;
+}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+    public void init()
+    {
+        super();
+
+        this.showCard();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>module</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the module of the card from the enumeration parameter of its menu item.
+    /// </summary>
+    /// <returns>The module; Size when the card is opened without a parameter.</returns>
+    private SIMSAdvModuleType module()
+    {
+        Args args = element.args();
+
+        if (args && args.parmEnumType() == enumNum(SIMSAdvModuleType))
+        {
+            return args.parmEnum();
+        }
+
+        return SIMSAdvModuleType::Size;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showCard</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the found and confirmed amounts in the unit of the module, the check date or money, and the button.
+    /// </summary>
+    private void showCard()
+    {
+        SIMSAdvModuleType module = this.module();
+        SIMSAdvModuleBase registration = SIMSAdvModuleBase::forModule(module);
+        SIMSAdvUnitType unit = registration ? registration.cardUnit() : SIMSAdvUnitType::Count;
+        utcdatetime currentDateTime = DateTimeUtil::utcNow();
+        SIMSAdvCardFacts facts = SIMSAdvCardFacts::construct(module, DateTimeUtil::addDays(currentDateTime, -ConfirmedPeriodDays), currentDateTime);
+        boolean checked = facts.lastChecked() != utcDateTimeNull();
+        str money = registration ? registration.cardMoneyText(facts.foundGB()) : '';
+
+        switch (unit)
+        {
+            case SIMSAdvUnitType::GB:
+                Heading.text(strFmt("@SIMSAdvisor:CardHeadingGB", this.numberText(facts.foundGB())));
+                CardBasis.text(strFmt("@SIMSAdvisor:CardConfirmedGB", this.numberText(facts.confirmedGB())));
+                break;
+
+            case SIMSAdvUnitType::Minutes:
+                Heading.text(strFmt("@SIMSAdvisor:CardHeadingMinutes", this.numberText(facts.foundMinutesPerDay())));
+                CardBasis.text(strFmt("@SIMSAdvisor:CardConfirmedMinutes", this.numberText(facts.confirmedMinutesPerDay())));
+                break;
+
+            default:
+                Heading.text(strFmt("@SIMSAdvisor:CardHeadingCount", facts.foundCount()));
+                CardBasis.text(strFmt("@SIMSAdvisor:CardConfirmedCount", facts.confirmedCount()));
+                break;
+        }
+
+        Heading.helpText("@SIMSAdvisor:CardHeadingHelp");
+        CardBasis.helpText("@SIMSAdvisor:CardConfirmedHelp");
+        CardCaption.text("@SIMSAdvisor:CardTitle");
+        CardCaption.helpText("@SIMSAdvisor:CardTitleHelp");
+
+        if (!checked)
+        {
+            CardNote.text("@SIMSAdvisor:CardNoteNotChecked");
+            CardNote.helpText("@SIMSAdvisor:HeaderNotChecked");
+        }
+        else
+        {
+            CardNote.text(money ? money : strFmt("@SIMSAdvisor:CardChecked",
+                DateTimeUtil::date(DateTimeUtil::applyTimeZoneOffset(facts.lastChecked(), DateTimeUtil::getUserPreferredTimeZone()))));
+            CardNote.helpText(strFmt("@SIMSAdvisor:HeaderLastChecked",
+                DateTimeUtil::applyTimeZoneOffset(facts.lastChecked(), DateTimeUtil::getUserPreferredTimeZone()),
+                facts.nothingFoundRules()));
+        }
+
+        if (registration && registration.onCardMenuItem())
+        {
+            OpenPageButton.menuItemName(registration.onCardMenuItem());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>numberText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Formats a number with one decimal in the format of the user.
+    /// </summary>
+    /// <param name = "_value">The number.</param>
+    /// <returns>The text.</returns>
+    private str numberText(real _value)
+    {
+        return num2Str(_value, 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="" />
+		<DataControls xmlns="" />
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources />
+	<Design>
+		<Pattern xmlns="">Custom</Pattern>
+		<Style xmlns="">FormPart</Style>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>Card</Name>
+				<ExtendedStyle>BusinessCard</ExtendedStyle>
+				<Pattern>BusinessCardIndicator</Pattern>
+				<PatternVersion>1.1</PatternVersion>
+				<Type>Group</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>Heading</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<ExtendedStyle>Heading</ExtendedStyle>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Label>@SIMSAdvisor:CardValue</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>CardCaption</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DisplayLength>34</DisplayLength>
+						<DisplayLengthMode>Fixed</DisplayLengthMode>
+						<Label>@SIMSAdvisor:CardCaption</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>CardBasis</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DisplayLength>34</DisplayLength>
+						<DisplayLengthMode>Fixed</DisplayLengthMode>
+						<Label>@SIMSAdvisor:CardBasis</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormActionPaneControl">
+						<Name>CardActionPane</Name>
+						<Type>ActionPane</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormButtonGroupControl">
+								<Name>CardButtonGroup</Name>
+								<Type>ButtonGroup</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormMenuFunctionButtonControl">
+										<Name>OpenPageButton</Name>
+										<AutoDeclaration>Yes</AutoDeclaration>
+										<Type>MenuFunctionButton</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<MenuItemName>SIMSAdvFindings</MenuItemName>
+										<Text>@SIMSAdvisor:CardOpen</Text>
+									</AxFormControl>
+								</Controls>
+							</AxFormControl>
+						</Controls>
+						<Style>Strip</Style>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>CardNote</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<ExtendedStyle>businessCard_notes</ExtendedStyle>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DisplayLength>34</DisplayLength>
+						<DisplayLengthMode>Fixed</DisplayLengthMode>
+						<Label>@SIMSAdvisor:CardNote</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+				</Controls>
+				<AllowUserSetup>Restricted</AllowUserSetup>
+				<ArrangeMethod>None</ArrangeMethod>
+				<Style>Card</Style>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

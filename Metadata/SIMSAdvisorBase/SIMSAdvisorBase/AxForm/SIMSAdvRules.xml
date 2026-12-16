@@ -1,0 +1,808 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSAdvRules</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+/// <summary>
+/// Lists the advisor rules; the client may switch a rule off and change the value of a setting.
+/// </summary>
+[Form]
+public class SIMSAdvRules extends FormRun
+{
+    private SIMSAdvEvaluator evaluator;
+}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measureText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Formats a measure without decimals when it is a whole number and with two decimals otherwise.
+    /// </summary>
+    /// <param name = "_value">The measure.</param>
+    /// <returns>The text.</returns>
+    private str measureText(real _value)
+    {
+        return num2Str(_value, 0, _value == trunc(_value) ? 0 : 2, DecimalSeparator::Auto, ThousandSeparator::Auto);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measuresText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Names the measures of a rule run with the labels of the evaluator of the selected rule.
+    /// </summary>
+    /// <param name = "_ruleRun">The rule run.</param>
+    /// <returns>The measures as name and value pairs; empty when the evaluator names none.</returns>
+    private str measuresText(SIMSAdvRuleRun _ruleRun)
+    {
+        container labels = evaluator ? evaluator.measureLabels() : conNull();
+        container values = [_ruleRun.Measure1, _ruleRun.Measure2, _ruleRun.Measure3];
+        str text;
+        int i;
+
+        for (i = 1; i <= conLen(labels); i++)
+        {
+            if (!conPeek(labels, i))
+            {
+                continue;
+            }
+
+            text = text
+                ? strFmt("@SIMSAdvisor:MeasureJoin", text, strFmt("@SIMSAdvisor:MeasureValue", conPeek(labels, i), this.measureText(conPeek(values, i))))
+                : strFmt("@SIMSAdvisor:MeasureValue", conPeek(labels, i), this.measureText(conPeek(values, i)));
+        }
+
+        return text;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Loads the shipped rules of the installed modules that have none, then opens the page.
+    /// </summary>
+    public void init()
+    {
+        SIMSAdvRuleSeedLoader::loadMissing();
+
+        super();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>SIMSAdvRule</Name>
+				<Methods>
+					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Creates the evaluator of the selected rule once, so that the measure names cost no statement per run.
+        /// </summary>
+        /// <returns>The result of the base method.</returns>
+        public int active()
+        {
+            int ret = super();
+
+            evaluator = SIMSAdvEvaluator::newForKind(SIMSAdvRule.EvaluatorKind);
+
+            return ret;
+        }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>write</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Marks the counted findings of the module again when the rule moved to or from the administrator rules.
+        /// </summary>
+        public void write()
+        {
+            boolean administratorChanged = SIMSAdvRule.AdministratorOnly != SIMSAdvRule.orig().AdministratorOnly;
+
+            super();
+
+            if (administratorChanged)
+            {
+                SIMSAdvFindingWriter::construct().markCounted(SIMSAdvRule.Module, SIMSAdvModuleBase::unitOf(SIMSAdvRule.Module));
+            }
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+			<DataSource>
+				<Name>SIMSAdvRuleRun</Name>
+				<Methods>
+					<Method>
+						<Name>init</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Shows the latest runs of the selected rule first.
+        /// </summary>
+        public void init()
+        {
+            super();
+
+            this.queryBuildDataSource().addSortField(fieldNum(SIMSAdvRuleRun, EvaluatedDateTime), SortOrder::Descending);
+        }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>measures</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Returns the named measures of the run.
+        /// </summary>
+        /// <param name = "_ruleRun">The rule run of the row.</param>
+        /// <returns>The text.</returns>
+        public display Notes measures(SIMSAdvRuleRun _ruleRun)
+        {
+            return element.measuresText(_ruleRun);
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
+		<DataControls xmlns="" />
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSAdvRule</Name>
+			<Table>SIMSAdvRule</Table>
+			<Fields>
+				<AxFormDataSourceField>
+					<DataField>RuleId</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Module</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Family</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Enabled</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>AdministratorOnly</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>OwnerRole</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Confidence</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ManagedApplicability</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>EvaluatorKind</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Mode</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Version</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>TitleLabel</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>IsEvidenceBased</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ForbiddenActions</DataField>
+				</AxFormDataSourceField>
+			</Fields>
+			<ReferencedDataSources />
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<InsertIfEmpty>No</InsertIfEmpty>
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSAdvRuleSetting</Name>
+			<Table>SIMSAdvRuleSetting</Table>
+			<Fields>
+				<AxFormDataSourceField>
+					<DataField>Name</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Unit</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>DefaultValue</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Value</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>IsOverridden</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>TextValue</DataField>
+				</AxFormDataSourceField>
+			</Fields>
+			<ReferencedDataSources />
+			<JoinSource>SIMSAdvRule</JoinSource>
+			<LinkType>Delayed</LinkType>
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<InsertIfEmpty>No</InsertIfEmpty>
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+			<AxFormDataSource xmlns="">
+				<Name>SIMSAdvRuleRun</Name>
+				<Table>SIMSAdvRuleRun</Table>
+				<Fields>
+					<AxFormDataSourceField>
+						<DataField>EvaluatedDateTime</DataField>
+					</AxFormDataSourceField>
+					<AxFormDataSourceField>
+						<DataField>Result</DataField>
+					</AxFormDataSourceField>
+					<AxFormDataSourceField>
+						<DataField>FindingCount</DataField>
+					</AxFormDataSourceField>
+					<AxFormDataSourceField>
+						<DataField>NewCount</DataField>
+					</AxFormDataSourceField>
+					<AxFormDataSourceField>
+						<DataField>ClosedCount</DataField>
+					</AxFormDataSourceField>
+					<AxFormDataSourceField>
+						<DataField>RefusedCount</DataField>
+					</AxFormDataSourceField>
+					<AxFormDataSourceField>
+						<DataField>DurationMs</DataField>
+					</AxFormDataSourceField>
+					<AxFormDataSourceField>
+						<DataField>Measure1</DataField>
+					</AxFormDataSourceField>
+					<AxFormDataSourceField>
+						<DataField>Measure2</DataField>
+					</AxFormDataSourceField>
+					<AxFormDataSourceField>
+						<DataField>Measure3</DataField>
+					</AxFormDataSourceField>
+				</Fields>
+				<ReferencedDataSources />
+				<JoinSource>SIMSAdvRule</JoinSource>
+				<LinkType>Delayed</LinkType>
+				<AllowCreate>No</AllowCreate>
+				<AllowDelete>No</AllowDelete>
+				<AllowEdit>No</AllowEdit>
+				<InsertIfEmpty>No</InsertIfEmpty>
+				<DataSourceLinks />
+				<DerivedDataSources />
+			</AxFormDataSource>
+	</DataSources>
+	<Design>
+		<Caption xmlns="">@SIMSAdvisor:FormRules</Caption>
+		<DataSource xmlns="">SIMSAdvRule</DataSource>
+		<HideIfEmpty xmlns="">No</HideIfEmpty>
+		<Pattern xmlns="">Custom</Pattern>
+		<Style xmlns="">SimpleListDetails</Style>
+		<TitleDataSource xmlns="">SIMSAdvRule</TitleDataSource>
+		<ViewEditMode xmlns="">Edit</ViewEditMode>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormActionPaneControl">
+				<Name>ActionPane</Name>
+				<Type>ActionPane</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>EvaluateGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>EvaluateButton</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSAdvEvaluationController</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSAdvisor:GroupEvaluate</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>SetUpGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>ParametersButton</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSAdvParameters</MenuItemName>
+								<MenuItemType>Display</MenuItemType>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>ProbeButton</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSAdvDatabaseAccessProbe</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSAdvisor:GroupSetUp</Caption>
+					</AxFormControl>
+				</Controls>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>GridContainer</Name>
+				<HeightMode>SizeToAvailable</HeightMode>
+				<Type>Group</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormGridControl">
+						<Name>Grid</Name>
+						<AllowEdit>No</AllowEdit>
+						<Type>Grid</Type>
+						<WidthMode>SizeToContent</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>Grid_RuleId</Name>
+								<Type>String</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>RuleId</DataField>
+								<DataSource>SIMSAdvRule</DataSource>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>Grid_titleText</Name>
+								<Type>String</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataMethod>titleText</DataMethod>
+								<DataSource>SIMSAdvRule</DataSource>
+								<Label>@SIMSAdvisor:ColumnTitle</Label>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormComboBoxControl">
+								<Name>Grid_Module</Name>
+								<Type>ComboBox</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>Module</DataField>
+								<DataSource>SIMSAdvRule</DataSource>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormCheckBoxControl">
+								<Name>Grid_Enabled</Name>
+								<Type>CheckBox</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>Enabled</DataField>
+								<DataSource>SIMSAdvRule</DataSource>
+							</AxFormControl>
+						</Controls>
+						<DataSource>SIMSAdvRule</DataSource>
+						<GridLinesStyle>Vertical</GridLinesStyle>
+						<MultiSelect>No</MultiSelect>
+						<ShowRowLabels>No</ShowRowLabels>
+						<Style>List</Style>
+					</AxFormControl>
+				</Controls>
+				<FrameType>None</FrameType>
+				<Style>SidePanel</Style>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>DetailsHeader</Name>
+				<Pattern>FieldsFieldGroups</Pattern>
+				<PatternVersion>1.1</PatternVersion>
+				<Type>Group</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>DetailsHeader_RuleId</Name>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>RuleId</DataField>
+						<DataSource>SIMSAdvRule</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>DetailsHeader_titleText</Name>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>titleText</DataMethod>
+						<DataSource>SIMSAdvRule</DataSource>
+						<Label>@SIMSAdvisor:ColumnTitle</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormCheckBoxControl">
+						<Name>DetailsHeader_Enabled</Name>
+						<Type>CheckBox</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>Enabled</DataField>
+						<DataSource>SIMSAdvRule</DataSource>
+					</AxFormControl>
+				</Controls>
+				<ColumnsMode>Fill</ColumnsMode>
+				<FrameType>None</FrameType>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormTabControl">
+				<Name>Tab</Name>
+				<Type>Tab</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>GeneralTab</Name>
+						<Pattern>FieldsFieldGroups</Pattern>
+						<PatternVersion>1.1</PatternVersion>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>GeneralTabClassification</Name>
+								<Type>Group</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormComboBoxControl">
+										<Name>GeneralTabClassification_Family</Name>
+										<Type>ComboBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>Family</DataField>
+										<DataSource>SIMSAdvRule</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormComboBoxControl">
+										<Name>GeneralTabClassification_OwnerRole</Name>
+										<Type>ComboBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>OwnerRole</DataField>
+										<DataSource>SIMSAdvRule</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormComboBoxControl">
+										<Name>GeneralTabClassification_Confidence</Name>
+										<Type>ComboBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>Confidence</DataField>
+										<DataSource>SIMSAdvRule</DataSource>
+									</AxFormControl>
+								</Controls>
+								<Caption>@SIMSAdvisor:GroupClassification</Caption>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>GeneralTabBehavior</Name>
+								<Type>Group</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormComboBoxControl">
+										<Name>GeneralTabBehavior_Mode</Name>
+										<Type>ComboBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>Mode</DataField>
+										<DataSource>SIMSAdvRule</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormComboBoxControl">
+										<Name>GeneralTabBehavior_ManagedApplicability</Name>
+										<Type>ComboBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>ManagedApplicability</DataField>
+										<DataSource>SIMSAdvRule</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormCheckBoxControl">
+										<Name>GeneralTabBehavior_AdministratorOnly</Name>
+										<Type>CheckBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>AdministratorOnly</DataField>
+										<DataSource>SIMSAdvRule</DataSource>
+									</AxFormControl>
+								</Controls>
+								<Caption>@SIMSAdvisor:GroupBehavior</Caption>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>GeneralTabImplementation</Name>
+								<Type>Group</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormIntegerControl">
+										<Name>GeneralTabImplementation_Version</Name>
+										<Type>Integer</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>Version</DataField>
+										<DataSource>SIMSAdvRule</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>GeneralTabImplementation_EvaluatorKind</Name>
+										<Type>String</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>EvaluatorKind</DataField>
+										<DataSource>SIMSAdvRule</DataSource>
+									</AxFormControl>
+								</Controls>
+								<Caption>@SIMSAdvisor:GroupImplementation</Caption>
+							</AxFormControl>
+						</Controls>
+						<ColumnsMode>Fill</ColumnsMode>
+						<Caption>@SIMSAdvisor:PageGeneral</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>SafeguardsTab</Name>
+						<Pattern>FieldsFieldGroups</Pattern>
+						<PatternVersion>1.1</PatternVersion>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>SafeguardsTabRule</Name>
+								<Type>Group</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>SafeguardsTabRule_safeguardText</Name>
+										<Type>String</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataMethod>safeguardText</DataMethod>
+										<DataSource>SIMSAdvRule</DataSource>
+										<Label>@SIMSAdvisor:ColumnSafeguards</Label>
+										<MultiLine>Yes</MultiLine>
+									</AxFormControl>
+								</Controls>
+								<Breakable>No</Breakable>
+							</AxFormControl>
+						</Controls>
+						<ColumnsMode>Fill</ColumnsMode>
+						<Caption>@SIMSAdvisor:ColumnSafeguards</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>SettingsTab</Name>
+						<Pattern>ToolbarList</Pattern>
+						<PatternVersion>1.2</PatternVersion>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGridControl">
+								<Name>SettingsTabGrid</Name>
+								<Type>Grid</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>SettingsTabGrid_Name</Name>
+										<Type>String</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>Name</DataField>
+										<DataSource>SIMSAdvRuleSetting</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormComboBoxControl">
+										<Name>SettingsTabGrid_Unit</Name>
+										<Type>ComboBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>Unit</DataField>
+										<DataSource>SIMSAdvRuleSetting</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormRealControl">
+										<Name>SettingsTabGrid_DefaultValue</Name>
+										<Type>Real</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>DefaultValue</DataField>
+										<DataSource>SIMSAdvRuleSetting</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormRealControl">
+										<Name>SettingsTabGrid_Value</Name>
+										<Type>Real</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>Value</DataField>
+										<DataSource>SIMSAdvRuleSetting</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormCheckBoxControl">
+										<Name>SettingsTabGrid_IsOverridden</Name>
+										<Type>CheckBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>IsOverridden</DataField>
+										<DataSource>SIMSAdvRuleSetting</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>SettingsTabGrid_TextValue</Name>
+										<Type>String</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>TextValue</DataField>
+										<DataSource>SIMSAdvRuleSetting</DataSource>
+									</AxFormControl>
+								</Controls>
+								<DataSource>SIMSAdvRuleSetting</DataSource>
+								<Style>Tabular</Style>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSAdvisor:TabSettings</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>LastChecksTab</Name>
+						<Pattern>ToolbarList</Pattern>
+						<PatternVersion>1.2</PatternVersion>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGridControl">
+								<Name>LastChecksTabGrid</Name>
+								<Type>Grid</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormDateTimeControl">
+										<Name>LastChecksTabGrid_EvaluatedDateTime</Name>
+										<Type>DateTime</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>EvaluatedDateTime</DataField>
+										<DataSource>SIMSAdvRuleRun</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormComboBoxControl">
+										<Name>LastChecksTabGrid_Result</Name>
+										<Type>ComboBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>Result</DataField>
+										<DataSource>SIMSAdvRuleRun</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormIntegerControl">
+										<Name>LastChecksTabGrid_FindingCount</Name>
+										<Type>Integer</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>FindingCount</DataField>
+										<DataSource>SIMSAdvRuleRun</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormIntegerControl">
+										<Name>LastChecksTabGrid_NewCount</Name>
+										<Type>Integer</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>NewCount</DataField>
+										<DataSource>SIMSAdvRuleRun</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormIntegerControl">
+										<Name>LastChecksTabGrid_ClosedCount</Name>
+										<Type>Integer</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>ClosedCount</DataField>
+										<DataSource>SIMSAdvRuleRun</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormIntegerControl">
+										<Name>LastChecksTabGrid_RefusedCount</Name>
+										<Type>Integer</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>RefusedCount</DataField>
+										<DataSource>SIMSAdvRuleRun</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormIntegerControl">
+										<Name>LastChecksTabGrid_DurationMs</Name>
+										<Type>Integer</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>DurationMs</DataField>
+										<DataSource>SIMSAdvRuleRun</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>LastChecksTabGrid_measures</Name>
+										<Type>String</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataMethod>measures</DataMethod>
+										<DataSource>SIMSAdvRuleRun</DataSource>
+										<Label>@SIMSAdvisor:ColumnMeasures</Label>
+									</AxFormControl>
+								</Controls>
+								<DataSource>SIMSAdvRuleRun</DataSource>
+								<Style>Tabular</Style>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSAdvisor:TabLastChecks</Caption>
+					</AxFormControl>
+				</Controls>
+				<Style>FastTabs</Style>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

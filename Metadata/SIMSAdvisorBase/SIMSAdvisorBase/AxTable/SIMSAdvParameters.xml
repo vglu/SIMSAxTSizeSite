@@ -1,0 +1,208 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvParameters</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The parameters of the advisors; a value of zero means the shipped default.
+/// </summary>
+public class SIMSAdvParameters extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds the parameters and creates the row in its own transaction when it does not exist.
+    /// </summary>
+    /// <param name = "_forUpdate">true to select the record for update.</param>
+    /// <returns>The parameters.</returns>
+    public static SIMSAdvParameters find(boolean _forUpdate = false)
+    {
+        SIMSAdvParameters parameters;
+
+        parameters.selectForUpdate(_forUpdate);
+
+        select firstonly parameters
+            where parameters.Key == 0;
+
+        if (!parameters.RecId && !parameters.isTmp())
+        {
+            ttsbegin;
+            parameters.Key = 0;
+            parameters.initValue();
+            parameters.insert();
+            ttscommit;
+        }
+
+        return parameters;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>exist</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the parameter row exists.
+    /// </summary>
+    /// <returns>true if it exists; otherwise, false.</returns>
+    public static boolean exist()
+    {
+        return (select firstonly RecId from SIMSAdvParameters where SIMSAdvParameters.Key == 0).RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>effectiveClosedFindingRetentionDays</Name>
+				<Source><![CDATA[
+    public int effectiveClosedFindingRetentionDays()
+    {
+        return this.ClosedFindingRetentionDays > 0 ? this.ClosedFindingRetentionDays : SIMSAdvConstants::DefaultClosedFindingRetentionDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>effectiveRuleRunRetentionDays</Name>
+				<Source><![CDATA[
+    public int effectiveRuleRunRetentionDays()
+    {
+        return this.RuleRunRetentionDays > 0 ? this.RuleRunRetentionDays : SIMSAdvConstants::DefaultRuleRunRetentionDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>effectiveConfirmationRetentionDays</Name>
+				<Source><![CDATA[
+    public int effectiveConfirmationRetentionDays()
+    {
+        return this.ConfirmationRetentionDays > 0 ? this.ConfirmationRetentionDays : SIMSAdvConstants::DefaultConfirmationRetentionDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>effectiveMaxFindingsPerRule</Name>
+				<Source><![CDATA[
+    public int effectiveMaxFindingsPerRule()
+    {
+        return this.MaxFindingsPerRule > 0 ? this.MaxFindingsPerRule : SIMSAdvConstants::DefaultMaxFindingsPerRule;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>validateDelete</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Refuses to delete the parameter row.
+    /// </summary>
+    /// <returns>false.</returns>
+    public boolean validateDelete()
+    {
+        return checkFailed("@SIMSAdvisor:ErrorParametersDelete");
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>
+	<DeveloperDocumentation>The one row of the advisor parameters: retention and the bound of findings per rule.</DeveloperDocumentation>
+	<FormRef>SIMSAdvParameters</FormRef>
+	<Label>@SIMSAdvisor:TableParameters</Label>
+	<TableGroup>Parameter</TableGroup>
+	<TitleField1>MaxFindingsPerRule</TitleField1>
+	<CacheLookup>Found</CacheLookup>
+	<ClusteredIndex>KeyIdx</ClusteredIndex>
+	<PrimaryIndex>KeyIdx</PrimaryIndex>
+	<ReplacementKey>KeyIdx</ReplacementKey>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>Key</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>ParametersKey</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldKeyHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldKey</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>ClosedFindingRetentionDays</Name>
+			<ExtendedDataType>SIMSAdvRetentionDays</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldClosedFindingRetentionDaysHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldClosedFindingRetentionDays</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>RuleRunRetentionDays</Name>
+			<ExtendedDataType>SIMSAdvRetentionDays</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldRuleRunRetentionDaysHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldRuleRunRetentionDays</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>ConfirmationRetentionDays</Name>
+			<ExtendedDataType>SIMSAdvRetentionDays</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldConfirmationRetentionDaysHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldConfirmationRetentionDays</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>MaxFindingsPerRule</Name>
+			<ExtendedDataType>SIMSAdvCount</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldMaxFindingsPerRuleHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldMaxFindingsPerRule</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>KeyIdx</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>Key</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

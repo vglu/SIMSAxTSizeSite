@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxEdt xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns=""
+	i:type="AxEdtString">
+	<Name>SIMSFndSetupIssueText</Name>
+	<DisplayLength>160</DisplayLength>
+	<HelpText>@SIMSFoundation:EdtSetupIssueTextHelp</HelpText>
+	<Label>@SIMSFoundation:EdtSetupIssueText</Label>
+	<ArrayElements />
+	<Relations />
+	<TableReferences />
+	<StringSize>500</StringSize>
+</AxEdt>

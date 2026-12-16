@@ -1,0 +1,86 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvModuleRegistry</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds the installed advisor modules through <c>SIMSFndPluginRegistry</c>; the base names no module package.
+/// </summary>
+public final class SIMSAdvModuleRegistry
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the registration of a module.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <returns>The registration; null when the module is not installed.</returns>
+    public static SIMSAdvIModule find(SIMSAdvModuleType _module)
+    {
+        ListEnumerator moduleEnumerator = SIMSAdvModuleRegistry::installed().getEnumerator();
+        SIMSAdvIModule module;
+
+        while (moduleEnumerator.moveNext())
+        {
+            module = moduleEnumerator.current();
+
+            if (module.module() == _module)
+            {
+                return module;
+            }
+        }
+
+        return null;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>installed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the registrations of all installed modules; the classes are found once per session.
+    /// </summary>
+    /// <returns>A list of <c>SIMSAdvIModule</c> objects.</returns>
+    public static List installed()
+    {
+        return SIMSFndPluginRegistry::instances(classStr(SIMSAdvIModule));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accessibleModules</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the modules whose findings menu item the current user may open.
+    /// </summary>
+    /// <returns>A set of module values as integers.</returns>
+    public static Set accessibleModules()
+    {
+        ListEnumerator moduleEnumerator = SIMSAdvModuleRegistry::installed().getEnumerator();
+        Set modules = new Set(Types::Integer);
+        SIMSAdvIModule module;
+
+        while (moduleEnumerator.moveNext())
+        {
+            module = moduleEnumerator.current();
+
+            if (module.advisorMenuItem() && hasMenuItemAccess(module.advisorMenuItem(), MenuItemType::Display))
+            {
+                modules.add(enum2int(module.module()));
+            }
+        }
+
+        return modules;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

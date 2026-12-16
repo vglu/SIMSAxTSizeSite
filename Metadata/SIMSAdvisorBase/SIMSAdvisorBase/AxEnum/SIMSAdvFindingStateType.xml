@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFindingStateType</Name>
+	<Help>@SIMSAdvisor:EnumFindingStateHelp</Help>
+	<Label>@SIMSAdvisor:EnumFindingState</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Found</Name>
+			<Label>@SIMSAdvisor:EnumFindingStateFound</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Confirmed</Name>
+			<Label>@SIMSAdvisor:EnumFindingStateConfirmed</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>NotConfirmed</Name>
+			<Label>@SIMSAdvisor:EnumFindingStateNotConfirmed</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Withdrawn</Name>
+			<Label>@SIMSAdvisor:EnumFindingStateWithdrawn</Label>
+			<Value>3</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

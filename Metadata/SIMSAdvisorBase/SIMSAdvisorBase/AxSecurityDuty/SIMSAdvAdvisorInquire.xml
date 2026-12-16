@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityDuty xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvAdvisorInquire</Name>
+	<Description>@SIMSAdvisor:DutyInquireHelp</Description>
+	<Label>@SIMSAdvisor:DutyInquire</Label>
+	<Privileges>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSAdvFindingsView</Name>
+		</AxSecurityPrivilegeReference>
+	</Privileges>
+</AxSecurityDuty>

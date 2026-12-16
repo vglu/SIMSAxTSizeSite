@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSFndSetupStatusCard</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+/// <summary>
+/// Shows the setup card of a workspace: the number of setup issues and a button to the status page.
+/// </summary>
+[Form]
+public class SIMSFndSetupStatusCard extends FormRun
+{
+    // The longest note line that a card shows in full.
+    private const int NoteMaxLength = 38;
+    private str statusMenuItem;
+}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the setup status from the parameters of the menu item and shows the card.
+    /// </summary>
+    public void init()
+    {
+        super();
+
+        element.showCard(element.args() ? element.args().parm() : '');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showCard</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the number of setup issues of a model and points the button at its setup status page.
+    /// </summary>
+    /// <param name = "_setupStatusId">The setup status</param>
+    private void showCard(SIMSFndSetupStatusId _setupStatusId)
+    {
+        int issueCount = SIMSFndSetupStatusCollector::issueCount(_setupStatusId);
+        SIMSFndISetupStatus status = SIMSFndSetupStatusRegistry::find(_setupStatusId);
+        str title = SIMSFndSetupStatusCollector::title(_setupStatusId);
+
+        CardCaption.text("@SIMSFoundation:SetupCardTitle");
+        CardCaption.helpText("@SIMSFoundation:SetupCardTitleHelp");
+        Heading.text(int2Str(issueCount));
+        CardBasis.text(issueCount ? strFmt("@SIMSFoundation:SetupCardIssues", issueCount) : "@SIMSFoundation:SetupCardNoIssues");
+        CardNote.text(element.noteText(title));
+        CardNote.helpText(title);
+
+        statusMenuItem = status ? status.statusMenuItem() : '';
+        OpenPageButton.visible(statusMenuItem != '' && hasMenuItemAccess(statusMenuItem, MenuItemType::Display));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>noteText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the setup status title for the note line, or the general title when it is too long.
+    /// </summary>
+    /// <param name = "_title">The title of the setup status</param>
+    /// <returns>The text of the note line; the full title goes to its help text.</returns>
+    private str noteText(str _title)
+    {
+        if (strLen(_title) <= NoteMaxLength)
+        {
+            return _title;
+        }
+
+        return "@SIMSFoundation:SetupStatusTitle";
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="" />
+		<DataControls xmlns="">
+			<Control>
+				<Name>OpenPageButton</Name>
+				<Type>Button</Type>
+				<Methods>
+					<Method>
+						<Name>clicked</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Opens the setup status page of the model.
+        /// </summary>
+        public void clicked()
+        {
+            super();
+
+            if (statusMenuItem)
+            {
+                new MenuFunction(statusMenuItem, MenuItemType::Display).run(new Args());
+            }
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+		</DataControls>
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources />
+	<Design>
+		<Pattern xmlns="">Custom</Pattern>
+		<Style xmlns="">FormPart</Style>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>Card</Name>
+				<ExtendedStyle>BusinessCard</ExtendedStyle>
+				<Pattern>BusinessCardIndicator</Pattern>
+				<PatternVersion>1.1</PatternVersion>
+				<Type>Group</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>Heading</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<ExtendedStyle>Heading</ExtendedStyle>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Label>@SIMSFoundation:SetupCardValue</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>CardCaption</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DisplayLength>34</DisplayLength>
+						<DisplayLengthMode>Fixed</DisplayLengthMode>
+						<Label>@SIMSFoundation:SetupCardCaption</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>CardBasis</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DisplayLength>34</DisplayLength>
+						<DisplayLengthMode>Fixed</DisplayLengthMode>
+						<Label>@SIMSFoundation:SetupCardBasis</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormActionPaneControl">
+						<Name>CardActionPane</Name>
+						<Type>ActionPane</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormButtonGroupControl">
+								<Name>CardButtonGroup</Name>
+								<Type>ButtonGroup</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormButtonControl">
+										<Name>OpenPageButton</Name>
+										<AutoDeclaration>Yes</AutoDeclaration>
+										<HelpText>@SIMSFoundation:SetupCardHelp</HelpText>
+										<Type>Button</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<Text>@SIMSFoundation:SetupCardOpen</Text>
+									</AxFormControl>
+								</Controls>
+							</AxFormControl>
+						</Controls>
+						<Style>Strip</Style>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>CardNote</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<ExtendedStyle>businessCard_notes</ExtendedStyle>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DisplayLength>34</DisplayLength>
+						<DisplayLengthMode>Fixed</DisplayLengthMode>
+						<Label>@SIMSFoundation:SetupCardNote</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+				</Controls>
+				<AllowUserSetup>Restricted</AllowUserSetup>
+				<ArrangeMethod>None</ArrangeMethod>
+				<Style>Card</Style>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

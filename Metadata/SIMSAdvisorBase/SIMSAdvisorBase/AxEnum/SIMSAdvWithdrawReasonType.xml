@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvWithdrawReasonType</Name>
+	<Help>@SIMSAdvisor:EnumWithdrawReasonHelp</Help>
+	<Label>@SIMSAdvisor:EnumWithdrawReason</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>None</Name>
+			<Label>@SIMSAdvisor:EnumWithdrawReasonNone</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>ConditionGone</Name>
+			<Label>@SIMSAdvisor:EnumWithdrawReasonConditionGone</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>ObjectGone</Name>
+			<Label>@SIMSAdvisor:EnumWithdrawReasonObjectGone</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>RuleDisabled</Name>
+			<Label>@SIMSAdvisor:EnumWithdrawReasonRuleDisabled</Label>
+			<Value>3</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>UserDismissed</Name>
+			<Label>@SIMSAdvisor:EnumWithdrawReasonUserDismissed</Label>
+			<Value>4</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>CopyRefreshed</Name>
+			<Label>@SIMSAdvisor:EnumWithdrawReasonCopyRefreshed</Label>
+			<Value>5</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

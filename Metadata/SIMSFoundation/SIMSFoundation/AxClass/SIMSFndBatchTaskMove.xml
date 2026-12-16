@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndBatchTaskMove</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Lists and moves the stored batch tasks of obsolete task classes to the tasks that replace them.
+/// </summary>
+/// <remarks>
+/// A moved task keeps its record, its job, caption, batch group, retries and status; only its class and
+/// parameters change. A running task is never moved.
+/// </remarks>
+public final class SIMSFndBatchTaskMove
+{
+    #OCCRetryCount
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>fillCandidates</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a row for each stored task of the obsolete class of a pair; reads and never writes.
+    /// </summary>
+    /// <param name = "_candidates">The rows to fill</param>
+    /// <param name = "_pair">The obsolete class and its replacement task</param>
+    public static void fillCandidates(SIMSFndBatchTaskMoveTmp _candidates, SIMSFndIObsoleteBatchTask _pair)
+    {
+        ClassId obsoleteClassId = SIMSFndBatchTaskMove::checkedObsoleteClassId(_pair);
+        ClassName newClassName = classId2Name(classIdGet(_pair.replacementTask()));
+        Batch batch;
+        BatchJob batchJob;
+
+        while select RecId, Caption, GroupId, Status from batch
+            where batch.ClassNumber == obsoleteClassId
+               && batch.RunTimeTask == false
+            join batchJob
+            where batchJob.RecId == batch.BatchJobId
+               && batchJob.RuntimeJob == NoYes::No
+        {
+            _candidates.clear();
+            _candidates.BatchJobId = batchJob.RecId;
+            _candidates.JobCaption = batchJob.Caption;
+            _candidates.JobStatus = batchJob.Status;
+            _candidates.Recurrence = batchJob.recurrenceText();
+            _candidates.BatchTaskId = batch.RecId;
+            _candidates.TaskCaption = batch.Caption;
+            _candidates.BatchGroup = batch.GroupId;
+            _candidates.ObsoleteClassName = classId2Name(obsoleteClassId);
+            _candidates.NewClassName = newClassName;
+            _candidates.CanMove = SIMSFndBatchTaskMove::isRunning(batch.Status, batchJob.Status) ? NoYes::No : NoYes::Yes;
+
+            if (_candidates.CanMove == NoYes::No)
+            {
+                _candidates.Reason = "@SIMSFoundation:ReasonTaskRunning";
+            }
+
+            _candidates.insert();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>movableCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the rows that can be moved now.
+    /// </summary>
+    /// <param name = "_candidates">The filled rows</param>
+    /// <returns>The number of rows that are not running.</returns>
+    public static int movableCount(SIMSFndBatchTaskMoveTmp _candidates)
+    {
+        SIMSFndBatchTaskMoveTmp movable;
+
+        movable.linkPhysicalTableInstance(_candidates);
+
+        select count(RecId) from movable
+            where movable.CanMove == NoYes::Yes;
+
+        return any2Int(movable.RecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fillAllCandidates</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a row for each stored task of every obsolete class that an installed model declares.
+    /// </summary>
+    /// <param name = "_candidates">The rows to fill</param>
+    public static void fillAllCandidates(SIMSFndBatchTaskMoveTmp _candidates)
+    {
+        ListEnumerator pair = SIMSFndPluginRegistry::instances(classStr(SIMSFndIObsoleteBatchTask)).getEnumerator();
+
+        while (pair.moveNext())
+        {
+            SIMSFndBatchTaskMove::fillCandidates(_candidates, pair.current());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>moveTasks</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Moves every stored task of the obsolete class of a pair that is not running to the replacement task.
+    /// </summary>
+    /// <param name = "_pair">The obsolete class and its replacement task</param>
+    /// <returns>The number of moved tasks.</returns>
+    /// <remarks>Each moved task and each running task that stays gets a line in the infolog.</remarks>
+    public static int moveTasks(SIMSFndIObsoleteBatchTask _pair)
+    {
+        ClassId obsoleteClassId = SIMSFndBatchTaskMove::checkedObsoleteClassId(_pair);
+        Batchable replacementTask = _pair.replacementTask();
+        ClassName obsoleteClassName = classId2Name(obsoleteClassId);
+        ClassName newClassName = classId2Name(classIdGet(replacementTask));
+        Batch batch;
+        BatchJob batchJob;
+        int moved;
+
+        try
+        {
+            moved = 0;
+
+            ttsbegin;
+
+            while select pessimisticlock batch
+                where batch.ClassNumber == obsoleteClassId
+                   && batch.RunTimeTask == false
+                join Caption, Status from batchJob
+                where batchJob.RecId == batch.BatchJobId
+                   && batchJob.RuntimeJob == NoYes::No
+            {
+                if (SIMSFndBatchTaskMove::isRunning(batch.Status, batchJob.Status))
+                {
+                    warning(strFmt("@SIMSFoundation:WarningBatchTaskNotMoved", batch.Caption, batchJob.Caption));
+                    continue;
+                }
+
+                batch.initFromClass(replacementTask);
+                batch.update();
+                moved++;
+
+                info(strFmt("@SIMSFoundation:InfoBatchTaskMoved", batch.Caption, batchJob.Caption, obsoleteClassName, newClassName));
+            }
+
+            ttscommit;
+        }
+        catch (Exception::Deadlock)
+        {
+            if (xSession::currentRetryCount() >= #RetryNum)
+            {
+                throw Exception::Deadlock;
+            }
+
+            retry;
+        }
+        catch (Exception::UpdateConflict)
+        {
+            if (appl.ttsLevel() != 0)
+            {
+                throw Exception::UpdateConflict;
+            }
+
+            if (xSession::currentRetryCount() >= #RetryNum)
+            {
+                throw Exception::UpdateConflictNotRecovered;
+            }
+
+            retry;
+        }
+
+        return moved;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>moveAll</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Moves the stored tasks of every obsolete class that an installed model declares and reports the total.
+    /// </summary>
+    /// <returns>The number of moved tasks.</returns>
+    public static int moveAll()
+    {
+        ListEnumerator pair = SIMSFndPluginRegistry::instances(classStr(SIMSFndIObsoleteBatchTask)).getEnumerator();
+        int moved;
+
+        while (pair.moveNext())
+        {
+            moved += SIMSFndBatchTaskMove::moveTasks(pair.current());
+        }
+
+        info(strFmt("@SIMSFoundation:InfoBatchTasksMovedTotal", moved));
+
+        return moved;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>checkedObsoleteClassId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the obsolete class of a pair after checking that the pair moves a task to another class.
+    /// </summary>
+    /// <param name = "_pair">The obsolete class and its replacement task</param>
+    /// <returns>The class ID of the obsolete class.</returns>
+    private static ClassId checkedObsoleteClassId(SIMSFndIObsoleteBatchTask _pair)
+    {
+        ClassId obsoleteClassId = _pair ? _pair.obsoleteClassId() : 0;
+        Batchable replacementTask = _pair ? _pair.replacementTask() : null;
+
+        if (!obsoleteClassId || !replacementTask || obsoleteClassId == classIdGet(replacementTask))
+        {
+            throw error(Error::wrongUseOfFunction(funcName()));
+        }
+
+        return obsoleteClassId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isRunning</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a task or its job is running or being canceled.
+    /// </summary>
+    /// <param name = "_taskStatus">The status of the task</param>
+    /// <param name = "_jobStatus">The status of the job</param>
+    /// <returns>True if the task or the job is running; otherwise, false.</returns>
+    private static boolean isRunning(BatchStatus _taskStatus, BatchStatus _jobStatus)
+    {
+        return _taskStatus == BatchStatus::Executing
+            || _taskStatus == BatchStatus::Cancelling
+            || _jobStatus == BatchStatus::Executing
+            || _jobStatus == BatchStatus::Cancelling;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

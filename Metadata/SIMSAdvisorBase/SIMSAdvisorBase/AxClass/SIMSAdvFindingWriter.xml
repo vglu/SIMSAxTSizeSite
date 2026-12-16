@@ -1,0 +1,745 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFindingWriter</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Writes the findings, the rule runs and the confirmations of the advisors; no other class writes them.
+/// </summary>
+/// <remarks>
+/// Each rule is written in one transaction of its own, so the caller must not hold a transaction.
+/// A confirmation needs a later measurement of the module that shows the expected drop.
+/// </remarks>
+public final class SIMSAdvFindingWriter
+{
+    private boolean refuseByError;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the writer.
+    /// </summary>
+    /// <returns>The writer.</returns>
+    public static SIMSAdvFindingWriter construct()
+    {
+        return new SIMSAdvFindingWriter();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRefuseByError</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets whether a draft that proposes a forbidden action stops the write with an error; tests set it.
+    /// </summary>
+    /// <param name = "_refuseByError">true to throw; false to drop the draft and count it in the rule run.</param>
+    /// <returns>The value.</returns>
+    public boolean parmRefuseByError(boolean _refuseByError = refuseByError)
+    {
+        refuseByError = _refuseByError;
+        return refuseByError;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>write</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Merges the drafts of one rule with its stored findings, closes gone findings and writes the rule run.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <param name = "_evaluator">The evaluator that made the drafts; it measures the gone findings again.</param>
+    /// <param name = "_findingSink">The drafts.</param>
+    /// <param name = "_durationMs">The duration of the evaluation in milliseconds.</param>
+    /// <returns>The result of the rule run.</returns>
+    public SIMSAdvRunResultType write(SIMSAdvRuleContext _ruleContext, SIMSAdvEvaluator _evaluator, SIMSAdvFindingSink _findingSink, int64 _durationMs)
+    {
+        SIMSAdvRule rule = _ruleContext.rule();
+        SIMSAdvFinding finding;
+        SIMSAdvFindingDraft draft;
+        RecordInsertList insertList;
+        ListEnumerator draftEnumerator = _findingSink.drafts().getEnumerator();
+        Set seenKeys = new Set(Types::String);
+        SIMSAdvRunResultType result;
+        int foundCount;
+        int newCount;
+        int closedCount;
+        int refusedCount;
+
+        this.checkNoTransaction();
+
+        ttsbegin;
+
+        insertList = new RecordInsertList(tableNum(SIMSAdvFinding));
+
+        while (draftEnumerator.moveNext())
+        {
+            draft = draftEnumerator.current();
+
+            if (SIMSAdvGuard::forbidsDraft(rule, draft))
+            {
+                if (refuseByError)
+                {
+                    throw error(strFmt("@SIMSAdvisor:ErrorForbiddenAction", rule.RuleId));
+                }
+
+                refusedCount++;
+                continue;
+            }
+
+            if (!SIMSAdvGuard::isPrivate(_ruleContext, draft))
+            {
+                if (refuseByError)
+                {
+                    throw error(strFmt("@SIMSAdvisor:ErrorPrivacy", rule.RuleId));
+                }
+
+                refusedCount++;
+                continue;
+            }
+
+            foundCount++;
+            seenKeys.add(SIMSAdvFindingWriter::objectKey(draft.parmObjectKey(), draft.parmCompany()));
+
+            select firstonly forupdate finding
+                where finding.RuleId == rule.RuleId
+                   && finding.ObjectKey == draft.parmObjectKey()
+                   && finding.Company == draft.parmCompany();
+
+            if (!finding.RecId)
+            {
+                finding.clear();
+                finding.initValue();
+                this.initFromDraft(finding, draft, _ruleContext);
+                finding.FirstFoundDateTime = _ruleContext.evaluatedAt();
+                finding.State = SIMSAdvFindingStateType::Found;
+                finding.CheckCount = 1;
+                insertList.add(finding);
+                newCount++;
+                continue;
+            }
+
+            this.initFromDraft(finding, draft, _ruleContext);
+            finding.CheckCount++;
+
+            if (finding.State != SIMSAdvFindingStateType::Found && finding.WithdrawReason != SIMSAdvWithdrawReasonType::UserDismissed)
+            {
+                finding.State = SIMSAdvFindingStateType::Found;
+                finding.WithdrawReason = SIMSAdvWithdrawReasonType::None;
+                finding.FirstFoundDateTime = _ruleContext.evaluatedAt();
+                finding.ClosedDateTime = utcDateTimeNull();
+                newCount++;
+            }
+
+            finding.update();
+        }
+
+        insertList.insertDatabase();
+
+        if (!_findingSink.truncated())
+        {
+            closedCount = this.closeGone(_ruleContext, _evaluator, seenKeys);
+        }
+
+        result = foundCount ? SIMSAdvRunResultType::Found : SIMSAdvRunResultType::NothingFound;
+
+        if (refusedCount && !foundCount)
+        {
+            result = SIMSAdvRunResultType::Refused;
+        }
+
+        this.insertRun(_ruleContext, result, _evaluator.measures(), _durationMs, [foundCount, newCount, closedCount, refusedCount]);
+
+        ttscommit;
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>writeRunOnly</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes a rule run without findings: a rule that is not applicable or that failed.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <param name = "_result">The result.</param>
+    /// <param name = "_measures">The numbers of the rule, three reals.</param>
+    /// <param name = "_durationMs">The duration in milliseconds.</param>
+    public void writeRunOnly(SIMSAdvRuleContext _ruleContext, SIMSAdvRunResultType _result, container _measures, int64 _durationMs)
+    {
+        this.checkNoTransaction();
+
+        ttsbegin;
+        this.insertRun(_ruleContext, _result, _measures, _durationMs, [0, 0, 0, 0]);
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>writeProbe</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the rule run of a database access probe: the bits of the available views in the first measure.
+    /// </summary>
+    /// <param name = "_availableBits">The bits of the views that answered.</param>
+    public void writeProbe(int _availableBits)
+    {
+        SIMSAdvRuleRun ruleRun;
+
+        this.checkNoTransaction();
+
+        ttsbegin;
+        ruleRun.RuleId = SIMSAdvConstants::ProbeRuleId;
+        ruleRun.Module = SIMSAdvModuleType::Size;
+        ruleRun.EvaluatedDateTime = DateTimeUtil::utcNow();
+        ruleRun.Result = _availableBits ? SIMSAdvRunResultType::Found : SIMSAdvRunResultType::NotApplicable;
+        ruleRun.Measure1 = _availableBits;
+        ruleRun.insert();
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dismiss</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Withdraws an open finding that the user dismissed; a later evaluation does not open it again.
+    /// </summary>
+    /// <param name = "_findingRecId">The record ID of the finding.</param>
+    public void dismiss(RecId _findingRecId)
+    {
+        SIMSAdvFinding finding;
+
+        ttsbegin;
+
+        select firstonly forupdate finding
+            where finding.RecId == _findingRecId;
+
+        if (finding.RecId && finding.State == SIMSAdvFindingStateType::Found)
+        {
+            this.close(finding, SIMSAdvFindingStateType::Withdrawn, SIMSAdvWithdrawReasonType::UserDismissed, DateTimeUtil::utcNow());
+            finding.CountedOnCard = NoYes::No;
+            finding.update();
+            this.markCountedKey(finding.Module, finding.DedupKey, SIMSAdvModuleBase::unitOf(finding.Module));
+        }
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>withdrawModule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Withdraws every open finding of a module, for example when the database is a new copy.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_reason">The reason.</param>
+    /// <returns>The number of findings withdrawn.</returns>
+    public int64 withdrawModule(SIMSAdvModuleType _module, SIMSAdvWithdrawReasonType _reason)
+    {
+        SIMSAdvFinding finding;
+        utcdatetime currentDateTime = DateTimeUtil::utcNow();
+
+        ttsbegin;
+
+        update_recordset finding
+            setting State = SIMSAdvFindingStateType::Withdrawn,
+                WithdrawReason = _reason,
+                ClosedDateTime = currentDateTime,
+                CountedOnCard = NoYes::No
+            where finding.State == SIMSAdvFindingStateType::Found
+               && finding.Module == _module;
+
+        ttscommit;
+
+        return finding.rowCount();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>withdrawRule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Withdraws the open findings of a rule that the client disabled and marks the counted findings of its module again.
+    /// </summary>
+    /// <param name = "_ruleId">The rule.</param>
+    public void withdrawRule(SIMSAdvRuleId _ruleId)
+    {
+        SIMSAdvFinding finding;
+        SIMSAdvRule rule = SIMSAdvRule::find(_ruleId);
+        utcdatetime currentDateTime = DateTimeUtil::utcNow();
+
+        ttsbegin;
+
+        update_recordset finding
+            setting State = SIMSAdvFindingStateType::Withdrawn,
+                WithdrawReason = SIMSAdvWithdrawReasonType::RuleDisabled,
+                ClosedDateTime = currentDateTime,
+                CountedOnCard = NoYes::No
+            where finding.RuleId == _ruleId
+               && finding.State == SIMSAdvFindingStateType::Found;
+
+        ttscommit;
+
+        if (finding.rowCount() && rule.RecId)
+        {
+            this.markCounted(rule.Module, SIMSAdvModuleBase::unitOf(rule.Module));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>markCounted</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Marks, for each duplicate group of the open findings of a module, the one finding that the card counts.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_unitType">The unit of the card of the module; the largest effect in it wins a group.</param>
+    /// <returns>The number of counted findings.</returns>
+    /// <remarks>
+    /// Only open findings with local evidence, not an opinion and of a rule for everyone can be counted.
+    /// </remarks>
+    public int markCounted(SIMSAdvModuleType _module, SIMSAdvUnitType _unitType)
+    {
+        SIMSAdvFinding finding;
+        SIMSAdvRule rule;
+
+        this.checkNoTransaction();
+
+        ttsbegin;
+
+        update_recordset finding
+            setting CountedOnCard = NoYes::No
+            where finding.Module == _module
+               && finding.CountedOnCard == NoYes::Yes;
+
+        update_recordset finding
+            setting CountedOnCard = NoYes::Yes
+            where finding.Module == _module
+               && finding.State == SIMSAdvFindingStateType::Found
+               && finding.HasLocalEvidence == NoYes::Yes
+               && finding.Confidence != SIMSAdvConfidenceType::Opinion
+            exists join rule
+                where rule.RuleId == finding.RuleId
+                   && rule.AdministratorOnly == NoYes::No;
+
+        this.unmarkOutranked(_module, _unitType);
+
+        select count(RecId) from finding
+            where finding.Module == _module
+               && finding.CountedOnCard == NoYes::Yes;
+
+        ttscommit;
+
+        return any2Int(finding.RecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unmarkOutranked</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Takes the mark from every countable finding that another countable finding of its duplicate group outranks.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_unitType">The unit of the card; Minutes orders by minutes first, any other unit by gigabytes first.</param>
+    /// <remarks>
+    /// Equal effects are decided by the lower record ID, so the mark does not move between evaluations.
+    /// </remarks>
+    private void unmarkOutranked(SIMSAdvModuleType _module, SIMSAdvUnitType _unitType)
+    {
+        SIMSAdvFinding finding;
+        SIMSAdvFinding outrankingFinding;
+
+        if (_unitType == SIMSAdvUnitType::Minutes)
+        {
+            update_recordset finding
+                setting CountedOnCard = NoYes::No
+                where finding.Module == _module
+                   && finding.CountedOnCard == NoYes::Yes
+                exists join outrankingFinding
+                    where outrankingFinding.Module == _module
+                       && outrankingFinding.DedupKey == finding.DedupKey
+                       && outrankingFinding.CountedOnCard == NoYes::Yes
+                       && (outrankingFinding.EffectMinutesPerDay > finding.EffectMinutesPerDay
+                        || (outrankingFinding.EffectMinutesPerDay == finding.EffectMinutesPerDay && outrankingFinding.EffectGB > finding.EffectGB)
+                        || (outrankingFinding.EffectMinutesPerDay == finding.EffectMinutesPerDay && outrankingFinding.EffectGB == finding.EffectGB && outrankingFinding.RecId < finding.RecId));
+
+            return;
+        }
+
+        update_recordset finding
+            setting CountedOnCard = NoYes::No
+            where finding.Module == _module
+               && finding.CountedOnCard == NoYes::Yes
+            exists join outrankingFinding
+                where outrankingFinding.Module == _module
+                   && outrankingFinding.DedupKey == finding.DedupKey
+                   && outrankingFinding.CountedOnCard == NoYes::Yes
+                   && (outrankingFinding.EffectGB > finding.EffectGB
+                    || (outrankingFinding.EffectGB == finding.EffectGB && outrankingFinding.EffectMinutesPerDay > finding.EffectMinutesPerDay)
+                    || (outrankingFinding.EffectGB == finding.EffectGB && outrankingFinding.EffectMinutesPerDay == finding.EffectMinutesPerDay && outrankingFinding.RecId < finding.RecId));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>markCountedKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Marks again the counted finding of one duplicate group of a module.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_dedupKey">The duplicate key of the group.</param>
+    /// <param name = "_unitType">The unit of the card of the module.</param>
+    private void markCountedKey(SIMSAdvModuleType _module, SIMSAdvDedupKey _dedupKey, SIMSAdvUnitType _unitType)
+    {
+        SIMSAdvFinding finding;
+
+        ttsbegin;
+
+        update_recordset finding
+            setting CountedOnCard = NoYes::No
+            where finding.Module == _module
+               && finding.DedupKey == _dedupKey
+               && finding.CountedOnCard == NoYes::Yes;
+
+        this.countLargest(_module, _dedupKey, _unitType);
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>countLargest</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Marks the countable finding of a group that has the largest effect in the unit of the card.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_dedupKey">The duplicate key of the group.</param>
+    /// <param name = "_unitType">The unit of the card; Minutes orders by minutes first, any other unit by gigabytes first.</param>
+    /// <returns>true if a finding was marked; otherwise, false.</returns>
+    /// <remarks>
+    /// Equal effects are decided by the lower record ID, so the mark does not move between evaluations.
+    /// </remarks>
+    private boolean countLargest(SIMSAdvModuleType _module, SIMSAdvDedupKey _dedupKey, SIMSAdvUnitType _unitType)
+    {
+        SIMSAdvFinding finding;
+        SIMSAdvFinding countedFinding;
+        SIMSAdvRule rule;
+        RecId countedRecId;
+
+        if (_unitType == SIMSAdvUnitType::Minutes)
+        {
+            select firstonly RecId from finding
+                order by EffectMinutesPerDay desc, EffectGB desc, RecId asc
+                where finding.Module == _module
+                   && finding.DedupKey == _dedupKey
+                   && finding.State == SIMSAdvFindingStateType::Found
+                   && finding.HasLocalEvidence == NoYes::Yes
+                   && finding.Confidence != SIMSAdvConfidenceType::Opinion
+                exists join rule
+                    where rule.RuleId == finding.RuleId
+                       && rule.AdministratorOnly == NoYes::No;
+        }
+        else
+        {
+            select firstonly RecId from finding
+                order by EffectGB desc, EffectMinutesPerDay desc, RecId asc
+                where finding.Module == _module
+                   && finding.DedupKey == _dedupKey
+                   && finding.State == SIMSAdvFindingStateType::Found
+                   && finding.HasLocalEvidence == NoYes::Yes
+                   && finding.Confidence != SIMSAdvConfidenceType::Opinion
+                exists join rule
+                    where rule.RuleId == finding.RuleId
+                       && rule.AdministratorOnly == NoYes::No;
+        }
+
+        countedRecId = finding.RecId;
+
+        if (!countedRecId)
+        {
+            return false;
+        }
+
+        update_recordset countedFinding
+            setting CountedOnCard = NoYes::Yes
+            where countedFinding.RecId == countedRecId;
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>closeGone</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Measures again the open findings of the rule that the evaluation did not find, and closes them.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <param name = "_evaluator">The evaluator.</param>
+    /// <param name = "_seenKeys">The keys of the objects that the evaluation found.</param>
+    /// <returns>The number of findings closed.</returns>
+    private int closeGone(SIMSAdvRuleContext _ruleContext, SIMSAdvEvaluator _evaluator, Set _seenKeys)
+    {
+        SIMSAdvRule rule = _ruleContext.rule();
+        SIMSAdvFinding finding;
+        SIMSAdvMeasureResult measure;
+        utcdatetime currentDateTime = _ruleContext.evaluatedAt();
+        real confirmShare = _ruleContext.setting(SIMSAdvConstants::SettingConfirmShare, SIMSAdvConstants::DefaultConfirmSharePercent);
+        int closed;
+
+        while select forupdate finding
+            where finding.RuleId == rule.RuleId
+               && finding.State == SIMSAdvFindingStateType::Found
+        {
+            if (_seenKeys.in(SIMSAdvFindingWriter::objectKey(finding.ObjectKey, finding.Company)))
+            {
+                continue;
+            }
+
+            measure = _evaluator.remeasure(_ruleContext, finding);
+
+            if (measure.isObjectGone())
+            {
+                this.close(finding, SIMSAdvFindingStateType::Withdrawn, SIMSAdvWithdrawReasonType::ObjectGone, currentDateTime);
+            }
+            else if (!measure.isMeasured())
+            {
+                this.close(finding, SIMSAdvFindingStateType::NotConfirmed, SIMSAdvWithdrawReasonType::ConditionGone, currentDateTime);
+            }
+            else if (measure.conditionHolds() || measure.measuredAt() <= finding.FirstFoundDateTime)
+            {
+                continue;
+            }
+            else if (SIMSAdvFindingWriter::isConfirmed(finding, measure, confirmShare))
+            {
+                this.insertConfirmation(finding, measure);
+                this.close(finding, SIMSAdvFindingStateType::Confirmed, SIMSAdvWithdrawReasonType::None, currentDateTime);
+            }
+            else
+            {
+                this.close(finding, SIMSAdvFindingStateType::NotConfirmed, SIMSAdvWithdrawReasonType::ConditionGone, currentDateTime);
+            }
+
+            finding.update();
+            closed++;
+        }
+
+        return closed;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isConfirmed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a later measurement shows at least the share of the expected drop of a finding.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <param name = "_measure">The later measurement.</param>
+    /// <param name = "_confirmSharePercent">The share of the expected effect that confirms, in percent.</param>
+    /// <returns>true if confirmed; a finding without an expected effect is confirmed when its condition is gone.</returns>
+    public static boolean isConfirmed(SIMSAdvFinding _finding, SIMSAdvMeasureResult _measure, real _confirmSharePercent)
+    {
+        if (_finding.EffectGB > 0)
+        {
+            return _measure.freedGB() * 100 >= _finding.EffectGB * _confirmSharePercent;
+        }
+
+        if (_finding.EffectMinutesPerDay > 0)
+        {
+            return _measure.savedMinutes() * 100 >= _finding.EffectMinutesPerDay * _confirmSharePercent;
+        }
+
+        return !_measure.conditionHolds();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>close</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the closing state of a finding in the buffer; the caller updates it.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <param name = "_state">The new state.</param>
+    /// <param name = "_reason">The reason of a withdrawal.</param>
+    /// <param name = "_closedAt">The moment.</param>
+    private void close(SIMSAdvFinding _finding, SIMSAdvFindingStateType _state, SIMSAdvWithdrawReasonType _reason, utcdatetime _closedAt)
+    {
+        _finding.State = _state;
+        _finding.WithdrawReason = _reason;
+        _finding.ClosedDateTime = _closedAt;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertConfirmation</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the journal row of a confirmed finding.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <param name = "_measure">The later measurement.</param>
+    private void insertConfirmation(SIMSAdvFinding _finding, SIMSAdvMeasureResult _measure)
+    {
+        SIMSAdvConfirmation confirmation;
+
+        confirmation.FindingRefRecId = _finding.RecId;
+        confirmation.RuleId = _finding.RuleId;
+        confirmation.Module = _finding.Module;
+        confirmation.ObjectKey = _finding.ObjectKey;
+        confirmation.ConfirmedDateTime = _measure.measuredAt();
+        confirmation.MeasurementRef = _measure.measurementRef();
+        confirmation.BeforeValue = _finding.MeasuredValue;
+        confirmation.AfterValue = _measure.value();
+        confirmation.GBFreed = max(0.0, _measure.freedGB());
+        confirmation.MinutesPerDaySaved = max(0.0, _measure.savedMinutes());
+        confirmation.insert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>initFromDraft</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Copies a draft and the fields of its rule into a finding buffer.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <param name = "_draft">The draft.</param>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    private void initFromDraft(SIMSAdvFinding _finding, SIMSAdvFindingDraft _draft, SIMSAdvRuleContext _ruleContext)
+    {
+        SIMSAdvRule rule = _ruleContext.rule();
+
+        _finding.RuleId = rule.RuleId;
+        _finding.Module = rule.Module;
+        _finding.Family = rule.Family;
+        _finding.ObjectType = _draft.parmObjectType();
+        _finding.ObjectKey = _draft.parmObjectKey();
+        _finding.ObjectCaption = _draft.parmObjectCaption();
+        _finding.ObjectCaptionMasked = _draft.parmObjectCaptionMasked() ? NoYes::Yes : NoYes::No;
+        _finding.Company = _draft.parmCompany();
+        _finding.LastSeenDateTime = _ruleContext.evaluatedAt();
+        _finding.MeasuredValue = _draft.parmMeasuredValue();
+        _finding.ThresholdValue = _draft.parmThresholdValue();
+        _finding.EffectGB = _draft.parmEffectGB();
+        _finding.EffectMinutesPerDay = _draft.parmEffectMinutesPerDay();
+        _finding.EffectIsUpTo = _draft.parmEffectIsUpTo() ? NoYes::Yes : NoYes::No;
+        _finding.HasLocalEvidence = SIMSAdvGuard::isRankable(rule, _draft) ? NoYes::Yes : NoYes::No;
+        _finding.Confidence = rule.Confidence;
+        _finding.ModeAtEvaluation = _ruleContext.mode();
+        _finding.ProposedActions = _draft.parmProposedActions();
+        _finding.OwnerRole = _draft.ownerRoleOr(rule.OwnerRole);
+        _finding.DedupKey = _draft.parmDedupKey() ? _draft.parmDedupKey() : rule.RuleId + SIMSAdvConstants::KeySeparator + SIMSAdvFindingWriter::objectKey(_draft.parmObjectKey(), _draft.parmCompany());
+        _finding.EvidenceData = _draft.parmEvidenceData();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertRun</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Inserts the rule run row.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <param name = "_result">The result.</param>
+    /// <param name = "_measures">The numbers of the rule, three reals.</param>
+    /// <param name = "_durationMs">The duration in milliseconds.</param>
+    /// <param name = "_counts">The found, new, closed and refused counts.</param>
+    private void insertRun(SIMSAdvRuleContext _ruleContext, SIMSAdvRunResultType _result, container _measures, int64 _durationMs, container _counts)
+    {
+        SIMSAdvRuleRun ruleRun;
+
+        ruleRun.RuleId = _ruleContext.rule().RuleId;
+        ruleRun.Module = _ruleContext.rule().Module;
+        ruleRun.EvaluatedDateTime = _ruleContext.evaluatedAt();
+        ruleRun.Result = _result;
+        ruleRun.Mode = _ruleContext.mode();
+        ruleRun.DurationMs = _durationMs;
+        ruleRun.FindingCount = conPeek(_counts, 1);
+        ruleRun.NewCount = conPeek(_counts, 2);
+        ruleRun.ClosedCount = conPeek(_counts, 3);
+        ruleRun.RefusedCount = conPeek(_counts, 4);
+
+        if (conLen(_measures) >= 3)
+        {
+            ruleRun.Measure1 = conPeek(_measures, 1);
+            ruleRun.Measure2 = conPeek(_measures, 2);
+            ruleRun.Measure3 = conPeek(_measures, 3);
+        }
+
+        ruleRun.insert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>checkNoTransaction</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Stops when the caller holds a transaction: each rule is written in a transaction of its own.
+    /// </summary>
+    private void checkNoTransaction()
+    {
+        if (appl.ttsLevel() != 0)
+        {
+            throw error("@SIMSAdvisor:ErrorWriterInTransaction");
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>objectKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the key of an object within a rule: the object key and the company.
+    /// </summary>
+    /// <param name = "_objectKey">The object key.</param>
+    /// <param name = "_company">The company.</param>
+    /// <returns>The key.</returns>
+    public static str objectKey(SIMSAdvObjectKey _objectKey, DataAreaId _company)
+    {
+        return _objectKey + SIMSAdvConstants::KeySeparator + _company;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

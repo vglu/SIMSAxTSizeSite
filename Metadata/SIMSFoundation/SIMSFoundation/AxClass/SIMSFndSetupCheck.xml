@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndSetupCheck</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The checks that every setup status shares: the sending channel, a stored key, a batch job and number sequences.
+/// </summary>
+public final class SIMSFndSetupCheck
+{
+    private const str CodeSecretMissing = 'SecretMissing';
+    private const str CodeSecretUnreadable = 'SecretUnreadable';
+    private const str CodeJobMissing = 'JobMissing';
+    private const str CodeJobOnHold = 'JobOnHold';
+    private const str CodeJobRelease = 'JobRelease';
+    private const str CodeJobError = 'JobError';
+    private const str CodeObsoleteTask = 'ObsoleteTask';
+    private const str CodeNumberSequenceMissing = 'NumberSequenceMissing';
+    private const str CodeNumberSequencesNotLoaded = 'NumberSequencesNotLoaded';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>outbound</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds the issue that stops a channel from sending, linked to the page that fixes it.
+    /// </summary>
+    /// <param name = "_issues">The list of issues</param>
+    /// <param name = "_channelId">The channel</param>
+    /// <param name = "_parametersMenuItem">The display menu item of the parameters of the model</param>
+    public static void outbound(SIMSFndSetupIssueList _issues, SIMSFndChannelId _channelId, str _parametersMenuItem)
+    {
+        SIMSFndOutboundDecisionType decision = SIMSFndOutboundGate::decide(_channelId);
+        SIMSFndIOutboundChannel channel = SIMSFndOutboundChannelRegistry::find(_channelId);
+        SIMSFndSetupIssueCode code = enum2Symbol(enumNum(SIMSFndOutboundDecisionType), decision);
+        str confirmMenuItem = channel ? channel.confirmMenuItem() : '';
+
+        switch (decision)
+        {
+            case SIMSFndOutboundDecisionType::NotConfirmed:
+                _issues.addWarning(code, "@SIMSFoundation:IssueNotConfirmed", confirmMenuItem, MenuItemType::Action);
+                break;
+
+            case SIMSFndOutboundDecisionType::EnvironmentChanged:
+                _issues.addWarning(code, "@SIMSFoundation:IssueEnvironmentChanged", confirmMenuItem, MenuItemType::Action);
+                break;
+
+            case SIMSFndOutboundDecisionType::DestinationChanged:
+                _issues.addWarning(code, "@SIMSFoundation:IssueDestinationChanged", confirmMenuItem, MenuItemType::Action);
+                break;
+
+            case SIMSFndOutboundDecisionType::NotConfigured:
+                _issues.addWarning(code, "@SIMSFoundation:IssueNotConfigured", _parametersMenuItem);
+                break;
+
+            case SIMSFndOutboundDecisionType::SecretNotEntered:
+                _issues.addWarning(code, "@SIMSFoundation:IssueSecretNotEntered", _parametersMenuItem);
+                break;
+
+            case SIMSFndOutboundDecisionType::SecretUnreadable:
+                _issues.addError(code, "@SIMSFoundation:IssueSecretUnreadable", _parametersMenuItem);
+                break;
+
+            case SIMSFndOutboundDecisionType::EnvironmentUnknown:
+                _issues.addError(code, "@SIMSFoundation:IssueEnvironmentUnknown");
+                break;
+
+            case SIMSFndOutboundDecisionType::NotRegistered:
+                _issues.addError(code, "@SIMSFoundation:IssueChannelNotRegistered");
+                break;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>secret</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds the issue of a stored key that is not set or cannot be read.
+    /// </summary>
+    /// <param name = "_issues">The list of issues</param>
+    /// <param name = "_state">The state of the key, from <c>SIMSFndSecretProbe</c></param>
+    /// <param name = "_fixMenuItem">The display menu item of the page where the key is entered</param>
+    public static void secret(SIMSFndSetupIssueList _issues, SIMSFndSecretStateType _state, str _fixMenuItem)
+    {
+        switch (_state)
+        {
+            case SIMSFndSecretStateType::Missing:
+                _issues.addWarning(CodeSecretMissing, "@SIMSFoundation:IssueSecretMissing", _fixMenuItem);
+                break;
+
+            case SIMSFndSecretStateType::Unreadable:
+                _issues.addError(CodeSecretUnreadable, "@SIMSFoundation:IssueSecretUnreadable", _fixMenuItem);
+                break;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>job</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds the issue of a batch job of the model that is missing, on hold or ended with an error.
+    /// </summary>
+    /// <param name = "_issues">The list of issues</param>
+    /// <param name = "_taskClass">The class of the task of the job</param>
+    /// <param name = "_reach">The reach of the job</param>
+    /// <param name = "_jobTitle">The caption of the job as the user knows it</param>
+    /// <param name = "_channelId">The channel of an outbound job; optional</param>
+    /// <remarks>An outbound job on hold is an issue only once the channel may send; until then the hold is intended.</remarks>
+    public static void job(SIMSFndSetupIssueList _issues, ClassId _taskClass, SIMSFndJobReachType _reach, str _jobTitle, SIMSFndChannelId _channelId = '')
+    {
+        BatchJob batchJob = SIMSFndSetupJob::findJob(_taskClass);
+
+        if (!batchJob.RecId)
+        {
+            _issues.addError(CodeJobMissing, strFmt("@SIMSFoundation:IssueJobMissing", _jobTitle), menuItemDisplayStr(BatchJob));
+            return;
+        }
+
+        switch (batchJob.Status)
+        {
+            case BatchStatus::Error:
+                _issues.addError(CodeJobError, strFmt("@SIMSFoundation:IssueJobError", _jobTitle), menuItemDisplayStr(BatchJob));
+                break;
+
+            case BatchStatus::Hold:
+                if (_reach == SIMSFndJobReachType::Local)
+                {
+                    _issues.addWarning(CodeJobOnHold, strFmt("@SIMSFoundation:IssueJobOnHold", _jobTitle), menuItemDisplayStr(BatchJob));
+                }
+                else if (_channelId && SIMSFndOutboundGate::isOutboundAllowed(_channelId))
+                {
+                    _issues.addWarning(CodeJobRelease, strFmt("@SIMSFoundation:IssueJobRelease", _jobTitle), menuItemDisplayStr(BatchJob));
+                }
+                break;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>obsoleteTasks</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds the issue of stored batch tasks that still run an obsolete task class, linked to their move.
+    /// </summary>
+    /// <param name = "_issues">The list of issues</param>
+    /// <param name = "_pair">The obsolete class and its replacement task</param>
+    public static void obsoleteTasks(SIMSFndSetupIssueList _issues, SIMSFndIObsoleteBatchTask _pair)
+    {
+        SIMSFndBatchTaskMoveTmp candidates;
+
+        SIMSFndBatchTaskMove::fillCandidates(candidates, _pair);
+
+        select count(RecId) from candidates;
+
+        if (!candidates.RecId)
+        {
+            return;
+        }
+
+        _issues.addWarning(CodeObsoleteTask, strFmt("@SIMSFoundation:IssueObsoleteBatchTask", candidates.RecId, SIMSFndSetupCheck::taskCaption(_pair.replacementTask())), menuItemDisplayStr(SIMSFndBatchTaskMove));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>taskCaption</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the caption of a batch task as the batch job page shows it.
+    /// </summary>
+    /// <param name = "_task">The task</param>
+    /// <returns>The caption.</returns>
+    private static str taskCaption(Batchable _task)
+    {
+        SysOperationController controller = _task as SysOperationController;
+
+        if (controller)
+        {
+            return controller.caption();
+        }
+
+        return RunBase::getDescription(classIdGet(_task));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sharedNumberSequences</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds an issue for every shared number sequence reference of a module that has no number sequence.
+    /// </summary>
+    /// <param name = "_issues">The list of issues</param>
+    /// <param name = "_module">The number sequence module of the model</param>
+    /// <param name = "_fixMenuItem">The display menu item of the page with the number sequences of the module</param>
+    public static void sharedNumberSequences(SIMSFndSetupIssueList _issues, NumberSeqModule _module, str _fixMenuItem)
+    {
+        NumberSequenceDatatype datatype;
+        boolean anyLoaded;
+
+        while select DatatypeId from datatype
+            where datatype.Module == _module
+        {
+            anyLoaded = true;
+
+            if (!NumberSeqReference::findReference(datatype.DatatypeId, NumberSeqScopeFactory::createGlobalScope()).NumberSequenceId)
+            {
+                _issues.addError(CodeNumberSequenceMissing, strFmt("@SIMSFoundation:IssueNumberSequenceMissing", new DictType(datatype.DatatypeId).label()), _fixMenuItem);
+            }
+        }
+
+        if (!anyLoaded)
+        {
+            _issues.addError(CodeNumberSequencesNotLoaded, strFmt("@SIMSFoundation:IssueNumberSequencesNotLoaded", enum2Str(_module)), _fixMenuItem);
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

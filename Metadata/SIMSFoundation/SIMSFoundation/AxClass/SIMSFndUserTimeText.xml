@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndUserTimeText</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Writes a moment in UTC as date and time text in the time zone of the user.
+/// </summary>
+/// <remarks>This is the only formatter of date and time on the screens of the SIMS models.</remarks>
+public final class SIMSFndUserTimeText
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>momentText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes a moment as date and hours with minutes in the time zone of the user.
+    /// </summary>
+    /// <param name = "_moment">The moment in UTC</param>
+    /// <param name = "_emptyText">The words for an empty moment</param>
+    /// <returns>The date and time; the given words for an empty moment</returns>
+    public static str momentText(utcdatetime _moment, str _emptyText = '')
+    {
+        return SIMSFndUserTimeText::momentTextInZone(_moment, DateTimeUtil::getUserPreferredTimeZone(), _emptyText);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clockText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the time of a moment in the time zone of the user.
+    /// </summary>
+    /// <param name = "_moment">The moment in UTC</param>
+    /// <param name = "_withSeconds">True to write seconds; hours and minutes otherwise</param>
+    /// <param name = "_emptyText">The words for an empty moment</param>
+    /// <returns>The time; the given words for an empty moment</returns>
+    public static str clockText(utcdatetime _moment, boolean _withSeconds = false, str _emptyText = '')
+    {
+        return SIMSFndUserTimeText::clockTextInZone(_moment, DateTimeUtil::getUserPreferredTimeZone(), _withSeconds, _emptyText);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>momentTextInZone</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes a moment as date and hours with minutes in a given time zone.
+    /// </summary>
+    /// <param name = "_moment">The moment in UTC</param>
+    /// <param name = "_zone">The time zone of the text</param>
+    /// <param name = "_emptyText">The words for an empty moment</param>
+    /// <returns>The date and time; the given words for an empty moment</returns>
+    internal static str momentTextInZone(utcdatetime _moment, Timezone _zone, str _emptyText = '')
+    {
+        utcdatetime localMoment;
+
+        if (_moment == utcDateTimeNull())
+        {
+            return _emptyText;
+        }
+
+        localMoment = DateTimeUtil::applyTimeZoneOffset(_moment, _zone);
+
+        return strFmt('%1 %2', date2StrUsr(DateTimeUtil::date(localMoment), DateFlags::FormatAll), time2StrHM(DateTimeUtil::time(localMoment)));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clockTextInZone</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the time of a moment in a given time zone.
+    /// </summary>
+    /// <param name = "_moment">The moment in UTC</param>
+    /// <param name = "_zone">The time zone of the text</param>
+    /// <param name = "_withSeconds">True to write seconds; hours and minutes otherwise</param>
+    /// <param name = "_emptyText">The words for an empty moment</param>
+    /// <returns>The time; the given words for an empty moment</returns>
+    internal static str clockTextInZone(utcdatetime _moment, Timezone _zone, boolean _withSeconds, str _emptyText = '')
+    {
+        TimeOfDay localTime;
+
+        if (_moment == utcDateTimeNull())
+        {
+            return _emptyText;
+        }
+
+        localTime = DateTimeUtil::time(DateTimeUtil::applyTimeZoneOffset(_moment, _zone));
+
+        return _withSeconds ? time2StrHMS(localTime) : time2StrHM(localTime);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

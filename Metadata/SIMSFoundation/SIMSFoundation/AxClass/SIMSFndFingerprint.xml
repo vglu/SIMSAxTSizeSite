@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndFingerprint</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Computes the SHA-256 fingerprints of an environment and of a sending address.
+/// </summary>
+/// <remarks>This is the only SHA-256 helper of the SIMS models; a secret never goes into a fingerprint.</remarks>
+public final class SIMSFndFingerprint
+{
+    private const str PartSeparator = '|';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>sha256Hex</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the SHA-256 of a text in lower case hexadecimal.
+    /// </summary>
+    /// <param name = "_text">The text, hashed as UTF-8</param>
+    /// <returns>A text of 64 characters.</returns>
+    public static str sha256Hex(str _text)
+    {
+        str hexText;
+
+        using (System.Security.Cryptography.SHA256 sha = System.Security.Cryptography.SHA256::Create())
+        {
+            var bytes = sha.ComputeHash(System.Text.Encoding::UTF8.GetBytes(_text));
+            hexText = System.BitConverter::ToString(bytes);
+        }
+
+        return strLwr(strRem(hexText, '-'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>environmentHash</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the fingerprint of an environment from its identifier and its address in lower case.
+    /// </summary>
+    /// <param name = "_identity">The identity of the environment</param>
+    /// <returns>The fingerprint; empty when both parts are empty, because such environments cannot be told apart.</returns>
+    public static SIMSFndFingerprintHash environmentHash(SIMSFndIEnvironmentIdentity _identity)
+    {
+        str lcsEnvironmentId = _identity.lcsEnvironmentId();
+        str hostUrl = strLwr(_identity.hostUrl());
+
+        if (!lcsEnvironmentId && !hostUrl)
+        {
+            return '';
+        }
+
+        return SIMSFndFingerprint::sha256Hex(lcsEnvironmentId + PartSeparator + hostUrl);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currentEnvironmentHash</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the fingerprint of the running environment, or of the test identity when one is set.
+    /// </summary>
+    /// <returns>The fingerprint; empty when the environment cannot be identified.</returns>
+    public static SIMSFndFingerprintHash currentEnvironmentHash()
+    {
+        return SIMSFndFingerprint::environmentHash(SIMSFndPlatformEnvironmentIdentity::current());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>destinationHash</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the fingerprint of the sending address of a channel.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    /// <param name = "_destinationText">The canonical text of the address, built by the channel</param>
+    /// <returns>The fingerprint; empty when no address is set.</returns>
+    public static SIMSFndFingerprintHash destinationHash(SIMSFndChannelId _channelId, str _destinationText)
+    {
+        if (!_destinationText)
+        {
+            return '';
+        }
+
+        return SIMSFndFingerprint::sha256Hex(_channelId + PartSeparator + _destinationText);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

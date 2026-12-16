@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndOutboundConfirmation</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The confirmation of a sending channel for one environment; only <c>SIMSFndOutboundGate</c> reads and writes it.
+/// </summary>
+public class SIMSFndOutboundConfirmation extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds the confirmation of a channel.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    /// <param name = "_forUpdate">True to select the record for update</param>
+    /// <returns>The confirmation; an empty buffer when the channel has none.</returns>
+    internal static SIMSFndOutboundConfirmation find(SIMSFndChannelId _channelId, boolean _forUpdate = false)
+    {
+        SIMSFndOutboundConfirmation confirmation;
+
+        confirmation.selectForUpdate(_forUpdate);
+
+        if (_channelId)
+        {
+            select firstonly confirmation
+                where confirmation.ChannelId == _channelId;
+        }
+
+        return confirmation;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>One row per sending channel: the environment and the address that an administrator confirmed for sending.</DeveloperDocumentation>
+	<Label>@SIMSFoundation:TableOutboundConfirmation</Label>
+	<TableGroup>Parameter</TableGroup>
+	<TitleField1>ChannelId</TitleField1>
+	<CacheLookup>None</CacheLookup>
+	<ClusteredIndex>ChannelIdx</ClusteredIndex>
+	<CreateRecIdIndex>No</CreateRecIdIndex>
+	<PrimaryIndex>ChannelIdx</PrimaryIndex>
+	<ReplacementKey>ChannelIdx</ReplacementKey>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ChannelId</Name>
+			<ExtendedDataType>SIMSFndChannelId</ExtendedDataType>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>EnvironmentHash</Name>
+			<ExtendedDataType>SIMSFndFingerprintHash</ExtendedDataType>
+			<HelpText>@SIMSFoundation:FieldEnvironmentHashHelp</HelpText>
+			<Label>@SIMSFoundation:FieldEnvironmentHash</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>DestinationHash</Name>
+			<ExtendedDataType>SIMSFndFingerprintHash</ExtendedDataType>
+			<HelpText>@SIMSFoundation:FieldDestinationHashHelp</HelpText>
+			<Label>@SIMSFoundation:FieldDestinationHash</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>SecretEnvironmentHash</Name>
+			<ExtendedDataType>SIMSFndFingerprintHash</ExtendedDataType>
+			<HelpText>@SIMSFoundation:FieldSecretEnvironmentHashHelp</HelpText>
+			<Label>@SIMSFoundation:FieldSecretEnvironmentHash</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ConfirmedHostUrl</Name>
+			<ExtendedDataType>SIMSFndHostUrl</ExtendedDataType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ConfirmedBy</Name>
+			<ExtendedDataType>UserId</ExtendedDataType>
+			<HelpText>@SIMSFoundation:EnvironmentConfirmedByHelp</HelpText>
+			<Label>@SIMSFoundation:EnvironmentConfirmedBy</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>ConfirmedDateTime</Name>
+			<ExtendedDataType>SIMSFndDateTime</ExtendedDataType>
+			<HelpText>@SIMSFoundation:EnvironmentConfirmedAtHelp</HelpText>
+			<Label>@SIMSFoundation:EnvironmentConfirmedAt</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>SecretEnteredDateTime</Name>
+			<ExtendedDataType>SIMSFndDateTime</ExtendedDataType>
+			<HelpText>@SIMSFoundation:FieldSecretEnteredDateTimeHelp</HelpText>
+			<Label>@SIMSFoundation:FieldSecretEnteredDateTime</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>ChannelIdx</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>ChannelId</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

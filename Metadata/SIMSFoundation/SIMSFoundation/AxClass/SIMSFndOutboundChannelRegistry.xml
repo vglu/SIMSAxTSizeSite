@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndOutboundChannelRegistry</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds the installed sending channels through the plug-in registry; the foundation names no model.
+/// </summary>
+public final class SIMSFndOutboundChannelRegistry
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>all</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns all installed channels.
+    /// </summary>
+    /// <returns>A list of <c>SIMSFndIOutboundChannel</c> objects.</returns>
+    public static List all()
+    {
+        return SIMSFndPluginRegistry::instances(classStr(SIMSFndIOutboundChannel));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds a channel by its identifier.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    /// <returns>The channel; null when it is not installed.</returns>
+    public static SIMSFndIOutboundChannel find(SIMSFndChannelId _channelId)
+    {
+        ListEnumerator enumerator;
+        SIMSFndIOutboundChannel channel;
+
+        if (!_channelId)
+        {
+            return null;
+        }
+
+        enumerator = SIMSFndOutboundChannelRegistry::all().getEnumerator();
+
+        while (enumerator.moveNext())
+        {
+            channel = enumerator.current();
+
+            if (channel.channelId() == _channelId)
+            {
+                return channel;
+            }
+        }
+
+        return null;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

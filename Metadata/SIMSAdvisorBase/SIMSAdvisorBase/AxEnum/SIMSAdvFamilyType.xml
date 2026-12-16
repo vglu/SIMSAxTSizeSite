@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFamilyType</Name>
+	<Help>@SIMSAdvisor:EnumFamilyHelp</Help>
+	<Label>@SIMSAdvisor:EnumFamily</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Storage</Name>
+			<Label>@SIMSAdvisor:EnumFamilyStorage</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Reliability</Name>
+			<Label>@SIMSAdvisor:EnumFamilyReliability</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Schedule</Name>
+			<Label>@SIMSAdvisor:EnumFamilySchedule</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>QueryHealth</Name>
+			<Label>@SIMSAdvisor:EnumFamilyQueryHealth</Label>
+			<Value>3</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>SourceHealth</Name>
+			<Label>@SIMSAdvisor:EnumFamilySourceHealth</Label>
+			<Value>4</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>TelemetryGap</Name>
+			<Label>@SIMSAdvisor:EnumFamilyTelemetryGap</Label>
+			<Value>5</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

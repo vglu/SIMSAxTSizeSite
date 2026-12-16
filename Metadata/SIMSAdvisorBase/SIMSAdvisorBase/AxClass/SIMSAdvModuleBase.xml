@@ -1,0 +1,289 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvModuleBase</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Base class of the advisor modules; the contract grows here by virtual methods with defaults.
+/// </summary>
+/// <remarks>
+/// <c>SIMSAdvIModule</c> stays the export contract of the plug-in factory and gets no new method,
+/// so a module package built against an older base still loads.
+/// </remarks>
+public abstract class SIMSAdvModuleBase implements SIMSAdvIModule
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>forModule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the installed module of a module type as the base class.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <returns>The module; null when it is not installed.</returns>
+    public static SIMSAdvModuleBase forModule(SIMSAdvModuleType _module)
+    {
+        return SIMSAdvModuleRegistry::find(_module) as SIMSAdvModuleBase;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unitOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the unit that the card of a module adds up.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <returns>The unit; Count when the module is not installed.</returns>
+    public static SIMSAdvUnitType unitOf(SIMSAdvModuleType _module)
+    {
+        SIMSAdvModuleBase module = SIMSAdvModuleBase::forModule(_module);
+
+        return module ? module.cardUnit() : SIMSAdvUnitType::Count;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>module</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the module.
+    /// </summary>
+    /// <returns>The module.</returns>
+    public abstract SIMSAdvModuleType module()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>advisorMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the display menu item that opens the findings of the module; access to it grants the findings.
+    /// </summary>
+    /// <returns>The name of the menu item.</returns>
+    public abstract str advisorMenuItem()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>seedResource</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the name of the JSON resource with the rules of the module.
+    /// </summary>
+    /// <returns>The name of the resource.</returns>
+    public abstract str seedResource()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currentMode</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the data mode that the module runs in.
+    /// </summary>
+    /// <returns>The mode.</returns>
+    public abstract SIMSAdvModeType currentMode()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hideNames</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the module hides the names of jobs and objects.
+    /// </summary>
+    /// <returns>true if names are hidden; otherwise, false.</returns>
+    public abstract boolean hideNames()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isAvailable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the module can evaluate in this environment.
+    /// </summary>
+    /// <returns>true if available; otherwise, false.</returns>
+    public abstract boolean isAvailable()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cardUnit</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the unit that the card heading of the module adds up over its counted findings.
+    /// </summary>
+    /// <returns>GB, Minutes or Count; Count by default.</returns>
+    public SIMSAdvUnitType cardUnit()
+    {
+        return SIMSAdvUnitType::Count;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>onCardMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the display menu item that opens the findings counted on the card of the module.
+    /// </summary>
+    /// <returns>The name of the menu item; the findings menu item by default.</returns>
+    public str onCardMenuItem()
+    {
+        return this.advisorMenuItem();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cardMoneyText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the money line of the card for the found gigabytes; empty unless an overage is proven.
+    /// </summary>
+    /// <param name = "_foundGB">The gigabytes found.</param>
+    /// <returns>The text; empty by default.</returns>
+    public str cardMoneyText(real _foundGB)
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>findingMoneyText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the money line of one finding; empty unless the module proves a price and a currency.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The text; empty by default.</returns>
+    public str findingMoneyText(SIMSAdvFinding _finding)
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>moneyBasisText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the price, currency and date that the money lines of the module rest on.
+    /// </summary>
+    /// <returns>The text; empty by default.</returns>
+    public str moneyBasisText()
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>relatedPage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the page of the module that shows the object of a finding, without reading the database.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The link; null by default.</returns>
+    public SIMSAdvPageLink relatedPage(SIMSAdvFinding _finding)
+    {
+        return null;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>relatedRecord</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the record that the related page of a finding opens with.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The record; null by default.</returns>
+    public Common relatedRecord(SIMSAdvFinding _finding)
+    {
+        return null;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>objectKeyOfCaller</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the object key that the evaluators of the module write for a record of a module page.
+    /// </summary>
+    /// <param name = "_caller">The record that opened the findings.</param>
+    /// <returns>The key; empty by default.</returns>
+    public SIMSAdvObjectKey objectKeyOfCaller(Common _caller)
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>firstStep</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the operation that gives the module its first data when it was never checked.
+    /// </summary>
+    /// <returns>The link; null by default.</returns>
+    public SIMSAdvPageLink firstStep()
+    {
+        return null;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>crossModuleNote</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a note about another advisor module that the findings of this module depend on.
+    /// </summary>
+    /// <returns>The text; empty by default.</returns>
+    public str crossModuleNote()
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hiddenNamesNote</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a note that the findings show masked names because the module hides them.
+    /// </summary>
+    /// <returns>The text; empty by default.</returns>
+    public str hiddenNamesNote()
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

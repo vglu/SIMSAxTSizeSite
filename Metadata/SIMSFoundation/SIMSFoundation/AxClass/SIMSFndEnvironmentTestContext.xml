@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndEnvironmentTestContext</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Replaces the identity of the running environment for the session until disposed, for tests.
+/// </summary>
+/// <remarks>Use it in a <c>using</c> statement; contexts do not nest.</remarks>
+internal final class SIMSFndEnvironmentTestContext implements SIMSFndIEnvironmentIdentity, System.IDisposable
+{
+    private str lcsEnvironmentId;
+    private str hostUrl;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    private void new(str _lcsEnvironmentId, str _hostUrl)
+    {
+        lcsEnvironmentId = _lcsEnvironmentId;
+        hostUrl = _hostUrl;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newIdentity</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a context with the given identity and makes it the active context of the session.
+    /// </summary>
+    /// <param name = "_lcsEnvironmentId">The invented Lifecycle Services identifier</param>
+    /// <param name = "_hostUrl">The invented address</param>
+    /// <returns>The active context.</returns>
+    public static SIMSFndEnvironmentTestContext newIdentity(str _lcsEnvironmentId, str _hostUrl)
+    {
+        SIMSFndEnvironmentTestContext context;
+
+        if (SIMSFndPlatformEnvironmentIdentity::testIdentity())
+        {
+            throw error(Error::wrongUseOfFunction(funcName()));
+        }
+
+        context = new SIMSFndEnvironmentTestContext(_lcsEnvironmentId, _hostUrl);
+        SIMSFndPlatformEnvironmentIdentity::setTestIdentity(context);
+
+        return context;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lcsEnvironmentId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the invented Lifecycle Services identifier.
+    /// </summary>
+    /// <returns>The identifier.</returns>
+    public str lcsEnvironmentId()
+    {
+        return lcsEnvironmentId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hostUrl</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the invented address.
+    /// </summary>
+    /// <returns>The address.</returns>
+    public str hostUrl()
+    {
+        return hostUrl;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dispose</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Ends the context; the session reads the running environment again.
+    /// </summary>
+    public void dispose()
+    {
+        SIMSFndPlatformEnvironmentIdentity::setTestIdentity(null);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

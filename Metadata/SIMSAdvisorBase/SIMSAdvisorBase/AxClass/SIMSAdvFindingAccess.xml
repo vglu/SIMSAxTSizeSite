@@ -1,0 +1,96 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFindingAccess</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Limits a query of findings to the modules a user may open and hides administrator rules from others.
+/// </summary>
+/// <remarks>
+/// The findings page applies it on the server before its first query; tests apply it with given rights.
+/// </remarks>
+public final class SIMSAdvFindingAccess
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>applyForCurrentUser</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Applies the ranges with the rights of the current user.
+    /// </summary>
+    /// <param name = "_findingSource">The data source of <c>SIMSAdvFinding</c>.</param>
+    /// <param name = "_ruleSource">The data source of <c>SIMSAdvRule</c> joined to the findings.</param>
+    /// <param name = "_args">The arguments of the page: a module or a family filter; may be null.</param>
+    public static void applyForCurrentUser(QueryBuildDataSource _findingSource, QueryBuildDataSource _ruleSource, Args _args)
+    {
+        SIMSAdvFindingAccess::apply(_findingSource, _ruleSource, _args, SIMSAdvModuleRegistry::accessibleModules(),
+            hasMenuItemAccess(menuItemDisplayStr(SIMSAdvFindingsTelemetryGap), MenuItemType::Display));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>apply</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Applies the ranges for a set of modules and the administrator right.
+    /// </summary>
+    /// <param name = "_findingSource">The data source of <c>SIMSAdvFinding</c>.</param>
+    /// <param name = "_ruleSource">The data source of <c>SIMSAdvRule</c> joined to the findings.</param>
+    /// <param name = "_args">The arguments of the page: a module or a family filter; may be null.</param>
+    /// <param name = "_modules">The module values, as integers, that the user may open.</param>
+    /// <param name = "_isAdministrator">true if the user may see administrator rules.</param>
+    public static void apply(QueryBuildDataSource _findingSource, QueryBuildDataSource _ruleSource, Args _args, Set _modules, boolean _isAdministrator)
+    {
+        Set modules = _modules;
+        SetEnumerator moduleEnumerator;
+        QueryBuildRange range;
+
+        if (_args && _args.parmEnumType() == enumNum(SIMSAdvModuleType))
+        {
+            modules = new Set(Types::Integer);
+
+            if (_modules.in(_args.parmEnum()))
+            {
+                modules.add(_args.parmEnum());
+            }
+        }
+
+        if (!modules.elements())
+        {
+            range = _findingSource.addRange(fieldNum(SIMSAdvFinding, RecId));
+            range.value(SysQuery::value(0));
+            range.status(RangeStatus::Hidden);
+        }
+
+        moduleEnumerator = modules.getEnumerator();
+
+        while (moduleEnumerator.moveNext())
+        {
+            range = _findingSource.addRange(fieldNum(SIMSAdvFinding, Module));
+            range.value(SysQuery::value(moduleEnumerator.current()));
+            range.status(RangeStatus::Hidden);
+        }
+
+        if (_args && _args.parmEnumType() == enumNum(SIMSAdvFamilyType))
+        {
+            range = _findingSource.addRange(fieldNum(SIMSAdvFinding, Family));
+            range.value(SysQuery::value(_args.parmEnum()));
+            range.status(RangeStatus::Locked);
+        }
+
+        if (!_isAdministrator)
+        {
+            range = _ruleSource.addRange(fieldNum(SIMSAdvRule, AdministratorOnly));
+            range.value(SysQuery::value(NoYes::No));
+            range.status(RangeStatus::Hidden);
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,433 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFinding</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One finding of an advisor rule about one object; numbers and ids only, texts come from labels.
+/// </summary>
+public class SIMSAdvFinding extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>evidenceText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the evidence of the finding as its evaluator words it.
+    /// </summary>
+    /// <param name = "_rule">The rule of the finding.</param>
+    /// <returns>The text.</returns>
+    public Notes evidenceText(SIMSAdvRule _rule)
+    {
+        SIMSAdvEvaluator evaluator = SIMSAdvEvaluator::newForKind(_rule.EvaluatorKind);
+
+        return evaluator ? evaluator.evidenceText(this) : strFmt("@SIMSAdvisor:EvidenceMeasuredThreshold", this.MeasuredValue, this.ThresholdValue);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>effectText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the effect in the unit of its module, with Up to when it is the largest possible.
+    /// </summary>
+    /// <returns>The text; empty when the unit of the module has no amount or the amount is zero.</returns>
+    public display Description255 effectText()
+    {
+        SIMSAdvUnitType unit = SIMSAdvModuleBase::unitOf(this.Module);
+
+        switch (unit)
+        {
+            case SIMSAdvUnitType::GB:
+                return this.EffectGB ? strFmt(this.EffectIsUpTo ? "@SIMSAdvisor:EffectGBUpTo" : "@SIMSAdvisor:EffectGB", num2Str(this.EffectGB, 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto)) : '';
+
+            case SIMSAdvUnitType::Minutes:
+                return this.EffectMinutesPerDay ? strFmt(this.EffectIsUpTo ? "@SIMSAdvisor:EffectMinutesUpTo" : "@SIMSAdvisor:EffectMinutes", num2Str(this.EffectMinutesPerDay, 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto)) : '';
+        }
+
+        return '';
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>
+	<DeveloperDocumentation>One row per rule, object and company. At most MaxFindingsPerRule open rows per rule; closed rows are deleted by SIMSAdvCleanupService after ClosedFindingRetentionDays (400). About 8 000 rows and 0.008 GB after a year.</DeveloperDocumentation>
+	<FormRef>SIMSAdvFindings</FormRef>
+	<Label>@SIMSAdvisor:TableFinding</Label>
+	<TableGroup>Transaction</TableGroup>
+	<TitleField1>RuleId</TitleField1>
+	<TitleField2>ObjectCaption</TitleField2>
+	<ClusteredIndex>RuleObjectIdx</ClusteredIndex>
+	<PrimaryIndex>RuleObjectIdx</PrimaryIndex>
+	<ReplacementKey>RuleObjectIdx</ReplacementKey>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>FindingHeader</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>RuleId</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ObjectCaption</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>State</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>EffectGB</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>EffectMinutesPerDay</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>OwnerRole</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Company</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>FindingList</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>RuleId</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ObjectCaption</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>State</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>EffectGB</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>EffectMinutesPerDay</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>OwnerRole</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>RuleId</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvRuleId</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Module</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvModuleType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Family</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvFamilyType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>ObjectType</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvObjectType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ObjectKey</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvObjectKey</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ObjectCaption</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvObjectCaption</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>ObjectCaptionMasked</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldObjectCaptionMaskedHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldObjectCaptionMasked</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Company</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>DataAreaId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldCompanyHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldCompany</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>State</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvFindingStateType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>WithdrawReason</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvWithdrawReasonType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>FirstFoundDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDateTime</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldFirstFoundHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldFirstFound</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>LastSeenDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDateTime</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldLastSeenHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldLastSeen</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>MeasuredValue</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvMeasure</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldMeasuredValueHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldMeasuredValue</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>ThresholdValue</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvMeasure</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldThresholdValueHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldThresholdValue</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>EffectGB</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvEffectGB</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>EffectMinutesPerDay</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvEffectMinutes</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>EffectIsUpTo</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldEffectIsUpToHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldEffectIsUpTo</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>HasLocalEvidence</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldHasLocalEvidenceHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldHasLocalEvidence</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>CountedOnCard</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldCountedOnCardHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldCountedOnCard</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Confidence</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvConfidenceType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>ModeAtEvaluation</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvModeType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>ProposedActions</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvForbiddenActions</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldProposedActionsHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldProposedActions</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>OwnerRole</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvOwnerRoleType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>DedupKey</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDedupKey</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldContainer">
+			<Name>EvidenceData</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSAdvisor:FieldEvidenceDataHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldEvidenceData</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>NextCheckAfter</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDateTime</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldNextCheckAfterHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldNextCheckAfter</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>CheckCount</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvCount</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldCheckCountHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldCheckCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>ClosedDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDateTime</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldClosedDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldClosedDateTime</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>RuleObjectIdx</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>RuleId</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>ObjectKey</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>Company</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+		<AxTableIndex>
+			<Name>StateModuleIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>State</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>Module</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>Family</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+		<AxTableIndex>
+			<Name>ModuleDedupIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>Module</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>DedupKey</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>CountedOnCard</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>EffectGB</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>EffectMinutesPerDay</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations>
+		<AxTableRelation>
+			<Name>SIMSAdvRule</Name>
+			<Cardinality>ZeroMore</Cardinality>
+			<RelatedTable>SIMSAdvRule</RelatedTable>
+			<RelatedTableCardinality>ZeroOne</RelatedTableCardinality>
+			<RelationshipType>Association</RelationshipType>
+			<Validate>No</Validate>
+			<Constraints>
+				<AxTableRelationConstraint xmlns=""
+					i:type="AxTableRelationConstraintField">
+					<Name>RuleId</Name>
+					<Field>RuleId</Field>
+					<RelatedField>RuleId</RelatedField>
+				</AxTableRelationConstraint>
+			</Constraints>
+		</AxTableRelation>
+	</Relations>
+	<StateMachines />
+</AxTable>

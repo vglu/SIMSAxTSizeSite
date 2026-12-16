@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndSetupStatusRegistry</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds the installed setup statuses through the plug-in registry; the foundation names no model.
+/// </summary>
+public final class SIMSFndSetupStatusRegistry
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>all</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns all installed setup statuses.
+    /// </summary>
+    /// <returns>A list of <c>SIMSFndISetupStatus</c> objects.</returns>
+    public static List all()
+    {
+        return SIMSFndPluginRegistry::instances(classStr(SIMSFndISetupStatus));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds a setup status by its identifier.
+    /// </summary>
+    /// <param name = "_setupStatusId">The setup status</param>
+    /// <returns>The setup status; null when it is not installed.</returns>
+    public static SIMSFndISetupStatus find(SIMSFndSetupStatusId _setupStatusId)
+    {
+        ListEnumerator enumerator;
+        SIMSFndISetupStatus status;
+
+        if (!_setupStatusId)
+        {
+            return null;
+        }
+
+        enumerator = SIMSFndSetupStatusRegistry::all().getEnumerator();
+
+        while (enumerator.moveNext())
+        {
+            status = enumerator.current();
+
+            if (status.setupStatusId() == _setupStatusId)
+            {
+                return status;
+            }
+        }
+
+        return null;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

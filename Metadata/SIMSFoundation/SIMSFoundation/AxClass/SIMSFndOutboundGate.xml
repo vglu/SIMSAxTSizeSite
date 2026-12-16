@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndOutboundGate</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Decides whether a channel may send data from this environment; the only reader and writer of <c>SIMSFndOutboundConfirmation</c>.
+/// </summary>
+/// <remarks>Call it before the send and outside a transaction; it makes no HTTP request.</remarks>
+public final class SIMSFndOutboundGate
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>decide</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns whether a channel may send now, or the first reason why it may not.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    /// <returns>Allowed, or the reason of the refusal.</returns>
+    public static SIMSFndOutboundDecisionType decide(SIMSFndChannelId _channelId)
+    {
+        SIMSFndIOutboundChannel channel;
+        SIMSFndFingerprintHash environmentHash;
+        SIMSFndOutboundConfirmation confirmation;
+        SIMSFndSecretStateType secretState;
+        str destination;
+
+        if (Global::isRunningSyncEngine())
+        {
+            return SIMSFndOutboundDecisionType::DatabaseSync;
+        }
+
+        channel = SIMSFndOutboundChannelRegistry::find(_channelId);
+
+        if (!channel)
+        {
+            return SIMSFndOutboundDecisionType::NotRegistered;
+        }
+
+        environmentHash = SIMSFndFingerprint::currentEnvironmentHash();
+
+        if (!environmentHash)
+        {
+            return SIMSFndOutboundDecisionType::EnvironmentUnknown;
+        }
+
+        confirmation = SIMSFndOutboundConfirmation::find(_channelId);
+
+        if (!confirmation.EnvironmentHash)
+        {
+            return SIMSFndOutboundDecisionType::NotConfirmed;
+        }
+
+        if (confirmation.EnvironmentHash != environmentHash)
+        {
+            return SIMSFndOutboundDecisionType::EnvironmentChanged;
+        }
+
+        destination = channel.destinationText();
+
+        if (!destination)
+        {
+            return SIMSFndOutboundDecisionType::NotConfigured;
+        }
+
+        if (confirmation.DestinationHash != SIMSFndFingerprint::destinationHash(_channelId, destination))
+        {
+            return SIMSFndOutboundDecisionType::DestinationChanged;
+        }
+
+        if (!channel.requiresSecret())
+        {
+            return SIMSFndOutboundDecisionType::Allowed;
+        }
+
+        secretState = channel.secretState();
+
+        if (secretState == SIMSFndSecretStateType::Missing || confirmation.SecretEnvironmentHash != environmentHash)
+        {
+            return SIMSFndOutboundDecisionType::SecretNotEntered;
+        }
+
+        if (secretState == SIMSFndSecretStateType::Unreadable)
+        {
+            return SIMSFndOutboundDecisionType::SecretUnreadable;
+        }
+
+        return SIMSFndOutboundDecisionType::Allowed;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isOutboundAllowed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a channel may send data from this environment now.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    /// <returns>True if the decision is Allowed; otherwise, false, also when the decision fails.</returns>
+    public static boolean isOutboundAllowed(SIMSFndChannelId _channelId)
+    {
+        int infologBefore = infologLine();
+
+        try
+        {
+            return SIMSFndOutboundGate::decide(_channelId) == SIMSFndOutboundDecisionType::Allowed;
+        }
+        catch (Exception::Error)
+        {
+            SIMSFndOutboundGate::logClosedOnFailure(_channelId, infologBefore, '');
+            return false;
+        }
+        catch (Exception::CLRError)
+        {
+            SIMSFndOutboundGate::logClosedOnFailure(_channelId, infologBefore, SIMSFndOutboundGate::clrErrorText());
+            return false;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>logClosedOnFailure</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Replaces the messages of a failed decision with one warning that names the channel, the closed gate and the error.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    /// <param name = "_infologBefore">The last line of the log before the decision.</param>
+    /// <param name = "_clrText">The message of the .NET exception; empty for an X++ error.</param>
+    private static void logClosedOnFailure(SIMSFndChannelId _channelId, int _infologBefore, str _clrText)
+    {
+        str failureText = _clrText;
+        int line;
+
+        for (line = _infologBefore + 1; line <= infologLine(); line++)
+        {
+            failureText += (failureText ? ' ' : '') + strLTrim(strRem(infolog.text(line), '\t'));
+        }
+
+        infolog.clear(_infologBefore);
+
+        warning(strFmt("@SIMSFoundation:WarningOutboundGateFailed", _channelId, failureText));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clrErrorText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the message of the innermost .NET exception of the last interop call.
+    /// </summary>
+    /// <returns>The message; empty when there is no exception.</returns>
+    private static str clrErrorText()
+    {
+        System.Exception clrException = CLRInterop::getLastException();
+
+        if (clrException == null)
+        {
+            return '';
+        }
+
+        while (clrException.get_InnerException() != null)
+        {
+            clrException = clrException.get_InnerException();
+        }
+
+        return clrException.get_Message();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>check</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Throws an error with a link to the setup status of the model unless the channel may send now.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    public static void check(SIMSFndChannelId _channelId)
+    {
+        SIMSFndOutboundDecisionType decision = SIMSFndOutboundGate::decide(_channelId);
+        SIMSFndIOutboundChannel channel;
+        SIMSFndISetupStatus status;
+        str text;
+
+        if (decision == SIMSFndOutboundDecisionType::Allowed)
+        {
+            return;
+        }
+
+        text = strFmt("@SIMSFoundation:ErrorOutboundBlocked", enum2Str(decision));
+        channel = SIMSFndOutboundChannelRegistry::find(_channelId);
+        status = channel ? SIMSFndSetupStatusRegistry::find(channel.setupStatusId()) : null;
+
+        if (status && status.statusMenuItem())
+        {
+            throw error(text, '', SysInfoAction_MenuFunction::newMenuItem(status.statusMenuItem(), MenuItemType::Display));
+        }
+
+        throw error(text);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>confirm</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Records that this environment may send through a channel to its current address.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    /// <remarks>Only <c>SIMSFndEnvironmentConfirm</c> calls it, after the user agreed.</remarks>
+    internal static void confirm(SIMSFndChannelId _channelId)
+    {
+        SIMSFndIOutboundChannel channel = SIMSFndOutboundChannelRegistry::find(_channelId);
+        SIMSFndIEnvironmentIdentity identity = SIMSFndPlatformEnvironmentIdentity::current();
+        SIMSFndFingerprintHash environmentHash = SIMSFndFingerprint::environmentHash(identity);
+        SIMSFndOutboundConfirmation confirmation;
+        str destination;
+
+        if (!channel)
+        {
+            throw error(Error::wrongUseOfFunction(funcName()));
+        }
+
+        if (!environmentHash)
+        {
+            throw error("@SIMSFoundation:ErrorEnvironmentUnknown");
+        }
+
+        destination = channel.destinationText();
+
+        if (!destination)
+        {
+            throw error("@SIMSFoundation:ErrorDestinationMissing");
+        }
+
+        ttsbegin;
+
+        confirmation = SIMSFndOutboundConfirmation::find(_channelId, true);
+        confirmation.ChannelId = _channelId;
+        confirmation.EnvironmentHash = environmentHash;
+        confirmation.DestinationHash = SIMSFndFingerprint::destinationHash(_channelId, destination);
+        confirmation.ConfirmedHostUrl = identity.hostUrl();
+        confirmation.ConfirmedBy = curUserId();
+        confirmation.ConfirmedDateTime = DateTimeUtil::utcNow();
+        confirmation.write();
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>recordSecretEntered</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Records that the key of a channel was entered in this environment; the edit method of the key calls it.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    public static void recordSecretEntered(SIMSFndChannelId _channelId)
+    {
+        SIMSFndOutboundConfirmation confirmation;
+
+        if (!_channelId)
+        {
+            return;
+        }
+
+        ttsbegin;
+
+        confirmation = SIMSFndOutboundConfirmation::find(_channelId, true);
+        confirmation.ChannelId = _channelId;
+        confirmation.SecretEnvironmentHash = SIMSFndFingerprint::currentEnvironmentHash();
+        confirmation.SecretEnteredDateTime = DateTimeUtil::utcNow();
+        confirmation.write();
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clearSecretEntered</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Records that the key of a channel was cleared; the edit method of the key calls it.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    public static void clearSecretEntered(SIMSFndChannelId _channelId)
+    {
+        SIMSFndOutboundConfirmation confirmation;
+
+        ttsbegin;
+
+        confirmation = SIMSFndOutboundConfirmation::find(_channelId, true);
+
+        if (confirmation.RecId)
+        {
+            confirmation.SecretEnvironmentHash = '';
+            confirmation.SecretEnteredDateTime = utcDateTimeNull();
+            confirmation.update();
+        }
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>confirmation</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the confirmation of a channel, for display.
+    /// </summary>
+    /// <param name = "_channelId">The channel</param>
+    /// <returns>The confirmation; an empty buffer when the channel has none.</returns>
+    public static SIMSFndOutboundConfirmation confirmation(SIMSFndChannelId _channelId)
+    {
+        return SIMSFndOutboundConfirmation::find(_channelId);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

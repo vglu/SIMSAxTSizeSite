@@ -1,0 +1,98 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvEnvironment</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tells whether the environment is managed by Microsoft: its database is an Azure SQL Database.
+/// </summary>
+public final class SIMSAdvEnvironment
+{
+    private const str CacheKey = 'IsManaged';
+    private const int AzureSqlDatabaseEdition = 5;
+    private const int AzureSqlManagedInstanceEdition = 8;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isManaged</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the database engine is a cloud database; a development box runs SQL Server.
+    /// </summary>
+    /// <returns>true in a managed environment; otherwise, false.</returns>
+    public static boolean isManaged()
+    {
+        SysGlobalCache cache = classfactory.globalCache();
+        boolean managed;
+
+        if (cache.isSet(classStr(SIMSAdvEnvironment), CacheKey))
+        {
+            return cache.get(classStr(SIMSAdvEnvironment), CacheKey);
+        }
+
+        managed = SIMSAdvEnvironment::isCloudEdition(SIMSAdvEnvironment::engineEdition());
+        cache.set(classStr(SIMSAdvEnvironment), CacheKey, managed);
+
+        return managed;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isCloudEdition</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether an engine edition of SQL Server is a cloud database.
+    /// </summary>
+    /// <param name = "_edition">The engine edition.</param>
+    /// <returns>true for Azure SQL Database and Azure SQL Managed Instance; otherwise, false.</returns>
+    public static boolean isCloudEdition(int _edition)
+    {
+        return _edition == AzureSqlDatabaseEdition || _edition == AzureSqlManagedInstanceEdition;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>engineEdition</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the engine edition of the database server.
+    /// </summary>
+    /// <returns>The engine edition; zero when it cannot be read.</returns>
+    private static int engineEdition()
+    {
+        System.Exception readException;
+        Connection connection;
+        Statement statement;
+        ResultSet resultSet;
+        int edition;
+
+        try
+        {
+            connection = new Connection();
+            statement = connection.createStatement();
+            resultSet = statement.executeQueryWithParameters('SELECT CAST(SERVERPROPERTY(\'EngineEdition\') AS INT)', SqlParams::create());
+
+            if (resultSet.next())
+            {
+                edition = resultSet.getInt(1);
+            }
+
+            resultSet.close();
+            statement.close();
+        }
+        catch (readException)
+        {
+            edition = 0;
+        }
+
+        return edition;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

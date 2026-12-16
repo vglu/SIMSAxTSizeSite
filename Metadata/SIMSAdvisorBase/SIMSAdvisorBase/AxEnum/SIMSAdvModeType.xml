@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvModeType</Name>
+	<Help>@SIMSAdvisor:EnumModeHelp</Help>
+	<Label>@SIMSAdvisor:EnumMode</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>A</Name>
+			<Label>@SIMSAdvisor:EnumModeA</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>APlus</Name>
+			<Label>@SIMSAdvisor:EnumModeAPlus</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>B</Name>
+			<Label>@SIMSAdvisor:EnumModeB</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

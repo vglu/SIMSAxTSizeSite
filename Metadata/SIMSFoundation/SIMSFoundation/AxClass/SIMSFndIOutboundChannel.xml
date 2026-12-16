@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndIOutboundChannel</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The channel through which a model sends data outside; a model exports one implementation per channel.
+/// </summary>
+/// <remarks>
+/// Export the class with <c>ExportAttribute</c> of this interface and <c>ExportMetadataAttribute</c> with the key
+/// <c>SIMSFndChannelId</c> and the identifier of the channel as the value.
+/// </remarks>
+public interface SIMSFndIOutboundChannel
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>channelId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the identifier of the channel, unique in the family.
+    /// </summary>
+    /// <returns>The identifier.</returns>
+    public SIMSFndChannelId channelId()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>destinationText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the canonical text of the address that the channel sends to: lower case, without a trailing slash.
+    /// </summary>
+    /// <returns>The text; empty when no address is set.</returns>
+    public str destinationText()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>requiresSecret</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the channel needs a key that must be entered in this environment.
+    /// </summary>
+    /// <returns>True if the channel needs a key; otherwise, false.</returns>
+    public boolean requiresSecret()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>secretState</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the state of the stored key, from <c>SIMSFndSecretProbe</c>.
+    /// </summary>
+    /// <returns>The state of the key.</returns>
+    public SIMSFndSecretStateType secretState()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>confirmMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the action menu item of the model that runs <c>SIMSFndEnvironmentConfirm</c> for the channel.
+    /// </summary>
+    /// <returns>The name of the menu item.</returns>
+    public str confirmMenuItem()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setupStatusId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the setup status of the model that shows the issues of the channel.
+    /// </summary>
+    /// <returns>The identifier of the setup status.</returns>
+    public SIMSFndSetupStatusId setupStatusId()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>displayName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the name of the channel as the user sees it.
+    /// </summary>
+    /// <returns>The name.</returns>
+    public str displayName()
+    {
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

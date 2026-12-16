@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndSetupSeverityType</Name>
+	<Help>@SIMSFoundation:EnumSetupSeverityHelp</Help>
+	<Label>@SIMSFoundation:EnumSetupSeverity</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Error</Name>
+			<Label>@SIMSFoundation:SeverityError</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Warning</Name>
+			<Label>@SIMSFoundation:SeverityWarning</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

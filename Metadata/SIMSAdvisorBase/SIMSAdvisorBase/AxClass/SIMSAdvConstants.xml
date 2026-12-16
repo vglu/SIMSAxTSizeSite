@@ -1,0 +1,61 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvConstants</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Holds the constants that the tables and classes of the advisors share.
+/// </summary>
+public final class SIMSAdvConstants
+{
+    public const str RunLockRuleId = '*RUN';
+    public const str ProbeRuleId = '*PROBE';
+    public const str SettingConfirmShare = 'ConfirmShare';
+    public const real DefaultConfirmSharePercent = 50;
+    public const int RunLockSeconds = 7200;
+    public const int DefaultClosedFindingRetentionDays = 400;
+    public const int DefaultRuleRunRetentionDays = 90;
+    public const int DefaultConfirmationRetentionDays = 1095;
+    public const int DefaultMaxFindingsPerRule = 50;
+    public const int MaxRulesPerModule = 60;
+    public const real MegabytesPerGigabyte = 1024;
+    public const str KeySeparator = '|';
+    public const str MicrosoftPublisherPrefix = 'Microsoft';
+    public const str SisPublisherPrefix = 'SIS';
+    public const str SimsPublisherPrefix = 'SIMS';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>gigabytes</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Converts megabytes into gigabytes.
+    /// </summary>
+    /// <param name = "_megabytes">The size in megabytes.</param>
+    /// <returns>The size in gigabytes.</returns>
+    public static real gigabytes(real _megabytes)
+    {
+        return _megabytes / SIMSAdvConstants::MegabytesPerGigabyte;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>forbiddenBit</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the bit of one action in a set of actions.
+    /// </summary>
+    /// <param name = "_action">The action.</param>
+    /// <returns>The bit of the action.</returns>
+    public static int forbiddenBit(SIMSAdvForbiddenActionType _action)
+    {
+        return enum2int(_action);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

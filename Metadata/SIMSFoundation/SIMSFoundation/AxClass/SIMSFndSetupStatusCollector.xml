@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndSetupStatusCollector</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Collects the setup issues of a model for the setup status page, part and card.
+/// </summary>
+/// <remarks>The card and the page call the same collection, so the number on the card equals the rows of the page.</remarks>
+public final class SIMSFndSetupStatusCollector
+{
+    private const str CodeStatusUnavailable = 'StatusUnavailable';
+    private const str CodeStatusFailed = 'StatusFailed';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>collect</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the setup issues of a model.
+    /// </summary>
+    /// <param name = "_setupStatusId">The setup status</param>
+    /// <returns>The list; one warning when the status is not installed, one error when its collection fails.</returns>
+    public static SIMSFndSetupIssueList collect(SIMSFndSetupStatusId _setupStatusId)
+    {
+        SIMSFndISetupStatus status = SIMSFndSetupStatusRegistry::find(_setupStatusId);
+        SIMSFndSetupIssueList issues = SIMSFndSetupIssueList::construct();
+        int infologBefore = infologLine();
+
+        if (!status)
+        {
+            issues.addWarning(CodeStatusUnavailable, "@SIMSFoundation:IssueStatusUnavailable");
+            return issues;
+        }
+
+        try
+        {
+            status.collect(issues);
+        }
+        catch (Exception::Error)
+        {
+            infolog.clear(infologBefore);
+            issues = SIMSFndSetupIssueList::construct();
+            issues.addError(CodeStatusFailed, "@SIMSFoundation:IssueStatusFailed");
+        }
+        catch (Exception::CLRError)
+        {
+            infolog.clear(infologBefore);
+            issues = SIMSFndSetupIssueList::construct();
+            issues.addError(CodeStatusFailed, "@SIMSFoundation:IssueStatusFailed");
+        }
+
+        return issues;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fill</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Fills an in-memory table with the setup issues of a model, in the order they were found.
+    /// </summary>
+    /// <param name = "_issueTmp">The in-memory table</param>
+    /// <param name = "_setupStatusId">The setup status</param>
+    public static void fill(SIMSFndSetupIssueTmp _issueTmp, SIMSFndSetupStatusId _setupStatusId)
+    {
+        ListEnumerator enumerator = SIMSFndSetupStatusCollector::collect(_setupStatusId).getEnumerator();
+        SIMSFndSetupIssue issue;
+        int lineNumber;
+
+        delete_from _issueTmp;
+
+        while (enumerator.moveNext())
+        {
+            issue = enumerator.current();
+            lineNumber++;
+
+            _issueTmp.clear();
+            _issueTmp.SetupStatusId = _setupStatusId;
+            _issueTmp.LineNum = lineNumber;
+            _issueTmp.Code = issue.code();
+            _issueTmp.Severity = issue.severity();
+            _issueTmp.IssueText = issue.text();
+            _issueTmp.FixMenuItemName = issue.fixMenuItemName();
+            _issueTmp.FixMenuItemType = issue.fixMenuItemType();
+            _issueTmp.FixCaption = issue.fixMenuItemName() ? new MenuFunction(issue.fixMenuItemName(), issue.fixMenuItemType()).label() : '';
+            _issueTmp.insert();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>issueCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the number of setup issues of a model, for the setup card.
+    /// </summary>
+    /// <param name = "_setupStatusId">The setup status</param>
+    /// <returns>The number.</returns>
+    public static int issueCount(SIMSFndSetupStatusId _setupStatusId)
+    {
+        return SIMSFndSetupStatusCollector::collect(_setupStatusId).count();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>title</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the caption of the setup status of a model.
+    /// </summary>
+    /// <param name = "_setupStatusId">The setup status</param>
+    /// <returns>The caption; the general caption when the status is not installed.</returns>
+    public static str title(SIMSFndSetupStatusId _setupStatusId)
+    {
+        SIMSFndISetupStatus status = SIMSFndSetupStatusRegistry::find(_setupStatusId);
+
+        return status ? status.title() : "@SIMSFoundation:SetupStatusTitle";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>confirmMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the confirm menu item of the channel of a model when the user may run it.
+    /// </summary>
+    /// <param name = "_setupStatusId">The setup status</param>
+    /// <returns>The name of the action menu item; empty when the model has no channel or the user has no right.</returns>
+    public static str confirmMenuItem(SIMSFndSetupStatusId _setupStatusId)
+    {
+        SIMSFndISetupStatus status = SIMSFndSetupStatusRegistry::find(_setupStatusId);
+        SIMSFndIOutboundChannel channel = status ? SIMSFndOutboundChannelRegistry::find(status.outboundChannelId()) : null;
+        str menuItemName = channel ? channel.confirmMenuItem() : '';
+
+        if (!menuItemName || !hasMenuItemAccess(menuItemName, MenuItemType::Action))
+        {
+            return '';
+        }
+
+        return menuItemName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sendingStateText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the sending state of the channel of a model as the user reads it.
+    /// </summary>
+    /// <param name = "_setupStatusId">The setup status</param>
+    /// <returns>The decision of the outbound gate; a note when the model sends nothing outside.</returns>
+    public static str sendingStateText(SIMSFndSetupStatusId _setupStatusId)
+    {
+        SIMSFndISetupStatus status = SIMSFndSetupStatusRegistry::find(_setupStatusId);
+        SIMSFndChannelId channelId = status ? status.outboundChannelId() : '';
+
+        if (!channelId)
+        {
+            return "@SIMSFoundation:EnvironmentNoChannel";
+        }
+
+        return enum2Str(SIMSFndOutboundGate::decide(channelId));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>environmentFacts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the address of this environment and who confirmed it for the channel of a model, and when.
+    /// </summary>
+    /// <param name = "_setupStatusId">The setup status</param>
+    /// <returns>A container of the address, the user and the time; the user and the time are empty when not confirmed.</returns>
+    public static container environmentFacts(SIMSFndSetupStatusId _setupStatusId)
+    {
+        SIMSFndISetupStatus status = SIMSFndSetupStatusRegistry::find(_setupStatusId);
+        SIMSFndChannelId channelId = status ? status.outboundChannelId() : '';
+        SIMSFndOutboundConfirmation confirmation = SIMSFndOutboundGate::confirmation(channelId);
+        str hostUrl = SIMSFndPlatformEnvironmentIdentity::current().hostUrl();
+
+        if (!confirmation.EnvironmentHash || confirmation.EnvironmentHash != SIMSFndFingerprint::currentEnvironmentHash())
+        {
+            return [hostUrl, '', utcDateTimeNull()];
+        }
+
+        return [hostUrl, confirmation.ConfirmedBy, confirmation.ConfirmedDateTime];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndIObsoleteBatchTask</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A pair of an obsolete batch task class and the task that replaces it in stored batch jobs.
+/// </summary>
+/// <remarks>
+/// Export the class with <c>ExportAttribute</c> of this interface and <c>ExportMetadataAttribute</c> with the key
+/// <c>ClassName</c> and the name of the obsolete class as the value.
+/// </remarks>
+public interface SIMSFndIObsoleteBatchTask
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>obsoleteClassId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the class of the obsolete task that stored batch tasks still use.
+    /// </summary>
+    /// <returns>The class ID; never the class of the replacement task.</returns>
+    public ClassId obsoleteClassId()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>replacementTask</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a new task that replaces the obsolete task, with its parameters set.
+    /// </summary>
+    /// <returns>The task; its packed parameters become the parameters of each moved batch task.</returns>
+    public Batchable replacementTask()
+    {
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

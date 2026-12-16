@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvSetupStatus</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The setup status of the advisors: the clean up job and the loaded rules.
+/// </summary>
+[System.ComponentModel.Composition.ExportAttribute(identifierStr(Dynamics.AX.Application.SIMSFndISetupStatus)),
+ System.ComponentModel.Composition.ExportMetadataAttribute(extendedTypeStr(SIMSFndSetupStatusId), 'SIMSAdvisorBase')]
+public final class SIMSAdvSetupStatus implements SIMSFndISetupStatus
+{
+    private const str StatusId = 'SIMSAdvisorBase';
+    private const str CodeRulesNotLoaded = 'RulesNotLoaded';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setupStatusId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the identifier of the setup status of the advisors.
+    /// </summary>
+    /// <returns>The identifier.</returns>
+    public SIMSFndSetupStatusId setupStatusId()
+    {
+        return StatusId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>title</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the caption of the setup status page of the advisors.
+    /// </summary>
+    /// <returns>The caption.</returns>
+    public str title()
+    {
+        return "@SIMSAdvisor:SetupStatusTitle";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collect</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds the issues of the clean up job and a warning when no rule is loaded.
+    /// </summary>
+    /// <param name = "_issues">The list of issues</param>
+    public void collect(SIMSFndSetupIssueList _issues)
+    {
+        SIMSAdvRule rule;
+
+        SIMSFndSetupCheck::job(_issues, classNum(SIMSAdvCleanupController), SIMSFndJobReachType::Local, "@SIMSAdvisor:CleanupJobCaption");
+
+        select firstonly RecId from rule;
+
+        if (!rule.RecId)
+        {
+            _issues.addWarning(CodeRulesNotLoaded, "@SIMSAdvisor:IssueRulesNotLoaded", menuItemDisplayStr(SIMSAdvRules));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>outboundChannelId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns no channel: the advisors send nothing outside.
+    /// </summary>
+    /// <returns>An empty identifier.</returns>
+    public SIMSFndChannelId outboundChannelId()
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parametersMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the menu item of the advisor parameters.
+    /// </summary>
+    /// <returns>The name of the menu item.</returns>
+    public str parametersMenuItem()
+    {
+        return menuItemDisplayStr(SIMSAdvParameters);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>statusMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the menu item of the setup status page of the advisors.
+    /// </summary>
+    /// <returns>The name of the menu item.</returns>
+    public str statusMenuItem()
+    {
+        return menuItemDisplayStr(SIMSAdvSetupStatus);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

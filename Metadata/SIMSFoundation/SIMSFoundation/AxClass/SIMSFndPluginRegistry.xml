@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndPluginRegistry</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds the classes that export a plug-in interface through the plug-in factory; the classes are found once per session.
+/// </summary>
+public final class SIMSFndPluginRegistry
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>classIds</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the IDs of the classes that export an interface.
+    /// </summary>
+    /// <param name = "_interfaceName">The name of the interface, from <c>classStr</c></param>
+    /// <returns>A container of class IDs; empty when the search fails.</returns>
+    public static container classIds(str _interfaceName)
+    {
+        SysGlobalCache cache = classfactory.globalCache();
+        container classIds;
+
+        if (cache.isSet(classStr(SIMSFndPluginRegistry), _interfaceName))
+        {
+            return cache.get(classStr(SIMSFndPluginRegistry), _interfaceName);
+        }
+
+        classIds = SIMSFndPluginRegistry::discover(_interfaceName);
+        cache.set(classStr(SIMSFndPluginRegistry), _interfaceName, classIds);
+
+        return classIds;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>instances</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a new instance of each class that exports an interface.
+    /// </summary>
+    /// <param name = "_interfaceName">The name of the interface, from <c>classStr</c></param>
+    /// <returns>A list of objects.</returns>
+    public static List instances(str _interfaceName)
+    {
+        container classIds = SIMSFndPluginRegistry::classIds(_interfaceName);
+        List objects = new List(Types::Class);
+        int i;
+
+        for (i = 1; i <= conLen(classIds); i++)
+        {
+            objects.addEnd(new DictClass(conPeek(classIds, i)).makeObject());
+        }
+
+        return objects;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>flush</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Forgets the classes found in this session, so the next call searches again.
+    /// </summary>
+    public static void flush()
+    {
+        classfactory.globalCache().clear(classStr(SIMSFndPluginRegistry));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>discover</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Asks the plug-in factory for the classes that export an interface; a failure of the search gives no class.
+    /// </summary>
+    /// <param name = "_interfaceName">The name of the interface</param>
+    /// <returns>A container of class IDs.</returns>
+    private static container discover(str _interfaceName)
+    {
+        System.Exception discoveryException;
+        Array instances;
+        container classIds;
+        int i;
+
+        try
+        {
+            instances = SysPluginFactory::Instances(identifierStr(Dynamics.AX.Application), _interfaceName, new SysPluginMetadataCollection());
+        }
+        catch (discoveryException)
+        {
+            return conNull();
+        }
+
+        for (i = 1; i <= instances.lastIndex(); i++)
+        {
+            classIds += classIdGet(instances.value(i));
+        }
+
+        return classIds;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

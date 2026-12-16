@@ -1,0 +1,293 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvCardFacts</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Reads the numbers of the advisor card of a module workspace: found, confirmed and the last check.
+/// </summary>
+public final class SIMSAdvCardFacts
+{
+    private SIMSAdvModuleType module;
+    private real foundGB;
+    private real foundMinutesPerDay;
+    private int foundCount;
+    private real confirmedGB;
+    private real confirmedMinutesPerDay;
+    private int confirmedCount;
+    private utcdatetime lastChecked;
+    private int nothingFoundRules;
+    private int failedRules;
+    private int notApplicableRules;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the numbers of a module; the confirmed numbers are summed over a period.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_from">The first moment of the period of the confirmations.</param>
+    /// <param name = "_toDateTime">The last moment of the period of the confirmations.</param>
+    /// <returns>The numbers.</returns>
+    public static SIMSAdvCardFacts construct(SIMSAdvModuleType _module, utcdatetime _from, utcdatetime _toDateTime)
+    {
+        SIMSAdvCardFacts facts = new SIMSAdvCardFacts();
+
+        facts.module = _module;
+        facts.readFound();
+        facts.readConfirmed(_from, _toDateTime);
+        facts.readLastCheck();
+
+        return facts;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>constructFound</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads only the open findings of a module counted on its card, with one statement.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <returns>The numbers of the counted open findings.</returns>
+    public static SIMSAdvCardFacts constructFound(SIMSAdvModuleType _module)
+    {
+        SIMSAdvCardFacts facts = new SIMSAdvCardFacts();
+
+        facts.module = _module;
+        facts.readFound();
+
+        return facts;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readFound</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sums the open findings of the module that the writer marked as counted on the card, with one statement.
+    /// </summary>
+    private void readFound()
+    {
+        SIMSAdvFinding finding;
+
+        select sum(EffectGB), sum(EffectMinutesPerDay), count(RecId) from finding
+            where finding.State == SIMSAdvFindingStateType::Found
+               && finding.Module == module
+               && finding.CountedOnCard == NoYes::Yes;
+
+        foundGB = finding.EffectGB;
+        foundMinutesPerDay = finding.EffectMinutesPerDay;
+        foundCount = any2int(finding.RecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readConfirmed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sums the confirmations of the module in a period.
+    /// </summary>
+    /// <param name = "_from">The first moment.</param>
+    /// <param name = "_toDateTime">The last moment.</param>
+    private void readConfirmed(utcdatetime _from, utcdatetime _toDateTime)
+    {
+        SIMSAdvConfirmation confirmation;
+
+        select sum(GBFreed), sum(MinutesPerDaySaved), count(RecId) from confirmation
+            where confirmation.Module == module
+               && confirmation.ConfirmedDateTime >= _from
+               && confirmation.ConfirmedDateTime <= _toDateTime;
+
+        confirmedGB = confirmation.GBFreed;
+        confirmedMinutesPerDay = confirmation.MinutesPerDaySaved;
+        confirmedCount = any2int(confirmation.RecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readLastCheck</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the moment of the last evaluation and the number of its rules by result with one statement.
+    /// The rows come newest first and the read stops at the first older run, so the history is not read.
+    /// </summary>
+    private void readLastCheck()
+    {
+        SIMSAdvRuleRun ruleRun;
+
+        while select Result, EvaluatedDateTime from ruleRun
+            order by EvaluatedDateTime desc
+            where ruleRun.Module == module
+               && ruleRun.RuleId != SIMSAdvConstants::RunLockRuleId
+               && ruleRun.RuleId != SIMSAdvConstants::ProbeRuleId
+        {
+            if (lastChecked == utcDateTimeNull())
+            {
+                lastChecked = ruleRun.EvaluatedDateTime;
+            }
+            else if (ruleRun.EvaluatedDateTime != lastChecked)
+            {
+                break;
+            }
+
+            switch (ruleRun.Result)
+            {
+                case SIMSAdvRunResultType::NothingFound:
+                    nothingFoundRules++;
+                    break;
+
+                case SIMSAdvRunResultType::Failed:
+                    failedRules++;
+                    break;
+
+                case SIMSAdvRunResultType::NotApplicable:
+                    notApplicableRules++;
+                    break;
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasOnCard</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a module has an open finding counted on its card; a workspace hides its advisor tab otherwise.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <returns>true if a counted finding exists; otherwise, false.</returns>
+    public static boolean hasOnCard(SIMSAdvModuleType _module)
+    {
+        SIMSAdvFinding finding;
+
+        select firstonly RecId from finding
+            where finding.State == SIMSAdvFindingStateType::Found
+               && finding.Module == _module
+               && finding.CountedOnCard == NoYes::Yes;
+
+        return finding.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>foundGB</Name>
+				<Source><![CDATA[
+    public real foundGB()
+    {
+        return foundGB;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>foundMinutesPerDay</Name>
+				<Source><![CDATA[
+    public real foundMinutesPerDay()
+    {
+        return foundMinutesPerDay;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>foundCount</Name>
+				<Source><![CDATA[
+    public int foundCount()
+    {
+        return foundCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>confirmedGB</Name>
+				<Source><![CDATA[
+    public real confirmedGB()
+    {
+        return confirmedGB;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>confirmedMinutesPerDay</Name>
+				<Source><![CDATA[
+    public real confirmedMinutesPerDay()
+    {
+        return confirmedMinutesPerDay;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>confirmedCount</Name>
+				<Source><![CDATA[
+    public int confirmedCount()
+    {
+        return confirmedCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lastChecked</Name>
+				<Source><![CDATA[
+    public utcdatetime lastChecked()
+    {
+        return lastChecked;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>nothingFoundRules</Name>
+				<Source><![CDATA[
+    public int nothingFoundRules()
+    {
+        return nothingFoundRules;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>failedRules</Name>
+				<Source><![CDATA[
+    public int failedRules()
+    {
+        return failedRules;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>notApplicableRules</Name>
+				<Source><![CDATA[
+    public int notApplicableRules()
+    {
+        return notApplicableRules;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

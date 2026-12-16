@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFindingsAdvisorRule</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The base of the rules that tell the optimization advisor that a SIMS advisor module has open
+/// findings. The rule shows one opportunity for all legal entities with the count and the effect
+/// of the findings counted on the card of the module; its action only opens the findings page.
+/// This class is a public extension point for the modules and must stay public.
+/// </summary>
+public abstract class SIMSAdvFindingsAdvisorRule extends SelfHealingRule
+{
+    protected const int CountPosition = 1;
+    protected const int EffectGBPosition = 2;
+    protected const int EffectMinutesPosition = 3;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>module</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the module whose open findings the rule counts.
+    /// </summary>
+    /// <returns>The module of the rule.</returns>
+    public abstract SIMSAdvModuleType module()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>opportunityData</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the data of the opportunity: the count and the effects, never a text.
+    /// </summary>
+    /// <param name = "_facts">The numbers of the counted open findings of the module.</param>
+    /// <returns>
+    /// The count, the gigabytes and the minutes a day in the fixed positions; an empty container
+    /// when the module has no counted open finding.
+    /// </returns>
+    public container opportunityData(SIMSAdvCardFacts _facts)
+    {
+        if (_facts.foundCount() == 0)
+        {
+            return conNull();
+        }
+
+        return [_facts.foundCount(), _facts.foundGB(), _facts.foundMinutesPerDay()];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Evaluates the opportunity of the rule for all legal entities. An opportunity whose condition
+    /// no longer holds is returned as invalid, which removes it; a rule that never had one returns nothing.
+    /// </summary>
+    /// <returns>The opportunity when it is new, changed or to be removed; otherwise, an empty list.</returns>
+    protected final List evaluate()
+    {
+        List opportunities = new List(Types::Record);
+        container data = this.opportunityData(SIMSAdvCardFacts::constructFound(this.module()));
+        SelfHealingOpportunity selfHealingOpportunity;
+
+        if (conLen(data) > 0)
+        {
+            selfHealingOpportunity = this.getOpportunityAcrossCompanies();
+            selfHealingOpportunity.EvaluationState = SelfHealingEvaluationState::Evaluated;
+            selfHealingOpportunity.Data = data;
+            selfHealingOpportunity.OpportunityDate = DateTimeUtil::utcNow();
+            opportunities.addEnd(selfHealingOpportunity);
+
+            return opportunities;
+        }
+
+        if (!this.hasStoredOpportunity())
+        {
+            return opportunities;
+        }
+
+        selfHealingOpportunity = this.getOpportunityAcrossCompanies();
+        selfHealingOpportunity.EvaluationState = SelfHealingEvaluationState::Invalid;
+        opportunities.addEnd(selfHealingOpportunity);
+
+        return opportunities;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasStoredOpportunity</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the opportunity of this rule is stored. The base class creates and later
+    /// inserts a record for a rule that merely asks for its opportunity, so the question is asked
+    /// of the table.
+    /// </summary>
+    /// <returns>true if the opportunity is in the database; otherwise, false.</returns>
+    private boolean hasStoredOpportunity()
+    {
+        SelfHealingOpportunity storedSelfHealingOpportunity;
+        ClassName ruleClassName = this.className();
+
+        select firstonly RecId from storedSelfHealingOpportunity
+            where storedSelfHealingOpportunity.ClassName == ruleClassName
+               && storedSelfHealingOpportunity.Company == SelfHealingRule::emptyCompanyId;
+
+        return storedSelfHealingOpportunity.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>providesHealingAction</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Declares that the rule has an action, which opens the findings page.
+    /// </summary>
+    /// <returns>true.</returns>
+    public boolean providesHealingAction()
+    {
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>opportunityDetails</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the text of the opportunity: the count, the non-zero effects and what the action does.
+    /// </summary>
+    /// <param name = "_opportunity">The opportunity.</param>
+    /// <returns>The sentences built from the data of the opportunity.</returns>
+    public str opportunityDetails(SelfHealingOpportunity _opportunity)
+    {
+        container data = _opportunity.Data;
+        str details;
+        real effectGB;
+        real effectMinutes;
+
+        if (conLen(data) < EffectMinutesPosition)
+        {
+            return "@SIMSAdvisor:AdvisorBridgeNoData";
+        }
+
+        details = strFmt("@SIMSAdvisor:AdvisorBridgeDetailsCount", conPeek(data, CountPosition));
+        effectGB = conPeek(data, EffectGBPosition);
+        effectMinutes = conPeek(data, EffectMinutesPosition);
+
+        if (effectGB > 0)
+        {
+            details += ' ' + strFmt("@SIMSAdvisor:AdvisorBridgeDetailsGB", num2Str(effectGB, 0, 1, 1, 0));
+        }
+
+        if (effectMinutes > 0)
+        {
+            details += ' ' + strFmt("@SIMSAdvisor:AdvisorBridgeDetailsMinutes", num2Str(effectMinutes, 0, 1, 1, 0));
+        }
+
+        return details + ' ' + "@SIMSAdvisor:AdvisorBridgeDetailsAction";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>opportunityDataHintPrimary</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the count of the open findings for the hint under the title of the opportunity.
+    /// </summary>
+    /// <param name = "_opportunity">The opportunity.</param>
+    /// <returns>The text with the count; empty when the opportunity has no data.</returns>
+    public str opportunityDataHintPrimary(SelfHealingOpportunity _opportunity)
+    {
+        container data = _opportunity.Data;
+
+        if (conLen(data) < CountPosition)
+        {
+            return '';
+        }
+
+        return strFmt("@SIMSAdvisor:AdvisorBridgeHintCount", conPeek(data, CountPosition));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>performAction</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Opens the findings page of the module with the filter of its card. Nothing is written to the
+    /// tables of the module.
+    /// </summary>
+    /// <param name = "_opportunity">The opportunity that the user acts on.</param>
+    protected final void performAction(SelfHealingOpportunity _opportunity)
+    {
+        SIMSAdvModuleBase registration = SIMSAdvModuleRegistry::find(this.module()) as SIMSAdvModuleBase;
+
+        if (registration && registration.onCardMenuItem())
+        {
+            SIMSAdvPageLink::newDisplay(registration.onCardMenuItem()).open();
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSFndSetupEnvironmentPart</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+/// <summary>
+/// Shows the environment of the setup status page: its address, the sending state and who confirmed it, and when.
+/// </summary>
+[Form]
+public class SIMSFndSetupEnvironmentPart extends FormRun
+{
+    private SIMSFndSetupStatusId setupStatusId;
+}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Takes the setup status from the page that hosts the FactBox and registers for its refresh.
+    /// </summary>
+    public void init()
+    {
+        FormRun host = element.args() ? element.args().caller() as FormRun : null;
+        Object hostObject = host;
+
+        super();
+
+        if (host && formHasMethod(host, identifierStr(setupStatusId)))
+        {
+            setupStatusId = hostObject.setupStatusId();
+        }
+
+        if (host && formHasMethod(host, identifierStr(registerEnvironmentPart)))
+        {
+            hostObject.registerEnvironmentPart(element);
+        }
+
+        element.refreshFacts();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>refreshFacts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the environment facts of the setup status again.
+    /// </summary>
+    public void refreshFacts()
+    {
+        str hostUrl;
+        str confirmedBy;
+        utcdatetime confirmedAt;
+
+        [hostUrl, confirmedBy, confirmedAt] = SIMSFndSetupStatusCollector::environmentFacts(setupStatusId);
+
+        EnvironmentAddress.text(hostUrl);
+        EnvironmentState.text(SIMSFndSetupStatusCollector::sendingStateText(setupStatusId));
+        EnvironmentConfirmedBy.text(confirmedBy ? confirmedBy : "@SIMSFoundation:EnvironmentNotConfirmed");
+        EnvironmentConfirmedAt.text(confirmedAt == utcDateTimeNull() ? '' : DateTimeUtil::toStr(DateTimeUtil::applyTimeZoneOffset(confirmedAt, DateTimeUtil::getUserPreferredTimeZone())));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="" />
+		<DataControls xmlns="" />
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources />
+	<Design>
+		<Caption xmlns="">@SIMSFoundation:EnvironmentGroup</Caption>
+		<Pattern xmlns="">FormPartFactboxCard</Pattern>
+		<PatternVersion xmlns="">UX7 1.0</PatternVersion>
+		<Style xmlns="">FormPart</Style>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>Fields</Name>
+				<Type>Group</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+				<AxFormControl xmlns=""
+					i:type="AxFormStringControl">
+					<Name>EnvironmentAddress</Name>
+					<AllowEdit>No</AllowEdit>
+					<AutoDeclaration>Yes</AutoDeclaration>
+					<Type>String</Type>
+					<FormControlExtension
+						i:nil="true" />
+					<Label>@SIMSFoundation:EnvironmentAddress</Label>
+				</AxFormControl>
+				<AxFormControl xmlns=""
+					i:type="AxFormStringControl">
+					<Name>EnvironmentState</Name>
+					<AllowEdit>No</AllowEdit>
+					<AutoDeclaration>Yes</AutoDeclaration>
+					<Type>String</Type>
+					<FormControlExtension
+						i:nil="true" />
+					<Label>@SIMSFoundation:EnvironmentState</Label>
+				</AxFormControl>
+				<AxFormControl xmlns=""
+					i:type="AxFormStringControl">
+					<Name>EnvironmentConfirmedBy</Name>
+					<AllowEdit>No</AllowEdit>
+					<AutoDeclaration>Yes</AutoDeclaration>
+					<Type>String</Type>
+					<FormControlExtension
+						i:nil="true" />
+					<Label>@SIMSFoundation:EnvironmentConfirmedBy</Label>
+				</AxFormControl>
+				<AxFormControl xmlns=""
+					i:type="AxFormStringControl">
+					<Name>EnvironmentConfirmedAt</Name>
+					<AllowEdit>No</AllowEdit>
+					<AutoDeclaration>Yes</AutoDeclaration>
+					<Type>String</Type>
+					<FormControlExtension
+						i:nil="true" />
+					<Label>@SIMSFoundation:EnvironmentConfirmedAt</Label>
+				</AxFormControl>
+				</Controls>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

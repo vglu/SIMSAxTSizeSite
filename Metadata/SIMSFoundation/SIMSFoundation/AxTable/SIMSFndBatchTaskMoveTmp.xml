@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndBatchTaskMoveTmp</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One stored batch task of an obsolete task class, as the move of stored tasks lists it.
+/// </summary>
+public class SIMSFndBatchTaskMoveTmp extends common
+{
+}
+]]></Declaration>
+		<Methods />
+	</SourceCode>
+	<DeveloperDocumentation>The stored batch tasks of obsolete task classes, filled in the session when the move of stored tasks is shown.</DeveloperDocumentation>
+	<Label>@SIMSFoundation:TableBatchTaskMove</Label>
+	<TableGroup>Miscellaneous</TableGroup>
+	<TitleField1>TaskCaption</TitleField1>
+	<TitleField2>JobCaption</TitleField2>
+	<CacheLookup>None</CacheLookup>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<TableType>TempDB</TableType>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>BatchJobId</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>JobCaption</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>JobStatus</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Recurrence</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>TaskCaption</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>BatchGroup</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ObsoleteClassName</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>NewClassName</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>CanMove</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Reason</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>BatchJobId</Name>
+			<ExtendedDataType>RefRecId</ExtendedDataType>
+			<Label>@SYS114515</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>JobCaption</Name>
+			<ExtendedDataType>BatchCaption</ExtendedDataType>
+			<Label>@SYS114518</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>JobStatus</Name>
+			<EnumType>BatchStatus</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Recurrence</Name>
+			<ExtendedDataType>SysRecurrenceText</ExtendedDataType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>BatchTaskId</Name>
+			<ExtendedDataType>RefRecId</ExtendedDataType>
+			<Label>@SYS95347</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TaskCaption</Name>
+			<ExtendedDataType>BatchCaption</ExtendedDataType>
+			<Label>@SYS107723</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>BatchGroup</Name>
+			<ExtendedDataType>BatchGroupId</ExtendedDataType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ObsoleteClassName</Name>
+			<ExtendedDataType>ClassName</ExtendedDataType>
+			<HelpText>@SIMSFoundation:FieldOldTaskClassHelp</HelpText>
+			<Label>@SIMSFoundation:FieldOldTaskClass</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>NewClassName</Name>
+			<ExtendedDataType>ClassName</ExtendedDataType>
+			<HelpText>@SIMSFoundation:FieldNewTaskClassHelp</HelpText>
+			<Label>@SIMSFoundation:FieldNewTaskClass</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>CanMove</Name>
+			<EnumType>NoYes</EnumType>
+			<HelpText>@SIMSFoundation:FieldCanMoveHelp</HelpText>
+			<Label>@SIMSFoundation:FieldCanMove</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Reason</Name>
+			<ExtendedDataType>SIMSFndSetupIssueText</ExtendedDataType>
+			<Label>@SYS137418</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes />
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

@@ -1,0 +1,61 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvEvaluatorAttribute</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Marks an evaluator class with the kind string that rule rows name in their evaluator kind.
+/// </summary>
+public final class SIMSAdvEvaluatorAttribute extends SysAttribute implements SysExtensionIAttribute
+{
+    private SIMSAdvEvaluatorKind kind;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the attribute for one kind.
+    /// </summary>
+    /// <param name = "_kind">The kind string of the evaluator.</param>
+    public void new(SIMSAdvEvaluatorKind _kind)
+    {
+        super();
+
+        kind = _kind;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCacheKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the key under which the class factory caches the class of this kind.
+    /// </summary>
+    /// <returns>The cache key.</returns>
+    public str parmCacheKey()
+    {
+        return classStr(SIMSAdvEvaluatorAttribute) + SIMSAdvConstants::KeySeparator + kind;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>useSingleton</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Asks the class factory for a new evaluator object on every call.
+    /// </summary>
+    /// <returns>false.</returns>
+    public boolean useSingleton()
+    {
+        return false;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

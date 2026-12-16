@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvEvaluationContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Holds the module whose rules an evaluation runs.
+/// </summary>
+[DataContractAttribute]
+public final class SIMSAdvEvaluationContract
+{
+    private SIMSAdvModuleType module;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmModule</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute]
+    public SIMSAdvModuleType parmModule(SIMSAdvModuleType _module = module)
+    {
+        module = _module;
+        return module;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

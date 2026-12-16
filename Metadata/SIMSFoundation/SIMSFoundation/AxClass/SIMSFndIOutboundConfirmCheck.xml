@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndIOutboundConfirmCheck</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// An optional check of a sending channel that runs as part of Confirm this environment.
+/// </summary>
+/// <remarks>A channel class implements it next to <c>SIMSFndIOutboundChannel</c>; it needs no export of its own.</remarks>
+public interface SIMSFndIOutboundConfirmCheck
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>confirmNote</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a sentence that the confirm question adds for this channel.
+    /// </summary>
+    /// <returns>The sentence; empty when the channel adds none.</returns>
+    public str confirmNote()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>verifyBeforeConfirm</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs the step of the channel that belongs to the confirmation, before it is written; throws to refuse it.
+    /// </summary>
+    /// <remarks>It runs only after the user agreed; it is the only call to the destination allowed before the confirmation.</remarks>
+    public void verifyBeforeConfirm()
+    {
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

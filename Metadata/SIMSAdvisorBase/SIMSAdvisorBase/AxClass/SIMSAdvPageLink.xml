@@ -1,0 +1,139 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvPageLink</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A link from an advisor page to a page or an operation of a module, given by its menu item.
+/// </summary>
+public final class SIMSAdvPageLink
+{
+    private str menuItemName;
+    private MenuItemType menuItemType;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newDisplay</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a link to a page by its display menu item.
+    /// </summary>
+    /// <param name = "_menuItem">The name of the display menu item.</param>
+    /// <returns>The link.</returns>
+    public static SIMSAdvPageLink newDisplay(str _menuItem)
+    {
+        return SIMSAdvPageLink::newOf(_menuItem, MenuItemType::Display);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newAction</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a link to an operation by its action menu item.
+    /// </summary>
+    /// <param name = "_menuItem">The name of the action menu item.</param>
+    /// <returns>The link.</returns>
+    public static SIMSAdvPageLink newAction(str _menuItem)
+    {
+        return SIMSAdvPageLink::newOf(_menuItem, MenuItemType::Action);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a link of a menu item type.
+    /// </summary>
+    /// <param name = "_menuItem">The name of the menu item.</param>
+    /// <param name = "_menuItemType">The type of the menu item.</param>
+    /// <returns>The link.</returns>
+    private static SIMSAdvPageLink newOf(str _menuItem, MenuItemType _menuItemType)
+    {
+        SIMSAdvPageLink link = new SIMSAdvPageLink();
+
+        link.menuItemName = _menuItem;
+        link.menuItemType = _menuItemType;
+
+        return link;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>menuItemName</Name>
+				<Source><![CDATA[
+    public str menuItemName()
+    {
+        return menuItemName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>menuItemType</Name>
+				<Source><![CDATA[
+    public MenuItemType menuItemType()
+    {
+        return menuItemType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canOpen</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the menu item exists and the current user may open it.
+    /// </summary>
+    /// <returns>true if the link can be offered; otherwise, false.</returns>
+    public boolean canOpen()
+    {
+        if (!menuItemName || !SysDictMenu::MenuItemElementExists(menuItemType, menuItemName))
+        {
+            return false;
+        }
+
+        return hasMenuItemAccess(menuItemName, menuItemType);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>open</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Opens the menu item, with a record when one is given; the menu item checks the access on the server.
+    /// </summary>
+    /// <param name = "_record">The record to open the page with; null for none.</param>
+    public void open(Common _record = null)
+    {
+        Args args = new Args();
+        MenuFunction menuFunction = new MenuFunction(menuItemName, menuItemType);
+
+        if (_record && _record.RecId)
+        {
+            args.record(_record);
+        }
+
+        menuFunction.run(args);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

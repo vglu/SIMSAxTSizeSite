@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxModelInfo xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<AppliedUpdates xmlns:d2p1="http://schemas.microsoft.com/2003/10/Serialization/Arrays" />
+	<Customization>Allow</Customization>
+	<Description>SIMS advisors base: rules, settings, findings, rule runs and confirmations shared by the Size, Batch and SQL advisors; platform packages only.</Description>
+	<DisplayName>SIMSAdvisorBase</DisplayName>
+	<Id>895770070</Id>
+	<InternalsVisibleTo xmlns:d2p1="http://schemas.microsoft.com/2003/10/Serialization/Arrays">
+		<d2p1:string>SIMSAdvisorBaseTests</d2p1:string>
+	</InternalsVisibleTo>
+	<Layer>8</Layer>
+	<Locked>false</Locked>
+	<ModelModule>SIMSAdvisorBase</ModelModule>
+	<ModelReferences xmlns:d2p1="http://schemas.microsoft.com/2003/10/Serialization/Arrays"
+		i:nil="true" />
+	<ModuleReferences xmlns:d2p1="http://schemas.microsoft.com/2003/10/Serialization/Arrays">
+		<d2p1:string>ApplicationFoundation</d2p1:string>
+		<d2p1:string>ApplicationPlatform</d2p1:string>
+		<d2p1:string>SIMSFoundation</d2p1:string>
+		<d2p1:string>SelfHealing</d2p1:string>
+	</ModuleReferences>
+	<Name>SIMSAdvisorBase</Name>
+	<Publisher>SIMS</Publisher>
+	<SolutionId>00000000-0000-0000-0000-000000000000</SolutionId>
+	<VersionBuild>0</VersionBuild>
+	<VersionMajor>1</VersionMajor>
+	<VersionMinor>0</VersionMinor>
+	<VersionRevision>0</VersionRevision>
+</AxModelInfo>

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndSetupIssueList</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The setup issues of one model, at most fifty; later issues are dropped.
+/// </summary>
+public final class SIMSFndSetupIssueList
+{
+    private const int MaxIssues = 50;
+
+    private List issues;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    private void new()
+    {
+        issues = new List(Types::Class);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates an empty list.
+    /// </summary>
+    /// <returns>The list.</returns>
+    public static SIMSFndSetupIssueList construct()
+    {
+        return new SIMSFndSetupIssueList();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>maxIssues</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the largest number of issues that the list keeps.
+    /// </summary>
+    /// <returns>The number.</returns>
+    public static int maxIssues()
+    {
+        return MaxIssues;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>add</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds an issue unless the list is full.
+    /// </summary>
+    /// <param name = "_issue">The issue</param>
+    public void add(SIMSFndSetupIssue _issue)
+    {
+        if (_issue && issues.elements() < MaxIssues)
+        {
+            issues.addEnd(_issue);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addError</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds an error.
+    /// </summary>
+    /// <param name = "_code">The code of the issue</param>
+    /// <param name = "_text">The text, already formatted</param>
+    /// <param name = "_fixMenuItemName">The menu item of the page that fixes the issue; optional</param>
+    /// <param name = "_fixMenuItemType">The type of that menu item; Display by default</param>
+    public void addError(SIMSFndSetupIssueCode _code, str _text, str _fixMenuItemName = '', MenuItemType _fixMenuItemType = MenuItemType::Display)
+    {
+        this.add(SIMSFndSetupIssue::construct(_code, SIMSFndSetupSeverityType::Error, _text, _fixMenuItemName, _fixMenuItemType));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addWarning</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a warning.
+    /// </summary>
+    /// <param name = "_code">The code of the issue</param>
+    /// <param name = "_text">The text, already formatted</param>
+    /// <param name = "_fixMenuItemName">The menu item of the page that fixes the issue; optional</param>
+    /// <param name = "_fixMenuItemType">The type of that menu item; Display by default</param>
+    public void addWarning(SIMSFndSetupIssueCode _code, str _text, str _fixMenuItemName = '', MenuItemType _fixMenuItemType = MenuItemType::Display)
+    {
+        this.add(SIMSFndSetupIssue::construct(_code, SIMSFndSetupSeverityType::Warning, _text, _fixMenuItemName, _fixMenuItemType));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>count</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the number of issues in the list.
+    /// </summary>
+    /// <returns>The number.</returns>
+    public int count()
+    {
+        return issues.elements();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getEnumerator</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns an enumerator of the <c>SIMSFndSetupIssue</c> objects in insertion order.
+    /// </summary>
+    /// <returns>The enumerator.</returns>
+    public ListEnumerator getEnumerator()
+    {
+        return issues.getEnumerator();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

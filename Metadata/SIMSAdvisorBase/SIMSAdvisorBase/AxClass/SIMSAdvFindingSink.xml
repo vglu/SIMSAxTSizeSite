@@ -1,0 +1,129 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFindingSink</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Collects the drafts of one rule and keeps only the largest ones up to the bound of the parameters.
+/// </summary>
+public final class SIMSAdvFindingSink
+{
+    private Array drafts;
+    private int draftCount;
+    private int maxDrafts;
+    private boolean truncated;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a sink with a bound.
+    /// </summary>
+    /// <param name = "_maxDrafts">The largest number of drafts kept.</param>
+    /// <returns>The sink.</returns>
+    public static SIMSAdvFindingSink construct(int _maxDrafts)
+    {
+        SIMSAdvFindingSink sink = new SIMSAdvFindingSink();
+
+        sink.drafts = new Array(Types::Class);
+        sink.maxDrafts = max(1, _maxDrafts);
+
+        return sink;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>add</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a draft; above the bound the draft with the smallest effect is dropped.
+    /// </summary>
+    /// <param name = "_draft">The draft.</param>
+    public void add(SIMSAdvFindingDraft _draft)
+    {
+        SIMSAdvFindingDraft candidate;
+        SIMSAdvFindingDraft smallestDraft;
+        int smallest;
+        int i;
+
+        if (draftCount < maxDrafts)
+        {
+            draftCount++;
+            drafts.value(draftCount, _draft);
+            return;
+        }
+
+        truncated = true;
+        smallest = 1;
+        smallestDraft = drafts.value(smallest);
+
+        for (i = 2; i <= draftCount; i++)
+        {
+            candidate = drafts.value(i);
+
+            if (candidate.rankEffect() < smallestDraft.rankEffect())
+            {
+                smallest = i;
+                smallestDraft = candidate;
+            }
+        }
+
+        if (_draft.rankEffect() > smallestDraft.rankEffect())
+        {
+            drafts.value(smallest, _draft);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>drafts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the kept drafts.
+    /// </summary>
+    /// <returns>A list of <c>SIMSAdvFindingDraft</c> objects.</returns>
+    public List drafts()
+    {
+        List list = new List(Types::Class);
+        int i;
+
+        for (i = 1; i <= draftCount; i++)
+        {
+            list.addEnd(drafts.value(i));
+        }
+
+        return list;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>truncated</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether drafts were dropped because of the bound.
+    /// </summary>
+    /// <returns>true if drafts were dropped; otherwise, false.</returns>
+    public boolean truncated()
+    {
+        return truncated;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

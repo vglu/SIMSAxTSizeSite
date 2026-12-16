@@ -1,0 +1,102 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvTelemetryFlagEvaluator</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds telemetry flags that are off; the field names are the text of the settings Flag1 to Flag4.
+/// </summary>
+[SIMSAdvEvaluatorAttribute('TelemetryFlag')]
+public final class SIMSAdvTelemetryFlagEvaluator extends SIMSAdvEvaluator
+{
+    private const str FlagSettingPrefix = 'Flag';
+    private const int FlagSettingCount = 4;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isApplicable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether at least one of the named flags exists in this environment.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <returns>true if a flag exists; otherwise, false.</returns>
+    public boolean isApplicable(SIMSAdvRuleContext _ruleContext)
+    {
+        int i;
+
+        for (i = 1; i <= FlagSettingCount; i++)
+        {
+            if (SIMSAdvTelemetryFlags::state(_ruleContext.settingText(FlagSettingPrefix + int2Str(i))) != SIMSAdvFlagStateType::NotPresent)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds one draft for each named flag that is off.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <param name = "_findingSink">The collector of the drafts.</param>
+    public void evaluate(SIMSAdvRuleContext _ruleContext, SIMSAdvFindingSink _findingSink)
+    {
+        SIMSAdvFindingDraft draft;
+        FieldName field;
+        int offCount;
+        int i;
+
+        for (i = 1; i <= FlagSettingCount; i++)
+        {
+            field = _ruleContext.settingText(FlagSettingPrefix + int2Str(i));
+
+            if (SIMSAdvTelemetryFlags::state(field) != SIMSAdvFlagStateType::Off)
+            {
+                continue;
+            }
+
+            offCount++;
+            draft = SIMSAdvFindingDraft::newFor(SIMSAdvObjectType::Setting, field);
+            draft.parmThresholdValue(1);
+            _findingSink.add(draft);
+        }
+
+        this.setMeasures(offCount);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>remeasure</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the flag of a finding again.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>Gone when the field no longer exists; otherwise, whether the flag is still off.</returns>
+    public SIMSAdvMeasureResult remeasure(SIMSAdvRuleContext _ruleContext, SIMSAdvFinding _finding)
+    {
+        SIMSAdvFlagStateType flagState = SIMSAdvTelemetryFlags::state(_finding.ObjectKey);
+
+        if (flagState == SIMSAdvFlagStateType::NotPresent)
+        {
+            return SIMSAdvMeasureResult::gone();
+        }
+
+        return SIMSAdvMeasureResult::newValue(flagState == SIMSAdvFlagStateType::Off, enum2int(flagState), 0, 0, 0, _ruleContext.evaluatedAt());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

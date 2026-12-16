@@ -1,0 +1,491 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvRule</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One advisor rule: what is checked, who acts, with which confidence, and its three safeguards.
+/// </summary>
+public class SIMSAdvRule extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds a rule by its ID.
+    /// </summary>
+    /// <param name = "_ruleId">The rule ID.</param>
+    /// <param name = "_forUpdate">true to select the record for update.</param>
+    /// <returns>The rule; an empty buffer when it does not exist.</returns>
+    public static SIMSAdvRule find(SIMSAdvRuleId _ruleId, boolean _forUpdate = false)
+    {
+        SIMSAdvRule rule;
+
+        if (_ruleId)
+        {
+            rule.selectForUpdate(_forUpdate);
+
+            select firstonly rule
+                where rule.RuleId == _ruleId;
+        }
+
+        return rule;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>exist</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a rule exists.
+    /// </summary>
+    /// <param name = "_ruleId">The rule ID.</param>
+    /// <returns>true if the rule exists; otherwise, false.</returns>
+    public static boolean exist(SIMSAdvRuleId _ruleId)
+    {
+        return _ruleId && (select firstonly RecId from SIMSAdvRule where SIMSAdvRule.RuleId == _ruleId).RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>labelText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the text of a label ID stored in a field of the rule, in the language of the user.
+    /// </summary>
+    /// <param name = "_labelId">The label ID.</param>
+    /// <returns>The text; empty for an empty ID.</returns>
+    public static str labelText(SIMSAdvLabelId _labelId)
+    {
+        return _labelId ? SysLabel::labelId2String(_labelId) : '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>titleText</Name>
+				<Source><![CDATA[
+    [SysClientCacheDataMethodAttribute(true)]
+    public display SIMSAdvFindingTitle titleText()
+    {
+        return SIMSAdvRule::labelText(this.TitleLabel);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>causeText</Name>
+				<Source><![CDATA[
+    public display Notes causeText()
+    {
+        return SIMSAdvRule::labelText(this.CauseLabel);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>actionText</Name>
+				<Source><![CDATA[
+    public display Notes actionText()
+    {
+        return SIMSAdvRule::labelText(this.ActionLabel);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>whereText</Name>
+				<Source><![CDATA[
+    public display Notes whereText()
+    {
+        return SIMSAdvRule::labelText(this.WhereLabel);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>riskText</Name>
+				<Source><![CDATA[
+    public display Notes riskText()
+    {
+        return SIMSAdvRule::labelText(this.RiskLabel);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>verifyText</Name>
+				<Source><![CDATA[
+    public display Notes verifyText()
+    {
+        return SIMSAdvRule::labelText(this.VerifyLabel);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>safeguardText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Describes the safeguards of the rule: evidence, forbidden actions and who can act in this environment.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public display Notes safeguardText()
+    {
+        str text = this.IsEvidenceBased ? "@SIMSAdvisor:SafeguardEvidenceBased" : "@SIMSAdvisor:SafeguardOpinion";
+
+        if (this.ForbiddenActions)
+        {
+            text += ' ' + strFmt("@SIMSAdvisor:SafeguardForbidden", SIMSAdvRule::actionNames(this.ForbiddenActions));
+        }
+
+        if (!SIMSAdvGuard::appliesHere(this))
+        {
+            text += ' ' + "@SIMSAdvisor:SafeguardNotHere";
+        }
+
+        return text;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>actionNames</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Lists the labels of the actions whose bits are set.
+    /// </summary>
+    /// <param name = "_bits">The bits of the actions.</param>
+    /// <returns>The labels separated by commas.</returns>
+    public static str actionNames(int _bits)
+    {
+        DictEnum dictEnum = new DictEnum(enumNum(SIMSAdvForbiddenActionType));
+        str names;
+        int value;
+        int i;
+
+        for (i = 0; i < dictEnum.values(); i++)
+        {
+            value = dictEnum.index2Value(i);
+
+            if (value && (_bits & value) == value)
+            {
+                names += (names ? ', ' : '') + dictEnum.index2Label(i);
+            }
+        }
+
+        return names;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>
+	<DeveloperDocumentation>One row per advisor rule of an installed module, loaded from the seed of the module by SIMSAdvRuleSeedLoader. About 60 rows a module; setup data, not purged.</DeveloperDocumentation>
+	<FormRef>SIMSAdvRules</FormRef>
+	<Label>@SIMSAdvisor:TableRule</Label>
+	<TableGroup>Group</TableGroup>
+	<TitleField1>RuleId</TitleField1>
+	<TitleField2>Module</TitleField2>
+	<CacheLookup>Found</CacheLookup>
+	<ClusteredIndex>RuleIdx</ClusteredIndex>
+	<PrimaryIndex>RuleIdx</PrimaryIndex>
+	<ReplacementKey>RuleIdx</ReplacementKey>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions>
+		<AxTableDeleteAction>
+			<Name>SIMSAdvRuleSetting</Name>
+			<DeleteAction>Cascade</DeleteAction>
+			<Relation>SIMSAdvRule</Relation>
+			<Table>SIMSAdvRuleSetting</Table>
+		</AxTableDeleteAction>
+		<AxTableDeleteAction>
+			<Name>SIMSAdvFinding</Name>
+			<DeleteAction>Restricted</DeleteAction>
+			<Relation>SIMSAdvRule</Relation>
+			<Table>SIMSAdvFinding</Table>
+		</AxTableDeleteAction>
+	</DeleteActions>
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>RuleGeneral</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>Family</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>OwnerRole</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Confidence</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ManagedApplicability</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>AdministratorOnly</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Version</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>EvaluatorKind</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>RuleList</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>RuleId</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Module</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Enabled</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>RuleId</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvRuleId</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Module</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvModuleType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Family</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvFamilyType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>EvaluatorKind</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvEvaluatorKind</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Mode</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvModeType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>OwnerRole</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvOwnerRoleType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Confidence</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvConfidenceType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsEvidenceBased</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldIsEvidenceBasedHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldIsEvidenceBased</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>ForbiddenActions</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvForbiddenActions</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>ManagedApplicability</Name>
+			<AllowEdit>No</AllowEdit>
+			<EnumType>SIMSAdvManagedApplicabilityType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>AdministratorOnly</Name>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldAdministratorOnlyHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldAdministratorOnly</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Enabled</Name>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldEnabledHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldEnabled</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>Version</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvRuleVersion</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TitleLabel</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvLabelId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldTitleLabelHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldTitleLabel</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>CauseLabel</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvLabelId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldCauseLabelHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldCauseLabel</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ActionLabel</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvLabelId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldActionLabelHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldActionLabel</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>WhereLabel</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvLabelId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldWhereLabelHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldWhereLabel</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>RiskLabel</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvLabelId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldRiskLabelHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldRiskLabel</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>VerifyLabel</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvLabelId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldVerifyLabelHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldVerifyLabel</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>WhereMenuItem</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvMenuItemName</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>WhereMenuItemType</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSAdvisor:FieldWhereMenuItemTypeHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldWhereMenuItemType</Label>
+			<EnumType>MenuItemType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>RecommendationPortalId</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvRecommendationId</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TelemetryGapRuleId</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvRuleId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldTelemetryGapRuleIdHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldTelemetryGapRuleId</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>AliasRuleId</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvRuleId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldAliasRuleIdHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldAliasRuleId</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>RuleIdx</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>RuleId</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+		<AxTableIndex>
+			<Name>ModuleIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>Module</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>Enabled</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

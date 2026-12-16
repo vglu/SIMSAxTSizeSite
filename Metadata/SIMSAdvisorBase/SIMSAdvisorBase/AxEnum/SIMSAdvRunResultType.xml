@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvRunResultType</Name>
+	<Help>@SIMSAdvisor:EnumRunResultHelp</Help>
+	<Label>@SIMSAdvisor:EnumRunResult</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Found</Name>
+			<Label>@SIMSAdvisor:EnumRunResultFound</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>NothingFound</Name>
+			<Label>@SIMSAdvisor:EnumRunResultNothingFound</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>NotApplicable</Name>
+			<Label>@SIMSAdvisor:EnumRunResultNotApplicable</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Failed</Name>
+			<Label>@SIMSAdvisor:EnumRunResultFailed</Label>
+			<Value>3</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Refused</Name>
+			<Label>@SIMSAdvisor:EnumRunResultRefused</Label>
+			<Value>4</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

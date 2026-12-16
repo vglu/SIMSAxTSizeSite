@@ -1,0 +1,133 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvDatabaseAccessProbe</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Checks which system views of the database the login of the application server can read.
+/// </summary>
+/// <remarks>
+/// The statements are constants with TOP (1) and a short time-out. Only available or not available is
+/// stored, as bits in the first measure of one rule run.
+/// </remarks>
+internal final class SIMSAdvDatabaseAccessProbe
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>views</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the system views that the advisors read, in the order of their bits.
+    /// </summary>
+    /// <returns>A container of view names.</returns>
+    public static container views()
+    {
+        return ['sys.dm_db_partition_stats', 'sys.database_query_store_options', 'sys.query_store_runtime_stats',
+            'sys.query_store_wait_stats', 'sys.dm_db_tuning_recommendations', 'sys.dm_exec_sessions',
+            'sys.dm_db_resource_stats', 'sys.databases'];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>probe</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads one row of every view and returns which ones answered.
+    /// </summary>
+    /// <returns>A container of yes or no values in the order of the views.</returns>
+    public static container probe()
+    {
+        container views = SIMSAdvDatabaseAccessProbe::views();
+        container available;
+        int i;
+
+        for (i = 1; i <= conLen(views); i++)
+        {
+            available += SIMSAdvDatabaseAccessProbe::canRead(conPeek(views, i));
+        }
+
+        return available;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canRead</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads one row of a system view.
+    /// </summary>
+    /// <param name = "_view">The name of the view, one of the constant list.</param>
+    /// <returns>true if the view answered; otherwise, false.</returns>
+    private static boolean canRead(str _view)
+    {
+        System.Exception readException;
+        Connection connection;
+        Statement statement;
+        ResultSet resultSet;
+        boolean answered;
+
+        try
+        {
+            connection = new Connection();
+            statement = connection.createStatement();
+            resultSet = statement.executeQueryWithParameters('SELECT TOP (1) 1 FROM ' + _view, SqlParams::create());
+            answered = true;
+            resultSet.close();
+            statement.close();
+        }
+        catch (Exception::Error)
+        {
+            answered = false;
+        }
+        catch (readException)
+        {
+            answered = false;
+        }
+
+        return answered;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs the probe, shows the result of every view and stores the bits in one rule run.
+    /// </summary>
+    /// <param name = "_args">The arguments of the menu item.</param>
+    public static void main(Args _args)
+    {
+        container views = SIMSAdvDatabaseAccessProbe::views();
+        container available = SIMSAdvDatabaseAccessProbe::probe();
+        int accessBits;
+        int accessBit = 1;
+        int i;
+
+        for (i = 1; i <= conLen(views); i++)
+        {
+            if (conPeek(available, i))
+            {
+                accessBits = accessBits | accessBit;
+                info(strFmt("@SIMSAdvisor:ProbeAvailable", conPeek(views, i)));
+            }
+            else
+            {
+                warning(strFmt("@SIMSAdvisor:ProbeNotAvailable", conPeek(views, i)));
+            }
+
+            accessBit = accessBit * 2;
+        }
+
+        SIMSAdvFindingWriter::construct().writeProbe(accessBits);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

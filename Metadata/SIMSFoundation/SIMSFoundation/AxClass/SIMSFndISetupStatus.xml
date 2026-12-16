@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndISetupStatus</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The setup status of a model: what is missing in its setup and where to fix it.
+/// </summary>
+/// <remarks>
+/// Export the class with <c>ExportAttribute</c> of this interface and <c>ExportMetadataAttribute</c> with the key
+/// <c>SIMSFndSetupStatusId</c> and the identifier of the status as the value.
+/// </remarks>
+public interface SIMSFndISetupStatus
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setupStatusId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the identifier of the setup status, unique in the family; the name of the model by convention.
+    /// </summary>
+    /// <returns>The identifier.</returns>
+    public SIMSFndSetupStatusId setupStatusId()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>title</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the caption of the setup status page of the model.
+    /// </summary>
+    /// <returns>The caption.</returns>
+    public str title()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collect</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds the setup issues of the model to a list; a model in order adds nothing.
+    /// </summary>
+    /// <param name = "_issues">The list of issues</param>
+    /// <remarks>Only errors and warnings are added; the method reads and never writes.</remarks>
+    public void collect(SIMSFndSetupIssueList _issues)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>outboundChannelId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the sending channel of the model.
+    /// </summary>
+    /// <returns>The channel; empty when the model sends nothing outside.</returns>
+    public SIMSFndChannelId outboundChannelId()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parametersMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the display menu item of the parameters page of the model.
+    /// </summary>
+    /// <returns>The name of the menu item.</returns>
+    public str parametersMenuItem()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>statusMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the display menu item of the model that opens <c>SIMSFndSetupStatus</c> for this status.
+    /// </summary>
+    /// <returns>The name of the menu item.</returns>
+    public str statusMenuItem()
+    {
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvSetup</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Loads the rules of the installed modules and creates the daily clean up job when the database is synchronized.
+/// </summary>
+[SysSetupTableAttribute(tableStr(SIMSAdvRule))]
+[SysSetupConfig(true, 300, 0.0)]
+internal final class SIMSAdvSetup implements SysSetup
+{
+    private const int StartSecondOfDay = 14400;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>loadData</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Loads the seeds and keeps one clean up job through <c>SIMSFndSetupJob</c>.
+    /// </summary>
+    public void loadData()
+    {
+        System.Exception loadException;
+
+        try
+        {
+            SIMSAdvRuleSeedLoader::loadAll();
+        }
+        catch (Exception::Error)
+        {
+            warning("@SIMSAdvisor:WarningSeedNotLoaded");
+        }
+        catch (loadException)
+        {
+            warning("@SIMSAdvisor:WarningSeedNotLoaded");
+        }
+
+        SIMSFndSetupJob::ensure(SIMSAdvCleanupController::construct(), SIMSAdvParameters::find(), SIMSFndJobReachType::Local,
+            SIMSFndSetupJob::dailyRecurrence(StartSecondOfDay), "@SIMSAdvisor:CleanupJobCaption");
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

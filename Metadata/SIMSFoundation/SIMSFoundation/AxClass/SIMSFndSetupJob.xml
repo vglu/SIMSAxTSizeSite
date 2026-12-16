@@ -1,0 +1,462 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndSetupJob</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Keeps one recurring batch job per task class, under a lock of the parameters record of the model.
+/// </summary>
+/// <remarks>
+/// A new job of a local task is saved Waiting and one of an outbound task on Hold; the status of an existing job
+/// is never changed. Duplicates are deleted unless an administrator changed their schedule or batch group.
+/// A job of the obsolete class that a task replaces counts as the one job and is never deleted.
+/// </remarks>
+public final class SIMSFndSetupJob
+{
+    private const int DailyInterval = 1;
+    private const int RankRunning = 0;
+    private const int RankWaiting = 1;
+    private const int RankReady = 2;
+    private const int RankHold = 3;
+    private const int RankError = 4;
+    private const int RankOther = 5;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>ensure</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Keeps one non-runtime job with a task of the class of the given task, or creates it.
+    /// </summary>
+    /// <param name = "_task">The task whose class owns the job; a new job runs this task</param>
+    /// <param name = "_parametersRecord">The parameters record of the model, selected by its find method</param>
+    /// <param name = "_reach">Local for a job that only works on this environment; Outbound for a job that sends data</param>
+    /// <param name = "_recurrence">The recurrence of a new job</param>
+    /// <param name = "_caption">The caption of a new job</param>
+    /// <param name = "_batchGroup">The batch group of the task of a new job; optional, the default group when empty</param>
+    /// <param name = "_obsoleteClassId">The obsolete class that the task replaces; optional, its job counts as the one job</param>
+    /// <returns>The record ID of the one job.</returns>
+    /// <remarks>Two setups run one after the other because the parameters record is locked.</remarks>
+    public static RecId ensure(Batchable _task, Common _parametersRecord, SIMSFndJobReachType _reach, SysRecurrenceData _recurrence, str _caption, BatchGroupId _batchGroup = '', ClassId _obsoleteClassId = 0)
+    {
+        ClassId classId = classIdGet(_task);
+        RecId jobId;
+
+        ttsbegin;
+
+        SIMSFndSetupJob::lockParameters(_parametersRecord);
+
+        jobId = SIMSFndSetupJob::keepOneJob(classId);
+
+        if (!jobId && _obsoleteClassId)
+        {
+            jobId = SIMSFndSetupJob::findJob(_obsoleteClassId).RecId;
+        }
+
+        if (!jobId)
+        {
+            jobId = SIMSFndSetupJob::createJob(_task, _reach, _recurrence, _caption, _batchGroup);
+        }
+
+        ttscommit;
+
+        return jobId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dailyRecurrence</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a daily recurrence that starts tomorrow at a given time.
+    /// </summary>
+    /// <param name = "_startTime">The time of day of each run, in seconds</param>
+    /// <returns>The recurrence.</returns>
+    public static SysRecurrenceData dailyRecurrence(TimeOfDay _startTime)
+    {
+        return SysRecurrence::batch2Recurrence(_startTime, DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone()) + DailyInterval, DailyInterval, BatchUnit::Day);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>recurrence</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a recurrence that starts today at a given time and repeats by a number of units.
+    /// </summary>
+    /// <param name = "_startTime">The time of day of the first run, in seconds</param>
+    /// <param name = "_interval">The number of units between runs</param>
+    /// <param name = "_unit">The unit: minutes, hours or days</param>
+    /// <returns>The recurrence.</returns>
+    public static SysRecurrenceData recurrence(TimeOfDay _startTime, int _interval, BatchUnit _unit)
+    {
+        return SysRecurrence::batch2Recurrence(_startTime, DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone()), _interval, _unit);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ensureBatchGroup</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a batch group when it does not exist; an existing group is never changed.
+    /// </summary>
+    /// <param name = "_groupId">The batch group</param>
+    /// <param name = "_description">The description of a new group</param>
+    public static void ensureBatchGroup(BatchGroupId _groupId, str _description)
+    {
+        BatchGroup batchGroup;
+
+        select firstonly RecId from batchGroup
+            where batchGroup.Group == _groupId;
+
+        if (batchGroup.RecId)
+        {
+            return;
+        }
+
+        ttsbegin;
+        batchGroup.Group = _groupId;
+        batchGroup.Description = _description;
+        batchGroup.insert();
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>findJob</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds the non-runtime job of a task class that ranks first by status, the newest on a tie.
+    /// </summary>
+    /// <param name = "_classId">The class of the tasks of the job</param>
+    /// <returns>The job; an empty buffer if none exists.</returns>
+    public static BatchJob findJob(ClassId _classId)
+    {
+        BatchJob batchJob;
+        BatchJob keeper;
+        Batch batch;
+        int keeperRank;
+        int rank;
+
+        while select RecId, Status, RecurrenceData, BatchGroup, Caption from batchJob
+            order by batchJob.RecId desc
+            where batchJob.RuntimeJob == NoYes::No
+            exists join batch
+            where batch.BatchJobId == batchJob.RecId
+               && batch.ClassNumber == _classId
+        {
+            rank = SIMSFndSetupJob::statusRank(batchJob.Status);
+
+            if (keeper.RecId && rank >= keeperRank)
+            {
+                continue;
+            }
+
+            keeper.data(batchJob);
+            keeperRank = rank;
+        }
+
+        return keeper;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>statusOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the status of the job that <c>findJob</c> finds.
+    /// </summary>
+    /// <param name = "_classId">The class of the tasks of the job</param>
+    /// <returns>The status; meaningless when no job exists, see <c>exists</c>.</returns>
+    public static BatchStatus statusOf(ClassId _classId)
+    {
+        return SIMSFndSetupJob::findJob(_classId).Status;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>exists</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a non-runtime job with a task of a class exists.
+    /// </summary>
+    /// <param name = "_classId">The class of the tasks of the job</param>
+    /// <returns>True if a job exists; otherwise, false.</returns>
+    public static boolean exists(ClassId _classId)
+    {
+        Batch batch;
+        BatchJob batchJob;
+
+        select firstonly RecId from batch
+            where batch.ClassNumber == _classId
+            exists join batchJob
+            where batchJob.RecId == batch.BatchJobId
+               && batchJob.RuntimeJob == NoYes::No;
+
+        return batch.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lockParameters</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the parameters record again under an update lock that is held to the end of the transaction.
+    /// </summary>
+    /// <param name = "_parametersRecord">The parameters record of the model</param>
+    private static void lockParameters(Common _parametersRecord)
+    {
+        if (!_parametersRecord || !_parametersRecord.RecId)
+        {
+            throw error(Error::wrongUseOfFunction(funcName()));
+        }
+
+        _parametersRecord.concurrencyModel(ConcurrencyModel::Pessimistic);
+        _parametersRecord.selectForUpdate(true);
+        _parametersRecord.reread();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>keepOneJob</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Keeps the first job by status rank and deletes the other jobs of the class that are plain duplicates.
+    /// </summary>
+    /// <param name = "_classId">The class of the tasks of the job</param>
+    /// <returns>The record ID of the kept job; 0 if no job exists.</returns>
+    /// <remarks>A duplicate whose recurrence or batch group differs from the kept job stays, and a warning names both jobs.</remarks>
+    private static RecId keepOneJob(ClassId _classId)
+    {
+        BatchJob keeper = SIMSFndSetupJob::findJob(_classId);
+        BatchJob batchJob;
+        Batch batch;
+        List duplicates = new List(Types::Int64);
+        ListEnumerator duplicate;
+
+        if (!keeper.RecId)
+        {
+            return 0;
+        }
+
+        while select RecId, Status, RecurrenceData, BatchGroup from batchJob
+            where batchJob.RuntimeJob == NoYes::No
+               && batchJob.RecId != keeper.RecId
+            exists join batch
+            where batch.BatchJobId == batchJob.RecId
+               && batch.ClassNumber == _classId
+        {
+            if (!SIMSFndSetupJob::isDeletable(batchJob, _classId))
+            {
+                continue;
+            }
+
+            if (SIMSFndSetupJob::isChangedByHand(batchJob, keeper, _classId))
+            {
+                warning(strFmt("@SIMSFoundation:WarningDuplicateJobKept", batchJob.RecId, keeper.RecId));
+                continue;
+            }
+
+            duplicates.addEnd(batchJob.RecId);
+        }
+
+        duplicate = duplicates.getEnumerator();
+
+        while (duplicate.moveNext())
+        {
+            SIMSFndSetupJob::deleteJob(duplicate.current());
+        }
+
+        return keeper.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>statusRank</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the rank of a job status for the choice of the kept job; the lowest rank is kept.
+    /// </summary>
+    /// <param name = "_status">The status of the job</param>
+    /// <returns>0 for a running job, then Waiting, Ready, Hold, Error and any other status.</returns>
+    private static int statusRank(BatchStatus _status)
+    {
+        switch (_status)
+        {
+            case BatchStatus::Executing:
+            case BatchStatus::Cancelling:
+            case BatchStatus::Scheduled:
+                return SIMSFndSetupJob::RankRunning;
+
+            case BatchStatus::Waiting:
+                return SIMSFndSetupJob::RankWaiting;
+
+            case BatchStatus::Ready:
+                return SIMSFndSetupJob::RankReady;
+
+            case BatchStatus::Hold:
+                return SIMSFndSetupJob::RankHold;
+
+            case BatchStatus::Error:
+                return SIMSFndSetupJob::RankError;
+        }
+
+        return SIMSFndSetupJob::RankOther;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isDeletable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a job is not running and holds no task of another class.
+    /// </summary>
+    /// <param name = "_job">The job</param>
+    /// <param name = "_classId">The class of the tasks of the job</param>
+    /// <returns>True if the job may be deleted; otherwise, false.</returns>
+    private static boolean isDeletable(BatchJob _job, ClassId _classId)
+    {
+        Batch foreignTask;
+
+        if (SIMSFndSetupJob::statusRank(_job.Status) == SIMSFndSetupJob::RankRunning)
+        {
+            return false;
+        }
+
+        select firstonly RecId from foreignTask
+            where foreignTask.BatchJobId == _job.RecId
+               && foreignTask.ClassNumber != _classId;
+
+        return foreignTask.RecId == 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isChangedByHand</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a job differs from the kept job in recurrence pattern, job batch group or task batch group.
+    /// </summary>
+    /// <param name = "_job">The duplicate job</param>
+    /// <param name = "_keeper">The kept job</param>
+    /// <param name = "_classId">The class of the tasks of the job</param>
+    /// <returns>True if the jobs differ; otherwise, false.</returns>
+    /// <remarks>The start date is not compared: each job got the date on which it was created.</remarks>
+    private static boolean isChangedByHand(BatchJob _job, BatchJob _keeper, ClassId _classId)
+    {
+        return SIMSFndSetupJob::recurrencePattern(_job.RecurrenceData) != SIMSFndSetupJob::recurrencePattern(_keeper.RecurrenceData)
+            || _job.BatchGroup != _keeper.BatchGroup
+            || SIMSFndSetupJob::taskGroup(_job.RecId, _classId) != SIMSFndSetupJob::taskGroup(_keeper.RecId, _classId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>recurrencePattern</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the time, unit and unit values of a recurrence; empty for a job without recurrence.
+    /// </summary>
+    /// <param name = "_recurrence">The recurrence of the job</param>
+    /// <returns>The pattern of the recurrence.</returns>
+    private static container recurrencePattern(SysRecurrenceData _recurrence)
+    {
+        if (!conLen(_recurrence))
+        {
+            return conNull();
+        }
+
+        return [SysRecurrence::getRecurrenceTime(_recurrence),
+                SysRecurrence::getRecurrenceUnit(_recurrence),
+                SysRecurrence::getRecurrenceUnitValue(_recurrence)];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>taskGroup</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the batch group of the task of the class in a job.
+    /// </summary>
+    /// <param name = "_jobId">The record ID of the job</param>
+    /// <param name = "_classId">The class of the task</param>
+    /// <returns>The batch group; empty for the default group.</returns>
+    private static BatchGroupId taskGroup(RecId _jobId, ClassId _classId)
+    {
+        Batch task;
+
+        select firstonly GroupId from task
+            where task.BatchJobId == _jobId
+               && task.ClassNumber == _classId;
+
+        return task.GroupId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>deleteJob</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Deletes a job; its tasks are deleted by the delete action of the job.
+    /// </summary>
+    /// <param name = "_jobId">The record ID of the job</param>
+    private static void deleteJob(RecId _jobId)
+    {
+        BatchJob batchJob;
+
+        select forupdate firstonly batchJob
+            where batchJob.RecId == _jobId;
+
+        batchJob.delete();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>createJob</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Saves a recurring batch job with one task: Waiting for a local task, on hold for an outbound task.
+    /// </summary>
+    /// <param name = "_task">The task of the job</param>
+    /// <param name = "_reach">The reach of the task</param>
+    /// <param name = "_recurrence">The recurrence of the job</param>
+    /// <param name = "_caption">The caption of the job</param>
+    /// <param name = "_batchGroup">The batch group of the task; empty for the default group</param>
+    /// <returns>The record ID of the new job.</returns>
+    private static RecId createJob(Batchable _task, SIMSFndJobReachType _reach, SysRecurrenceData _recurrence, str _caption, BatchGroupId _batchGroup)
+    {
+        BatchHeader batchHeader = BatchHeader::construct();
+
+        if (_batchGroup)
+        {
+            _task.batchInfo().parmGroupId(_batchGroup);
+        }
+
+        batchHeader.parmCaption(_caption);
+        batchHeader.parmRecurrenceData(_recurrence);
+        batchHeader.addTask(_task);
+        batchHeader.save(_reach == SIMSFndJobReachType::Local ? BatchStatus::Waiting : BatchStatus::Hold);
+
+        return batchHeader.parmBatchHeaderId();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndBatchTaskMoveAction</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Runs the action Move of the page that lists the stored batch tasks of obsolete task classes.
+/// </summary>
+/// <remarks>The run is refused unless the user holds the move menu item, whatever the entry.</remarks>
+public final class SIMSFndBatchTaskMoveAction
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Asks the user and moves every stored task of the obsolete classes that can be moved now.
+    /// </summary>
+    /// <param name = "_args">The arguments of the menu item; the caller is the page to show again</param>
+    public static void main(Args _args)
+    {
+        SIMSFndBatchTaskMoveTmp candidates;
+        int movableCount;
+
+        if (!hasMenuItemAccess(menuItemActionStr(SIMSFndBatchTaskMoveAction), MenuItemType::Action))
+        {
+            throw error("@SYS81158");
+        }
+
+        SIMSFndBatchTaskMove::fillAllCandidates(candidates);
+
+        movableCount = SIMSFndBatchTaskMove::movableCount(candidates);
+
+        if (!movableCount)
+        {
+            info("@SIMSFoundation:BatchTaskMoveEmpty");
+            return;
+        }
+
+        if (Box::yesNo(strFmt("@SIMSFoundation:BatchTaskMoveQuestion", movableCount), DialogButton::No, "@SIMSFoundation:MenuBatchTaskMove") != DialogButton::Yes)
+        {
+            return;
+        }
+
+        SIMSFndBatchTaskMove::moveAll();
+
+        SIMSFndBatchTaskMoveAction::refreshCaller(_args);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>refreshCaller</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Lists the stored tasks of the calling page again after the move.
+    /// </summary>
+    /// <param name = "_args">The arguments of the menu item</param>
+    private static void refreshCaller(Args _args)
+    {
+        FormRun callerForm = _args ? _args.caller() as FormRun : null;
+        Object caller = callerForm;
+
+        if (callerForm && formHasMethod(callerForm, identifierStr(showCandidates)))
+        {
+            caller.showCandidates();
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

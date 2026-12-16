@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvObjectType</Name>
+	<Help>@SIMSAdvisor:EnumObjectHelp</Help>
+	<Label>@SIMSAdvisor:EnumObject</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Table</Name>
+			<Label>@SIMSAdvisor:EnumObjectTable</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>TablePattern</Name>
+			<Label>@SIMSAdvisor:EnumObjectTablePattern</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>BatchProfile</Name>
+			<Label>@SIMSAdvisor:EnumObjectBatchProfile</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Query</Name>
+			<Label>@SIMSAdvisor:EnumObjectQuery</Label>
+			<Value>3</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Setting</Name>
+			<Label>@SIMSAdvisor:EnumObjectSetting</Label>
+			<Value>4</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Database</Name>
+			<Label>@SIMSAdvisor:EnumObjectDatabase</Label>
+			<Value>5</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

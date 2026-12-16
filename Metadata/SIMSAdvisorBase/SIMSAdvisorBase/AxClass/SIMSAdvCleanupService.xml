@@ -1,0 +1,61 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvCleanupService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Deletes closed findings, rule runs and confirmations that are older than the retention of the parameters.
+/// </summary>
+public final class SIMSAdvCleanupService extends SysOperationServiceBase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>process</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Deletes the expired rows and tells how many went.
+    /// </summary>
+    public void process()
+    {
+        SIMSAdvParameters parameters = SIMSAdvParameters::find();
+        utcdatetime currentDateTime = DateTimeUtil::utcNow();
+        SIMSAdvFinding finding;
+        SIMSAdvRuleRun ruleRun;
+        SIMSAdvConfirmation confirmation;
+        utcdatetime findingCutoff = DateTimeUtil::addDays(currentDateTime, -parameters.effectiveClosedFindingRetentionDays());
+        utcdatetime runCutoff = DateTimeUtil::addDays(currentDateTime, -parameters.effectiveRuleRunRetentionDays());
+        utcdatetime confirmationCutoff = DateTimeUtil::addDays(currentDateTime, -parameters.effectiveConfirmationRetentionDays());
+        int64 findings;
+        int64 runs;
+        int64 confirmations;
+
+        ttsbegin;
+
+        delete_from finding
+            where finding.State != SIMSAdvFindingStateType::Found
+               && finding.ClosedDateTime < findingCutoff;
+
+        findings = finding.rowCount();
+
+        delete_from ruleRun
+            where ruleRun.EvaluatedDateTime < runCutoff;
+
+        runs = ruleRun.rowCount();
+
+        delete_from confirmation
+            where confirmation.ConfirmedDateTime < confirmationCutoff;
+
+        confirmations = confirmation.rowCount();
+
+        ttscommit;
+
+        info(strFmt("@SIMSAdvisor:InfoCleanedUp", findings, runs, confirmations));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvElementOwnerType</Name>
+	<Help>@SIMSAdvisor:EnumElementOwnerHelp</Help>
+	<Label>@SIMSAdvisor:EnumElementOwner</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Unknown</Name>
+			<Label>@SIMSAdvisor:EnumElementOwnerUnknown</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Microsoft</Name>
+			<Label>@SIMSAdvisor:EnumElementOwnerMicrosoft</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Sis</Name>
+			<Label>@SIMSAdvisor:EnumElementOwnerSis</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Other</Name>
+			<Label>@SIMSAdvisor:EnumElementOwnerOther</Label>
+			<Value>3</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

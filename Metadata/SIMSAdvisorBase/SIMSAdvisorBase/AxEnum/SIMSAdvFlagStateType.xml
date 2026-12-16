@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFlagStateType</Name>
+	<Help>@SIMSAdvisor:EnumFlagStateHelp</Help>
+	<Label>@SIMSAdvisor:EnumFlagState</Label>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>NotPresent</Name>
+			<Label>@SIMSAdvisor:EnumFlagStateNotPresent</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Off</Name>
+			<Label>@SIMSAdvisor:EnumFlagStateOff</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>On</Name>
+			<Label>@SIMSAdvisor:EnumFlagStateOn</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+	</EnumValues>
+</AxEnum>

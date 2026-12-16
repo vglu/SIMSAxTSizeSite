@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSFndBatchTaskMove</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+/// <summary>
+/// Lists the stored batch tasks of obsolete task classes and moves them to their new task.
+/// </summary>
+[Form]
+public class SIMSFndBatchTaskMove extends FormRun
+{
+    private int64 emptyPageMessageId;
+    private boolean isOpened;
+}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Opens the page with the stored tasks of every obsolete class that an installed model declares.
+    /// </summary>
+    public void init()
+    {
+        super();
+
+        SIMSFndBatchTaskMoveTmp_ds.queryBuildDataSource().addSortField(fieldNum(SIMSFndBatchTaskMoveTmp, BatchJobId));
+        SIMSFndBatchTaskMoveTmp_ds.queryBuildDataSource().addSortField(fieldNum(SIMSFndBatchTaskMoveTmp, TaskCaption));
+
+        element.showCandidates();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Opens the page and says when no scheduled job uses an old task.
+    /// </summary>
+    public void run()
+    {
+        super();
+
+        isOpened = true;
+        element.showEmptyPageMessage();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showCandidates</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Lists the stored tasks of the obsolete classes again and enables Move when one of them can be moved.
+    /// </summary>
+    public void showCandidates()
+    {
+        SIMSFndBatchTaskMoveTmp candidates;
+
+        SIMSFndBatchTaskMove::fillAllCandidates(candidates);
+        SIMSFndBatchTaskMoveTmp.linkPhysicalTableInstance(candidates);
+        SIMSFndBatchTaskMoveTmp_ds.executeQuery();
+
+        MoveButton.enabled(SIMSFndBatchTaskMove::movableCount(candidates) != 0);
+        element.showEmptyPageMessage();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showEmptyPageMessage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows a message instead of the empty grid while the opened page lists no stored task.
+    /// </summary>
+    /// <remarks>
+    /// A message added before the page is opened is not shown, so the first one comes from run.
+    /// </remarks>
+    private void showEmptyPageMessage()
+    {
+        if (emptyPageMessageId)
+        {
+            Message::Remove(emptyPageMessageId);
+            emptyPageMessageId = 0;
+        }
+
+        if (!isOpened || SIMSFndBatchTaskMoveTmp_ds.getFirst())
+        {
+            return;
+        }
+
+        emptyPageMessageId = Message::Add(MessageSeverity::Informational, "@SIMSFoundation:BatchTaskMoveEmpty");
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="" />
+		<DataControls xmlns="" />
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSFndBatchTaskMoveTmp</Name>
+			<Table>SIMSFndBatchTaskMoveTmp</Table>
+			<Fields>
+				<AxFormDataSourceField>
+					<DataField>BatchJobId</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>JobCaption</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>JobStatus</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Recurrence</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>TaskCaption</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>BatchGroup</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ObsoleteClassName</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>NewClassName</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>CanMove</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Reason</DataField>
+				</AxFormDataSourceField>
+			</Fields>
+			<ReferencedDataSources />
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<InsertIfEmpty>No</InsertIfEmpty>
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+	</DataSources>
+	<Design>
+		<Caption xmlns="">@SIMSFoundation:MenuBatchTaskMove</Caption>
+		<DataSource xmlns="">SIMSFndBatchTaskMoveTmp</DataSource>
+		<Pattern xmlns="">SimpleList</Pattern>
+		<PatternVersion xmlns="">1.1</PatternVersion>
+		<ShowDeleteButton xmlns="">No</ShowDeleteButton>
+		<ShowNewButton xmlns="">No</ShowNewButton>
+		<Style xmlns="">SimpleList</Style>
+		<ViewEditMode xmlns="">View</ViewEditMode>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormActionPaneControl">
+				<Name>ActionPane</Name>
+				<Type>ActionPane</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>ButtonGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>MoveButton</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSFndBatchTaskMoveAction</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+							</AxFormControl>
+						</Controls>
+					</AxFormControl>
+				</Controls>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>CustomFilterGroup</Name>
+				<Pattern>CustomAndQuickFilters</Pattern>
+				<PatternVersion>1.1</PatternVersion>
+				<Type>Group</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl>
+						<Name>QuickFilterControl</Name>
+						<WidthMode>SizeToAvailable</WidthMode>
+						<FormControlExtension>
+							<Name>QuickFilterControl</Name>
+							<ExtensionComponents />
+							<ExtensionProperties>
+								<AxFormControlExtensionProperty>
+									<Name>targetControlName</Name>
+									<Type>String</Type>
+									<Value>Grid</Value>
+								</AxFormControlExtensionProperty>
+								<AxFormControlExtensionProperty>
+									<Name>defaultColumnName</Name>
+									<Type>String</Type>
+									<Value>SIMSFndBatchTaskMoveTmp_JobCaption</Value>
+								</AxFormControlExtensionProperty>
+								<AxFormControlExtensionProperty>
+									<Name>placeholderText</Name>
+									<Type>String</Type>
+								</AxFormControlExtensionProperty>
+							</ExtensionProperties>
+						</FormControlExtension>
+					</AxFormControl>
+				</Controls>
+				<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+				<FrameType>None</FrameType>
+				<Style>CustomFilter</Style>
+				<ViewEditMode>Edit</ViewEditMode>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGridControl">
+				<Name>Grid</Name>
+				<Type>Grid</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormInt64Control">
+						<Name>SIMSFndBatchTaskMoveTmp_BatchJobId</Name>
+						<Type>Int64</Type>
+						<Width>100</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>BatchJobId</DataField>
+						<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SIMSFndBatchTaskMoveTmp_JobCaption</Name>
+						<Type>String</Type>
+						<Width>140</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>JobCaption</DataField>
+						<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormComboBoxControl">
+						<Name>SIMSFndBatchTaskMoveTmp_JobStatus</Name>
+						<Type>ComboBox</Type>
+						<Width>80</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>JobStatus</DataField>
+						<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormCheckBoxControl">
+						<Name>SIMSFndBatchTaskMoveTmp_CanMove</Name>
+						<Type>CheckBox</Type>
+						<Width>80</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>CanMove</DataField>
+						<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+						<Label>@SIMSFoundation:FieldCanMove</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SIMSFndBatchTaskMoveTmp_Reason</Name>
+						<Type>String</Type>
+						<Width>200</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>Reason</DataField>
+						<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SIMSFndBatchTaskMoveTmp_TaskCaption</Name>
+						<Type>String</Type>
+						<Width>140</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>TaskCaption</DataField>
+						<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SIMSFndBatchTaskMoveTmp_Recurrence</Name>
+						<Type>String</Type>
+						<Width>120</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>Recurrence</DataField>
+						<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SIMSFndBatchTaskMoveTmp_BatchGroup</Name>
+						<Type>String</Type>
+						<Width>80</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>BatchGroup</DataField>
+						<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SIMSFndBatchTaskMoveTmp_ObsoleteClassName</Name>
+						<Type>String</Type>
+						<Width>200</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>ObsoleteClassName</DataField>
+						<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SIMSFndBatchTaskMoveTmp_NewClassName</Name>
+						<Type>String</Type>
+						<Width>200</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>NewClassName</DataField>
+						<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+					</AxFormControl>
+				</Controls>
+				<DataGroup>AutoBrowse</DataGroup>
+				<DataSource>SIMSFndBatchTaskMoveTmp</DataSource>
+				<MultiSelect>No</MultiSelect>
+				<ShowRowLabels>No</ShowRowLabels>
+				<Style>Tabular</Style>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

@@ -1,0 +1,54 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvTelemetryFlags</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Reads a flag of the monitoring and telemetry parameters by its field name, without a package reference.
+/// </summary>
+public final class SIMSAdvTelemetryFlags
+{
+    private const str ParametersTableName = 'SysIntParameters';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>state</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the state of a flag field of the telemetry parameters.
+    /// </summary>
+    /// <param name = "_field">The name of the field.</param>
+    /// <returns>Not present when the table or the field does not exist; otherwise, on or off.</returns>
+    public static SIMSAdvFlagStateType state(FieldName _field)
+    {
+        TableId tableId = tableName2Id(ParametersTableName);
+        FieldId fieldId;
+        DictTable dictTable;
+        Common record;
+
+        if (!tableId || !_field)
+        {
+            return SIMSAdvFlagStateType::NotPresent;
+        }
+
+        fieldId = fieldName2Id(tableId, _field);
+
+        if (!fieldId)
+        {
+            return SIMSAdvFlagStateType::NotPresent;
+        }
+
+        dictTable = new DictTable(tableId);
+        record = dictTable.makeRecord();
+
+        select firstonly record;
+
+        return record.(fieldId) ? SIMSAdvFlagStateType::On : SIMSAdvFlagStateType::Off;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

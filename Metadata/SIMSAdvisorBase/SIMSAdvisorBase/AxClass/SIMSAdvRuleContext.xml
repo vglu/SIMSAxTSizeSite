@@ -1,0 +1,207 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvRuleContext</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Gives an evaluator its rule, the settings of the rule, the module and the moment of the evaluation.
+/// </summary>
+public final class SIMSAdvRuleContext
+{
+    private SIMSAdvRule rule;
+    private SIMSAdvIModule module;
+    private Map settingMap;
+    private utcdatetime evaluatedAt;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newForRule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the context of a rule and reads all its settings with one statement.
+    /// </summary>
+    /// <param name = "_rule">The rule.</param>
+    /// <param name = "_module">The module of the rule; null in a test without a module.</param>
+    /// <param name = "_evaluatedAt">The moment of the evaluation, shared by all rules of one run.</param>
+    /// <returns>The context.</returns>
+    public static SIMSAdvRuleContext newForRule(SIMSAdvRule _rule, SIMSAdvIModule _module, utcdatetime _evaluatedAt = DateTimeUtil::utcNow())
+    {
+        SIMSAdvRuleContext context = new SIMSAdvRuleContext();
+        SIMSAdvRuleSetting ruleSetting;
+        real settingValue;
+        container entry;
+        Map ruleSettingMap = new Map(Types::String, Types::Container);
+
+        context.rule = _rule;
+        context.module = _module;
+        context.evaluatedAt = _evaluatedAt;
+
+        while select Name, DefaultValue, Value, IsOverridden, TextValue from ruleSetting
+            where ruleSetting.RuleId == _rule.RuleId
+        {
+            settingValue = ruleSetting.IsOverridden ? ruleSetting.Value : ruleSetting.DefaultValue;
+            entry = [settingValue, ruleSetting.TextValue];
+            ruleSettingMap.insert(ruleSetting.Name, entry);
+        }
+
+        context.settingMap = ruleSettingMap;
+
+        return context;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setting</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the number of a setting: the value of the client when overridden, otherwise the default.
+    /// </summary>
+    /// <param name = "_name">The name of the setting.</param>
+    /// <param name = "_default">The number when the rule has no such setting.</param>
+    /// <returns>The number.</returns>
+    public real setting(SIMSAdvSettingName _name, real _default = 0)
+    {
+        if (!settingMap.exists(_name))
+        {
+            return _default;
+        }
+
+        return conPeek(settingMap.lookup(_name), 1);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>settingText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the text of a setting, such as a table pattern or a field name.
+    /// </summary>
+    /// <param name = "_name">The name of the setting.</param>
+    /// <returns>The text; empty when the rule has no such setting.</returns>
+    public str settingText(SIMSAdvSettingName _name)
+    {
+        if (!settingMap.exists(_name))
+        {
+            return '';
+        }
+
+        return conPeek(settingMap.lookup(_name), 2);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>settingList</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the text of a setting split at semicolons, without empty parts.
+    /// </summary>
+    /// <param name = "_name">The name of the setting.</param>
+    /// <returns>A container of strings.</returns>
+    public container settingList(SIMSAdvSettingName _name)
+    {
+        container parts = str2con(this.settingText(_name), ';', false);
+        container result;
+        str part;
+        int i;
+
+        for (i = 1; i <= conLen(parts); i++)
+        {
+            part = strLTrim(strRTrim(conPeek(parts, i)));
+
+            if (part)
+            {
+                result += part;
+            }
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the rule.
+    /// </summary>
+    /// <returns>The rule.</returns>
+    public SIMSAdvRule rule()
+    {
+        return rule;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>module</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the module of the rule.
+    /// </summary>
+    /// <returns>The module; null in a test without a module.</returns>
+    public SIMSAdvIModule module()
+    {
+        return module;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hideNames</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the module hides the names of jobs and objects in its findings.
+    /// </summary>
+    /// <returns>true if names are hidden; otherwise, false.</returns>
+    public boolean hideNames()
+    {
+        return module != null && module.hideNames();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>mode</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the data mode that the module runs in.
+    /// </summary>
+    /// <returns>The mode.</returns>
+    public SIMSAdvModeType mode()
+    {
+        return module != null ? module.currentMode() : SIMSAdvModeType::A;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluatedAt</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the moment of the evaluation.
+    /// </summary>
+    /// <returns>The moment.</returns>
+    public utcdatetime evaluatedAt()
+    {
+        return evaluatedAt;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

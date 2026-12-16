@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSFndSetupStatus</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+/// <summary>
+/// Shows the setup issues of the model named by the menu item, with the page that fixes each.
+/// </summary>
+[Form]
+public class SIMSFndSetupStatus extends FormRun
+{
+    private SIMSFndSetupStatusId setupStatusId;
+    private Object environmentPart;
+    private int64 emptyPageMessageId;
+    private boolean isOpened;
+}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the setup status from the parameters of the menu item and shows its issues.
+    /// </summary>
+    public void init()
+    {
+        setupStatusId = element.args() ? element.args().parm() : '';
+
+        super();
+
+        element.design().caption(SIMSFndSetupStatusCollector::title(setupStatusId));
+        element.refreshStatus();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Opens the page and says when the module has no setup issue.
+    /// </summary>
+    public void run()
+    {
+        super();
+
+        isOpened = true;
+        element.showEmptyPageMessage();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>refreshStatus</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Collects the setup issues again and shows them with the confirmation of this environment.
+    /// </summary>
+    public void refreshStatus()
+    {
+        SIMSFndSetupIssueTmp issues;
+        str hostUrl;
+        str confirmedBy;
+        utcdatetime confirmedAt;
+
+        SIMSFndSetupStatusCollector::fill(issues, setupStatusId);
+        SIMSFndSetupIssueTmp.setTmpData(issues);
+        SIMSFndSetupIssueTmp_ds.executeQuery();
+        element.showEmptyPageMessage();
+
+        [hostUrl, confirmedBy, confirmedAt] = SIMSFndSetupStatusCollector::environmentFacts(setupStatusId);
+        ConfirmButton.helpText(strFmt("@SIMSFoundation:EnvironmentFactsHelp", hostUrl,
+            confirmedBy ? confirmedBy : "@SIMSFoundation:EnvironmentNotConfirmed",
+            confirmedAt == utcDateTimeNull() ? '' : DateTimeUtil::toStr(DateTimeUtil::applyTimeZoneOffset(confirmedAt, DateTimeUtil::getUserPreferredTimeZone()))));
+
+        ConfirmButton.visible(SIMSFndSetupStatusCollector::confirmMenuItem(setupStatusId) != '');
+
+        if (environmentPart)
+        {
+            environmentPart.refreshFacts();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showEmptyPageMessage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows a message instead of the empty grid while the opened page has no setup issue.
+    /// </summary>
+    /// <remarks>
+    /// A message added before the page is opened is not shown, so the first one comes from run.
+    /// </remarks>
+    private void showEmptyPageMessage()
+    {
+        SIMSFndSetupIssueTmp firstIssue;
+
+        if (emptyPageMessageId)
+        {
+            Message::Remove(emptyPageMessageId);
+            emptyPageMessageId = 0;
+        }
+
+        firstIssue = SIMSFndSetupIssueTmp_ds.getFirst();
+        Grid.visible(firstIssue.RecId != 0);
+        SelectedIssue.visible(firstIssue.RecId != 0);
+
+        if (!isOpened || firstIssue.RecId)
+        {
+            return;
+        }
+
+        emptyPageMessageId = Message::Add(MessageSeverity::Informational, "@SIMSFoundation:SetupCardNoIssues");
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setupStatusId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the setup status that the page shows, for the Environment FactBox.
+    /// </summary>
+    /// <returns>The identifier of the setup status.</returns>
+    public SIMSFndSetupStatusId setupStatusId()
+    {
+        return setupStatusId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>registerEnvironmentPart</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Registers the Environment FactBox, so a refresh of the page refreshes it too.
+    /// </summary>
+    /// <param name = "_part">The form of the FactBox</param>
+    public void registerEnvironmentPart(Object _part)
+    {
+        environmentPart = _part;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>SIMSFndSetupIssueTmp</Name>
+				<Methods>
+					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Enables the Fix button when the issue has a page that the user may open.
+        /// </summary>
+        /// <returns>The result of the base method.</returns>
+        public int active()
+        {
+            int ret = super();
+
+            FixButton.enabled(SIMSFndSetupIssueTmp.canOpenFix());
+
+            return ret;
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
+		<DataControls xmlns="">
+			<Control>
+				<Name>FixButton</Name>
+				<Type>Button</Type>
+				<Methods>
+					<Method>
+						<Name>clicked</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Opens the page that fixes the selected issue.
+        /// </summary>
+        public void clicked()
+        {
+            super();
+
+            SIMSFndSetupIssueTmp.openFix(element);
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+			<Control>
+				<Name>ConfirmButton</Name>
+				<Type>Button</Type>
+				<Methods>
+					<Method>
+						<Name>clicked</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Runs the confirm menu item of the channel of the model.
+        /// </summary>
+        public void clicked()
+        {
+            str menuItemName = SIMSFndSetupStatusCollector::confirmMenuItem(setupStatusId);
+            Args args = new Args();
+
+            super();
+
+            if (!menuItemName)
+            {
+                return;
+            }
+
+            args.caller(element);
+            new MenuFunction(menuItemName, MenuItemType::Action).run(args);
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+			<Control>
+				<Name>Grid_FixCaption</Name>
+				<Type>String</Type>
+				<Methods>
+					<Method>
+						<Name>jumpRef</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Opens the page that fixes the issue of the row.
+        /// </summary>
+        public void jumpRef()
+        {
+            SIMSFndSetupIssueTmp.openFix(element);
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+			<Control>
+				<Name>RefreshButton</Name>
+				<Type>Button</Type>
+				<Methods>
+					<Method>
+						<Name>clicked</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Collects the setup issues again.
+        /// </summary>
+        public void clicked()
+        {
+            super();
+
+            element.refreshStatus();
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+		</DataControls>
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSFndSetupIssueTmp</Name>
+			<Table>SIMSFndSetupIssueTmp</Table>
+			<Fields>
+				<AxFormDataSourceField>
+					<DataField>Severity</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>IssueText</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>FixCaption</DataField>
+				</AxFormDataSourceField>
+			</Fields>
+			<ReferencedDataSources />
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<InsertIfEmpty>No</InsertIfEmpty>
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+	</DataSources>
+	<Design>
+		<Caption xmlns="">@SIMSFoundation:SetupStatusTitle</Caption>
+		<DataSource xmlns="">SIMSFndSetupIssueTmp</DataSource>
+		<HideIfEmpty xmlns="">No</HideIfEmpty>
+		<Pattern xmlns="">Custom</Pattern>
+		<SetCompany xmlns="">No</SetCompany>
+		<ShowDeleteButton xmlns="">No</ShowDeleteButton>
+		<ShowNewButton xmlns="">No</ShowNewButton>
+		<Style xmlns="">SimpleList</Style>
+		<ViewEditMode xmlns="">View</ViewEditMode>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormActionPaneControl">
+				<Name>ActionPane</Name>
+				<Type>ActionPane</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>ButtonGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormButtonControl">
+								<Name>FixButton</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<HelpText>@SIMSFoundation:SetupFixHelp</HelpText>
+								<Type>Button</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Text>@SIMSFoundation:SetupFix</Text>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormButtonControl">
+								<Name>ConfirmButton</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<HelpText>@SIMSFoundation:EnvironmentConfirmHelp</HelpText>
+								<Type>Button</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Text>@SIMSFoundation:EnvironmentConfirm</Text>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormButtonControl">
+								<Name>RefreshButton</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<HelpText>@SIMSFoundation:SetupRefreshHelp</HelpText>
+								<Type>Button</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Text>@SIMSFoundation:SetupRefresh</Text>
+							</AxFormControl>
+						</Controls>
+					</AxFormControl>
+				</Controls>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGridControl">
+				<Name>Grid</Name>
+				<AllowEdit>No</AllowEdit>
+				<AutoDeclaration>Yes</AutoDeclaration>
+				<Type>Grid</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormComboBoxControl">
+						<Name>Grid_Severity</Name>
+						<Type>ComboBox</Type>
+						<Width>100</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>Severity</DataField>
+						<DataSource>SIMSFndSetupIssueTmp</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>Grid_IssueText</Name>
+						<Type>String</Type>
+						<Width>700</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>IssueText</DataField>
+						<DataSource>SIMSFndSetupIssueTmp</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>Grid_FixCaption</Name>
+						<Type>String</Type>
+						<Width>260</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>FixCaption</DataField>
+						<DataSource>SIMSFndSetupIssueTmp</DataSource>
+					</AxFormControl>
+				</Controls>
+				<DataSource>SIMSFndSetupIssueTmp</DataSource>
+				<Style>Tabular</Style>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>SelectedIssue</Name>
+				<AllowEdit>No</AllowEdit>
+				<AutoDeclaration>Yes</AutoDeclaration>
+				<Type>Group</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SelectedIssue_IssueText</Name>
+						<Type>String</Type>
+						<WidthMode>SizeToAvailable</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>IssueText</DataField>
+						<DataSource>SIMSFndSetupIssueTmp</DataSource>
+						<DisplayHeight>3</DisplayHeight>
+						<MultiLine>Yes</MultiLine>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SelectedIssue_FixCaption</Name>
+						<Type>String</Type>
+						<WidthMode>SizeToAvailable</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>FixCaption</DataField>
+						<DataSource>SIMSFndSetupIssueTmp</DataSource>
+						<MultiLine>Yes</MultiLine>
+					</AxFormControl>
+				</Controls>
+				<ArrangeMethod>Vertical</ArrangeMethod>
+				<FrameType>None</FrameType>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts>
+		<AxFormPartReference xmlns="">
+			<Name>EnvironmentPart</Name>
+			<IsLinked>No</IsLinked>
+			<MenuItemName>SIMSFndSetupEnvironmentPart</MenuItemName>
+			<RunMode>Local</RunMode>
+		</AxFormPartReference>
+	</Parts>
+</AxForm>
