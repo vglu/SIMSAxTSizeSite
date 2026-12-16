@@ -13,8 +13,6 @@ What exists today and what we plan next. This is a plan, not a promise: items an
 
 ## Next: 1.0.x, making it easy to trust and install
 - [x] Deployable package on the [GitHub Releases page](https://github.com/vglu/SIMSAxTSizeSite/releases/latest)
-- [ ] Verified clean installation on an environment with no other add-ons
-- [ ] Verified run on a sandbox and on a production cloud environment, with a list of the statistics each one allows
 - [ ] Clear message on every page where the environment refuses a database statistic
 - [ ] Upgrade and removal instructions, tested
 

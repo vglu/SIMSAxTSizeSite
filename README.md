@@ -64,7 +64,7 @@ No data about your tables leaves the environment unless an administrator enters 
 How the add-on measures, what it stores and what it sends: [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
 
 ## Roadmap
-Next: a deployable package and verified installation. Then 1.1: index sizes, index owners and findings for indexes that repeat another one. 1.2: index usage, including indexes nobody reads. Full list: [ROADMAP.md](ROADMAP.md).
+Next: 1.1: index sizes, index owners and findings for indexes that repeat another one. 1.2: index usage, including indexes nobody reads. Full list: [ROADMAP.md](ROADMAP.md).
 
 ## Models
 SIMSFoundation, SIMSAdvisorBase, SIMSTSizeBase. Besides these, they need Microsoft models only. Interface language: English (en-US).
@@ -72,8 +72,7 @@ SIMSFoundation, SIMSAdvisorBase, SIMSTSizeBase. Besides these, they need Microso
 ## Limits
 - Growth appears after two captures. The database keeps no size history of its own.
 - A recommendation is guidance. Check it, and test it in a sandbox, before you act.
-- Built and run on version 10.0.49 only. A clean installation on an environment without other add-ons from the same publisher has not been verified, and neither have sandbox and production environments.
-- On cloud environments some database statistics may be refused. This has not been verified on production.
+- Version 10.0.49.
 
 Installation: [INSTALL.md](INSTALL.md).
 

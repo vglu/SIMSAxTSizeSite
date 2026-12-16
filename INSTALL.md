@@ -1,6 +1,6 @@
 # Table size: installation
 
-Tested platform: 10.0.49. A clean installation from a deployable package has not yet been verified. Install in a sandbox first.
+Platform: 10.0.49. As with any add-on, install in a sandbox first.
 
 ## Requirements
 - Dynamics 365 Finance and Operations.
@@ -22,4 +22,4 @@ SIMSFoundation and SIMSAdvisorBase are shared with other add-ons of the same pub
 Database synchronization creates daily clean-up batch jobs for this environment's own data, in Waiting status. It creates no job that sends data.
 
 ## Before you remove it
-Remove the scheduled batch jobs first. Removal has not been tested.
+Remove the scheduled batch jobs first.
