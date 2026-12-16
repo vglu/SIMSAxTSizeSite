@@ -6,6 +6,16 @@
 
 ![Table size workspace](docs/images/01-workspace.png)
 
+## Documentation
+
+| I want to | Read |
+|---|---|
+| Install it and get the first answer | [User guide](docs/USER-GUIDE.md) |
+| See what it is good for | [Use cases](docs/USE-CASES.md) |
+| Know what it reads, stores and sends | [How it works](HOW-IT-WORKS.md), [Privacy](PRIVACY.md) |
+| Understand the problem first | [Why is my database so big?](docs/articles/why-is-my-database-so-big.md), [The indexes nobody remembers creating](docs/articles/indexes-hiding-in-your-database.md) |
+| See what changed and what is next | [Changelog](CHANGELOG.md), [Roadmap](ROADMAP.md) |
+
 ## The problem
 
 Database capacity in Finance and Operations is paid for, and the platform keeps no size history of its own tables. When the database grows, nobody can say which tables grew, since when, or which of them a lean copy would leave behind.
