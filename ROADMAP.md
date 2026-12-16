@@ -21,11 +21,16 @@ What exists today and what we plan next. This is a plan, not a promise: items an
 ## Then: 1.1, indexes
 Today the add-on shows the indexes of a table as one number. 1.1 opens that number up.
 - [ ] **Indexes** view per table: every index with its size
-- [ ] Reads and writes per index since the statistics were last reset
-- [ ] Advisor rule: a large index that is rarely or never read
-- [ ] Advisor rule: two indexes that start with the same columns
-- [ ] Index size history, next to the table size history
+- [ ] Who owns each index: Microsoft, another vendor or your own model
+- [ ] Advisor finding: an index that repeats another index, with evidence, who can act and the risk
+- [ ] Start collecting read and write counters where the environment allows it
 - [ ] Guidance on what to check before an index is touched. The add-on will not drop or change indexes.
+
+## After that: 1.2, index usage
+A claim that nobody reads an index is only honest after weeks of observation that include a month end, so this comes after the counters have had time to collect.
+- [ ] Reads and writes per index, always shown with the observation period
+- [ ] Advisor rule: a large index that is rarely or never read
+- [ ] Index size history, next to the table size history
 
 ## Later: ideas we are looking at
 - [ ] Growth forecast per table and for the database, with the month capacity runs out

@@ -62,7 +62,7 @@ No data about your tables leaves the environment unless an administrator enters 
 How the add-on measures, what it stores and what it sends: [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
 
 ## Roadmap
-Next: a deployable package and verified installation. Then 1.1: index sizes, index usage, and advisor rules for indexes nobody reads. Full list: [ROADMAP.md](ROADMAP.md).
+Next: a deployable package and verified installation. Then 1.1: index sizes, index owners and findings for indexes that repeat another one. 1.2: index usage, including indexes nobody reads. Full list: [ROADMAP.md](ROADMAP.md).
 
 ## Models
 SIMSFoundation, SIMSAdvisorBase, SIMSTSizeBase. Besides these, they need Microsoft models only. Interface language: English (en-US).
