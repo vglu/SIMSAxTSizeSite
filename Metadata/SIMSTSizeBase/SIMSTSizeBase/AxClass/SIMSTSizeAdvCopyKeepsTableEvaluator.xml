@@ -65,7 +65,7 @@ public final class SIMSTSizeAdvCopyKeepsTableEvaluator extends SIMSAdvEvaluator
             draft.parmEffectGB(gigabytes);
             draft.parmDedupKey(DedupPrefix + SIMSAdvConstants::KeySeparator + SIMSTSizeRecommendationMatcher::normalizedName(sizeTable.TableName));
             draft.parmEvidenceData([sizeTable.RecordCount, enum2int(new DictTable(tableName2Id(sizeTable.TableName)).tableGroup())]);
-            draft.setOwnerRole(owner == SIMSAdvElementOwnerType::Sis ? SIMSAdvOwnerRoleType::SisProduct : SIMSAdvOwnerRoleType::Partner);
+            draft.setOwnerRole(owner == SIMSAdvElementOwnerType::Sims ? SIMSAdvOwnerRoleType::SimsProduct : SIMSAdvOwnerRoleType::Partner);
             _sink.add(draft);
         }
 
@@ -105,7 +105,7 @@ public final class SIMSTSizeAdvCopyKeepsTableEvaluator extends SIMSAdvEvaluator
     /// </summary>
     /// <param name = "_tableName">The name of the table.</param>
     /// <param name = "_truncatedGroups">The table groups that the copy empties.</param>
-    /// <returns>Sis or Other for a kept table of another vendor; Unknown when the table is emptied, of Microsoft, or unknown.</returns>
+    /// <returns>Sims or Other for a kept table of another vendor; Unknown when the table is emptied, of Microsoft, or unknown.</returns>
     private SIMSAdvElementOwnerType keptOwner(TableName _tableName, Set _truncatedGroups)
     {
         TableId tableId = tableName2Id(_tableName);

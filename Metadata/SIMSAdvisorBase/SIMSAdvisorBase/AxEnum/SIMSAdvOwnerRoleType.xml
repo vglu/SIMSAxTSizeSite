@@ -19,8 +19,8 @@
 			<Value>2</Value>
 		</AxEnumValue>
 		<AxEnumValue>
-			<Name>SisProduct</Name>
-			<Label>@SIMSAdvisor:EnumOwnerRoleSisProduct</Label>
+			<Name>SimsProduct</Name>
+			<Label>@SIMSAdvisor:EnumOwnerRoleSimsProduct</Label>
 			<Value>3</Value>
 		</AxEnumValue>
 		<AxEnumValue>

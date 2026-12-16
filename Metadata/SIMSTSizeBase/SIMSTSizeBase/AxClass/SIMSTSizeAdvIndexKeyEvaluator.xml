@@ -335,7 +335,7 @@ public final class SIMSTSizeAdvIndexKeyEvaluator extends SIMSAdvEvaluator
 
         owner = this.ownerOfModel(_sizeIndex.OwnerModel);
 
-        return owner == SIMSAdvElementOwnerType::Sis || owner == SIMSAdvElementOwnerType::Other;
+        return owner == SIMSAdvElementOwnerType::Sims || owner == SIMSAdvElementOwnerType::Other;
     }
 
 ]]></Source>

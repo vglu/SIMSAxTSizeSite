@@ -14,8 +14,8 @@
 			<Value>1</Value>
 		</AxEnumValue>
 		<AxEnumValue>
-			<Name>Sis</Name>
-			<Label>@SIMSAdvisor:EnumElementOwnerSis</Label>
+			<Name>Sims</Name>
+			<Label>@SIMSAdvisor:EnumElementOwnerSims</Label>
 			<Value>2</Value>
 		</AxEnumValue>
 		<AxEnumValue>

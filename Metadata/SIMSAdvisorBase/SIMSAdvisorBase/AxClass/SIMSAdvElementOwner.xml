@@ -4,7 +4,7 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Tells who publishes the model of a table or a class: Microsoft, SIS, another vendor, or unknown.
+/// Tells who publishes the model of a table or a class: Microsoft, SIMS, another vendor, or unknown.
 /// </summary>
 public final class SIMSAdvElementOwner
 {
@@ -105,7 +105,7 @@ public final class SIMSAdvElementOwner
 				<Name>ownerOfNames</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Returns the publisher kind of a publisher and a model name; SIS models start with SIS or SIMS.
+    /// Returns the publisher kind of a publisher and a model name; SIMS models start with SIMS.
     /// </summary>
     /// <param name = "_publisher">The publisher of the model.</param>
     /// <param name = "_modelName">The name of the model.</param>
@@ -117,12 +117,10 @@ public final class SIMSAdvElementOwner
             return SIMSAdvElementOwnerType::Microsoft;
         }
 
-        if (strStartsWith(_publisher, SIMSAdvConstants::SisPublisherPrefix)
-            || strStartsWith(_modelName, SIMSAdvConstants::SisPublisherPrefix)
-            || strStartsWith(_publisher, SIMSAdvConstants::SimsPublisherPrefix)
+        if (strStartsWith(_publisher, SIMSAdvConstants::SimsPublisherPrefix)
             || strStartsWith(_modelName, SIMSAdvConstants::SimsPublisherPrefix))
         {
-            return SIMSAdvElementOwnerType::Sis;
+            return SIMSAdvElementOwnerType::Sims;
         }
 
         return SIMSAdvElementOwnerType::Other;

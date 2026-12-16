@@ -290,7 +290,7 @@
     "Family": "Storage",
     "EvaluatorKind": "CopyKeepsTable",
     "Mode": "A",
-    "OwnerRole": "SisProduct",
+    "OwnerRole": "SimsProduct",
     "Confidence": "Proven",
     "IsEvidenceBased": "1",
     "ForbiddenActions": "",

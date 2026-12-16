@@ -21,7 +21,6 @@ public final class SIMSAdvConstants
     public const real MegabytesPerGigabyte = 1024;
     public const str KeySeparator = '|';
     public const str MicrosoftPublisherPrefix = 'Microsoft';
-    public const str SisPublisherPrefix = 'SIS';
     public const str SimsPublisherPrefix = 'SIMS';
 }
 ]]></Declaration>

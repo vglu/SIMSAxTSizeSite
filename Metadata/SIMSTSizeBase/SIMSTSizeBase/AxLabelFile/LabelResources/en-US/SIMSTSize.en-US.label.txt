@@ -1232,7 +1232,7 @@ EnumCopyClassCleared=Cleared
  ;SIMSTSizeCopyClass::Cleared.
 EnumCopyClassKept=Kept
  ;SIMSTSizeCopyClass::Kept.
-FieldPublisherHelp=Who publishes the model that defines the table: Microsoft, SIS, another vendor or the customer.
+FieldPublisherHelp=Who publishes the model that defines the table: Microsoft, SIMS, another vendor or the customer.
  ;Help text of the Publisher field.
 FieldAxTableGroup=Application table group
  ;Label of the AxTableGroup field of the registry.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-16)
+- The advisor's own-publisher category is now **SIMS**. Models of any other vendor are reported as another vendor.
+- Publishers of tracked tables are recalculated on the next **Capture size snapshot**.
+- Upgrade note: SIMSAdvisorBase is shared. A model of yours that referenced the previous enum value names needs those names updated before it compiles.
+
 ## 1.1.0 (2026-12-16)
 Indexes.
 - New page **Indexes of a table**, opened from Table sizes: every index with its size, key columns, owner and finding.
