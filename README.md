@@ -2,7 +2,7 @@
 
 **Know which tables fill your Dynamics 365 Finance and Operations database, how fast they grow, and what a copy without transactions will still carry.**
 
-**Product page: [tsize.sims-service.com](https://tsize.sims-service.com)**
+**[Download the latest release](https://github.com/vglu/SIMSAxTSizeSite/releases/latest)** · **[Product page](https://tsize.sims-service.com)**
 
 ![Table size workspace](docs/images/01-workspace.png)
 
