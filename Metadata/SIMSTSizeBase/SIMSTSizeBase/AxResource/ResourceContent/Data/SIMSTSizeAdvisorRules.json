@@ -332,5 +332,38 @@
     "Unit": "Text",
     "DefaultValue": "0",
     "TextValue": "Transaction;TransactionHeader;TransactionLine;Worksheet;WorksheetHeader;WorksheetLine;Staging"
+    },
+  {
+    "RuleId": "SZ-31",
+    "Version": "2",
+    "Family": "Storage",
+    "EvaluatorKind": "IndexKeyOverlap",
+    "Mode": "A",
+    "OwnerRole": "Partner",
+    "Confidence": "Proven",
+    "IsEvidenceBased": "1",
+    "ForbiddenActions": "ClientIndexChange;WriteClientDatabase",
+    "ManagedApplicability": "ClientCan",
+    "AdministratorOnly": "0",
+    "Enabled": "1",
+    "TitleLabel": "@SIMSTSize:AdvSz31Title",
+    "CauseLabel": "@SIMSTSize:AdvSz31Cause",
+    "ActionLabel": "@SIMSTSize:AdvSz31Action",
+    "WhereLabel": "@SIMSTSize:AdvSz31Where",
+    "RiskLabel": "@SIMSTSize:AdvSz31Risk",
+    "VerifyLabel": "@SIMSTSize:AdvSz31Verify",
+    "WhereMenuItem": "",
+    "WhereMenuItemType": "Display",
+    "RecommendationPortalId": "",
+    "TelemetryGapRuleId": "",
+    "AliasRuleId": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SZ-31",
+    "Name": "MinGB",
+    "Unit": "GB",
+    "DefaultValue": "0.1",
+    "TextValue": ""
   }
 ]

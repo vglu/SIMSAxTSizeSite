@@ -310,6 +310,40 @@ public class SIMSTSizeWorkspace extends FormRun
 											</AxFormControl>
 											<AxFormControl xmlns=""
 												i:type="AxFormContainerControl">
+												<Name>IndexCard</Name>
+												<AutoDeclaration>Yes</AutoDeclaration>
+												<Type>Container</Type>
+												<FormControlExtension>
+													<Name>FormPartControl</Name>
+													<ExtensionComponents>
+														<AxFormControlExtensionComponent xmlns=""
+															i:type="AxFormControlExtensionComponentComposite">
+															<Name>dataLinks</Name>
+															<ExtensionComponents />
+														</AxFormControlExtensionComponent>
+													</ExtensionComponents>
+													<ExtensionProperties>
+														<AxFormControlExtensionProperty>
+															<Name>targetName</Name>
+															<Type>String</Type>
+															<Value>SIMSTSizeWorkspaceIndexCard</Value>
+														</AxFormControlExtensionProperty>
+														<AxFormControlExtensionProperty>
+															<Name>autoRefreshInterval</Name>
+															<Type>Int32</Type>
+															<Value>0</Value>
+														</AxFormControlExtensionProperty>
+														<AxFormControlExtensionProperty>
+															<Name>parmRunMode</Name>
+															<Type>Enum</Type>
+															<TypeName>FormPartControlRunMode</TypeName>
+															<Value>Local</Value>
+														</AxFormControlExtensionProperty>
+													</ExtensionProperties>
+												</FormControlExtension>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormContainerControl">
 												<Name>SnapshotCard</Name>
 												<AutoDeclaration>Yes</AutoDeclaration>
 												<Type>Container</Type>

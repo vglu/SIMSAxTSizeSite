@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeIndexRun</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One row for each index collection: how many tracked tables it read and whether it read all of them.
+/// </summary>
+public class SIMSTSizeIndexRun extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>latest</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds the newest index collection.
+    /// </summary>
+    /// <returns>The row; empty when no collection is stored</returns>
+    public static SIMSTSizeIndexRun latest()
+    {
+        SIMSTSizeIndexRun indexRun;
+
+        select firstonly indexRun
+            order by StartDateTime desc, RecId desc;
+
+        return indexRun;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>resultMessage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Builds the message that tells how many tracked tables the collection read, or that it is still running.
+    /// </summary>
+    /// <returns>The message text</returns>
+    public str resultMessage()
+    {
+        if (this.EndDateTime == utcDateTimeNull())
+        {
+            return strFmt("@SIMSTSize:InfoIndexCollectionRunning",
+                DateTimeUtil::applyTimeZoneOffset(this.StartDateTime, DateTimeUtil::getUserPreferredTimeZone()));
+        }
+
+        if (this.IsComplete)
+        {
+            return strFmt("@SIMSTSize:InfoIndexCollectionComplete", this.CollectedTableCount, this.IndexCount);
+        }
+
+        return strFmt("@SIMSTSize:InfoIndexCollectionPartial", this.CollectedTableCount, this.TableCount, this.IndexCount);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>purgeBefore</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Deletes the index collections that started before a moment.
+    /// </summary>
+    /// <param name = "_cutoff">The moment; collections started earlier are deleted</param>
+    public static void purgeBefore(utcdatetime _cutoff)
+    {
+        SIMSTSizeIndexRun indexRun;
+
+        ttsbegin;
+
+        delete_from indexRun
+            where indexRun.StartDateTime < _cutoff;
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>One row for each index collection, written by SIMSTSizeIndexCollector at its start and completed at its end; an empty EndDateTime marks a running collection. About 365 rows a year with a daily capture; IsComplete No tells that the time limit stopped the collection; deleted by the snapshot retention of the parameters.</DeveloperDocumentation>
+	<Label>@SIMSTSize:TableIndexRun</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Transaction</TableGroup>
+	<TitleField1>StartDateTime</TitleField1>
+	<TitleField2>IsComplete</TitleField2>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>StartDateTime</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>EndDateTime</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>TableCount</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>CollectedTableCount</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IndexCount</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IsComplete</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>LastSchemaName</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>LastTableName</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>StartDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexRunStartDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexRunStartDateTime</Label>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>EndDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexRunEndDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexRunEndDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>TableCount</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldIndexRunTableCountHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexRunTableCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>CollectedTableCount</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldIndexRunCollectedTableCountHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexRunCollectedTableCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>IndexCount</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldIndexRunIndexCountHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexRunIndexCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsComplete</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexRunIsCompleteHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexRunIsComplete</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>LastSchemaName</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SysElementName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexRunLastSchemaNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexRunLastSchemaName</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>LastTableName</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TableName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexRunLastTableNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexRunLastTableName</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>StartDateTimeIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>StartDateTime</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeIndexUsage</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One row for each index of a tracked table that SQL Server counted as read or written, per capture.
+/// </summary>
+public class SIMSTSizeIndexUsage extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>purgeBefore</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Deletes the counters captured before a moment.
+    /// </summary>
+    /// <param name = "_cutoff">The moment; counters captured earlier are deleted</param>
+    public static void purgeBefore(utcdatetime _cutoff)
+    {
+        SIMSTSizeIndexUsage indexUsage;
+
+        ttsbegin;
+
+        delete_from indexUsage
+            where indexUsage.CaptureDateTime < _cutoff;
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>One row for each index of a tracked table with a row in sys.dm_db_index_usage_stats, per capture, written by SIMSTSizeIndexUsageCollector. About 265 bytes a row with its indexes (measured); 464 rows a capture on a production copy, 0.05 GB a year at one capture a day; at most one row per index of the tracked tables (10,970 there, 1.1 GB a year). Deleted by the snapshot retention of the parameters (400 days by default).</DeveloperDocumentation>
+	<Label>@SIMSTSize:TableIndexUsage</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Transaction</TableGroup>
+	<TitleField1>CaptureDateTime</TitleField1>
+	<TitleField2>Reads</TitleField2>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>SizeIndex</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>CaptureDateTime</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>SqlStartDateTime</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Reads</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Writes</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ReadsSincePrevious</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>WritesSincePrevious</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>LastReadDateTime</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IsCounterReset</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>SizeIndex</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>RefRecId</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexUsageSizeIndexHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexUsageSizeIndex</Label>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>CaptureDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexUsageCaptureDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexUsageCaptureDateTime</Label>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>SqlStartDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexUsageSqlStartDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexUsageSqlStartDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>Reads</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeUsageCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexUsageReadsHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexUsageReads</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>Writes</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeUsageCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexUsageWritesHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexUsageWrites</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>ReadsSincePrevious</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeUsageCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexUsageReadsSincePreviousHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexUsageReadsSincePrevious</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>WritesSincePrevious</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeUsageCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexUsageWritesSincePreviousHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexUsageWritesSincePrevious</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>LastReadDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexUsageLastReadDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexUsageLastReadDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsCounterReset</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexUsageIsCounterResetHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexUsageIsCounterReset</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>SizeIndexCaptureIdx</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>SizeIndex</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>CaptureDateTime</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+		<AxTableIndex>
+			<Name>CaptureDateTimeIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>CaptureDateTime</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations>
+		<AxTableRelation xmlns=""
+			i:type="AxTableRelationForeignKey">
+			<Name>SIMSTSizeIndex</Name>
+			<Cardinality>ZeroMore</Cardinality>
+			<OnDelete>Cascade</OnDelete>
+			<RelatedTable>SIMSTSizeIndex</RelatedTable>
+			<RelatedTableCardinality>ExactlyOne</RelatedTableCardinality>
+			<RelationshipType>Association</RelationshipType>
+			<Constraints>
+				<AxTableRelationConstraint xmlns=""
+					i:type="AxTableRelationConstraintField">
+					<Name>SizeIndex</Name>
+					<Field>SizeIndex</Field>
+					<RelatedField>RecId</RelatedField>
+				</AxTableRelationConstraint>
+			</Constraints>
+		</AxTableRelation>
+	</Relations>
+	<StateMachines />
+</AxTable>

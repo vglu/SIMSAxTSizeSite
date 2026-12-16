@@ -1,0 +1,610 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeIndexCollector</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Collects the SQL indexes of the tracked tables into <c>SIMSTSizeIndex</c>, in chunks of tables under a time limit.
+/// </summary>
+/// <remarks>
+/// A collection stopped by the time limit is stored as not complete, and the next one continues after its last table.
+/// An index that a collected table no longer has is marked gone, and so are the indexes of tables no longer tracked.
+/// A collection does not start while another one that is not stale is running.
+/// </remarks>
+public final class SIMSTSizeIndexCollector
+{
+    private const int DefaultChunkSize = 50;
+    private const int DefaultTimeLimitSeconds = 900;
+    private const int MillisecondsPerSecond = 1000;
+    private const int KilobytesPerPage = 8;
+    private const str DefaultSchemaName = 'dbo';
+    private const str KeySeparator = '.';
+    private const int StaleRunFactor = 2;
+    private const int MinimumStaleSeconds = 3600;
+
+    private int chunkSize;
+    private int timeLimitSeconds;
+    private SIMSTSizeIndexOwnerResolver ownerResolver;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+        chunkSize = DefaultChunkSize;
+        timeLimitSeconds = DefaultTimeLimitSeconds;
+        ownerResolver = SIMSTSizeIndexOwnerResolver::construct();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeIndexCollector construct()
+    {
+        return new SIMSTSizeIndexCollector();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmChunkSize</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the number of tables read by one SQL statement.
+    /// </summary>
+    /// <param name = "_chunkSize">The number of tables</param>
+    /// <returns>The number of tables</returns>
+    public int parmChunkSize(int _chunkSize = chunkSize)
+    {
+        chunkSize = max(_chunkSize, 1);
+        return chunkSize;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTimeLimitSeconds</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the time after which no further chunk is started; the first chunk always runs.
+    /// </summary>
+    /// <param name = "_timeLimitSeconds">The time limit in seconds</param>
+    /// <returns>The time limit in seconds</returns>
+    public int parmTimeLimitSeconds(int _timeLimitSeconds = timeLimitSeconds)
+    {
+        timeLimitSeconds = max(_timeLimitSeconds, 0);
+        return timeLimitSeconds;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collect</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Collects the indexes of the tracked tables and stores the row of the collection.
+    /// </summary>
+    /// <returns>The row of the collection</returns>
+    /// <remarks>
+    /// Every table is written in a short transaction of its own, so the caller must not hold a transaction.
+    /// </remarks>
+    public SIMSTSizeIndexRun collect()
+    {
+        System.Diagnostics.Stopwatch    watch = System.Diagnostics.Stopwatch::StartNew();
+        SIMSTSizeIndexRun               indexRun = this.runningCollection();
+        List                            tables;
+        ListEnumerator                  tableEnumerator;
+        List                            chunk = new List(Types::Container);
+        container                       lastAdded;
+        boolean                         stopped;
+
+        if (indexRun.RecId)
+        {
+            return indexRun;
+        }
+
+        tables = this.tablesInCollectionOrder(SIMSTSizeIndexRun::latest());
+        tableEnumerator = tables.getEnumerator();
+
+        indexRun.StartDateTime = DateTimeUtil::getSystemDateTime();
+        indexRun.TableCount = tables.elements();
+
+        ttsbegin;
+        indexRun.insert();
+        ttscommit;
+
+        while (!stopped && tableEnumerator.moveNext())
+        {
+            lastAdded = tableEnumerator.current();
+            chunk.addEnd(lastAdded);
+
+            if (chunk.elements() == chunkSize)
+            {
+                stopped = !this.collectWithinLimit(indexRun, chunk, lastAdded, watch);
+                chunk = new List(Types::Container);
+            }
+        }
+
+        if (!stopped && chunk.elements())
+        {
+            this.collectWithinLimit(indexRun, chunk, lastAdded, watch);
+        }
+
+        this.markUntrackedGone(indexRun.StartDateTime);
+
+        indexRun.IsComplete = indexRun.CollectedTableCount == indexRun.TableCount ? NoYes::Yes : NoYes::No;
+        indexRun.EndDateTime = DateTimeUtil::getSystemDateTime();
+
+        ttsbegin;
+        indexRun.selectForUpdate(true);
+        indexRun.update();
+        ttscommit;
+
+        return indexRun;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>runningCollection</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds a collection that has started and not ended, unless it is old enough to have stopped without an end.
+    /// </summary>
+    /// <returns>The running collection; empty when none is running</returns>
+    private SIMSTSizeIndexRun runningCollection()
+    {
+        SIMSTSizeIndexRun   indexRun;
+        int                 staleAfterSeconds = max(timeLimitSeconds * StaleRunFactor, MinimumStaleSeconds);
+
+        select firstonly indexRun
+            order by StartDateTime desc
+            where indexRun.EndDateTime == utcDateTimeNull()
+               && indexRun.StartDateTime >= DateTimeUtil::addSeconds(DateTimeUtil::getSystemDateTime(), -staleAfterSeconds);
+
+        return indexRun;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>markUntrackedGone</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Marks gone the indexes of tables that the registry no longer tracks, because they left it or are skipped.
+    /// </summary>
+    /// <param name = "_runStart">The start of the collection</param>
+    private void markUntrackedGone(utcdatetime _runStart)
+    {
+        SIMSTSizeIndex  sizeIndex;
+        SIMSTSizeTable  registry;
+
+        ttsbegin;
+
+        update_recordset sizeIndex
+            setting IsGone = NoYes::Yes, GoneDateTime = _runStart
+            where sizeIndex.IsGone == NoYes::No
+            notexists join registry
+                where registry.SchemaName == sizeIndex.SchemaName
+                   && registry.TableName == sizeIndex.TableName
+                   && registry.SkipFromStatistics == NoYes::No;
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collectWithinLimit</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Collects a chunk of tables unless the time limit has passed after an earlier chunk.
+    /// </summary>
+    /// <param name = "_indexRun">The row of the collection; its counters and last table are updated</param>
+    /// <param name = "_chunk">Containers of schema and registry name</param>
+    /// <param name = "_lastTable">The last table of the chunk</param>
+    /// <param name = "_watch">The clock started with the collection</param>
+    /// <returns>True when the chunk was collected; false when the time limit stopped the collection.</returns>
+    private boolean collectWithinLimit(SIMSTSizeIndexRun _indexRun, List _chunk, container _lastTable, System.Diagnostics.Stopwatch _watch)
+    {
+        SysElementName  lastSchemaName;
+        TableName       lastTableName;
+
+        if (_indexRun.CollectedTableCount && _watch.get_ElapsedMilliseconds() >= timeLimitSeconds * MillisecondsPerSecond)
+        {
+            return false;
+        }
+
+        _indexRun.IndexCount += this.collectChunk(_chunk, _indexRun.StartDateTime);
+        _indexRun.CollectedTableCount += _chunk.elements();
+
+        [lastSchemaName, lastTableName] = _lastTable;
+        _indexRun.LastSchemaName = lastSchemaName;
+        _indexRun.LastTableName = lastTableName;
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tablesInCollectionOrder</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Lists the tracked tables by schema and name, starting after the last table of an incomplete collection.
+    /// </summary>
+    /// <param name = "_previousRun">The newest stored collection; empty when there is none</param>
+    /// <returns>Containers of schema and registry name</returns>
+    private List tablesInCollectionOrder(SIMSTSizeIndexRun _previousRun)
+    {
+        SIMSTSizeTable  registry;
+        List            tables = new List(Types::Container);
+        SysElementName  resumeSchema;
+        TableName       resumeTable;
+
+        if (_previousRun.RecId && !_previousRun.IsComplete)
+        {
+            resumeSchema = _previousRun.LastSchemaName;
+            resumeTable = _previousRun.LastTableName;
+        }
+
+        while select SchemaName, TableName from registry
+            order by SchemaName, TableName
+            where registry.SkipFromStatistics == NoYes::No
+               && (registry.SchemaName > resumeSchema
+                   || (registry.SchemaName == resumeSchema && registry.TableName > resumeTable))
+        {
+            tables.addEnd([registry.SchemaName, registry.TableName]);
+        }
+
+        if (!resumeSchema && !resumeTable)
+        {
+            return tables;
+        }
+
+        while select SchemaName, TableName from registry
+            order by SchemaName, TableName
+            where registry.SkipFromStatistics == NoYes::No
+               && (registry.SchemaName < resumeSchema
+                   || (registry.SchemaName == resumeSchema && registry.TableName <= resumeTable))
+        {
+            tables.addEnd([registry.SchemaName, registry.TableName]);
+        }
+
+        return tables;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sqlTableName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the SQL name of a tracked table.
+    /// </summary>
+    /// <param name = "_schemaName">The SQL schema of the table</param>
+    /// <param name = "_tableName">The name of the table in the registry</param>
+    /// <returns>The SQL name of the application table; otherwise the registry name, which is already the SQL name</returns>
+    public static str sqlTableName(SysElementName _schemaName, TableName _tableName)
+    {
+        TableId     tableId;
+        DictTable   dictTable;
+
+        if (_schemaName != DefaultSchemaName)
+        {
+            return _tableName;
+        }
+
+        tableId = tableName2Id(_tableName);
+        dictTable = tableId ? new DictTable(tableId) : null;
+
+        return dictTable ? dictTable.name(DbBackend::Sql) : _tableName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collectChunk</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the indexes of a chunk of tables in one SQL statement and stores them table by table.
+    /// </summary>
+    /// <param name = "_tables">Containers of schema and registry name</param>
+    /// <param name = "_runStart">The start of the collection</param>
+    /// <returns>The number of indexes read</returns>
+    public int collectChunk(List _tables, utcdatetime _runStart)
+    {
+        List            namedTables = new List(Types::Container);
+        ListEnumerator  tableEnumerator = _tables.getEnumerator();
+        Map             indexesByTable;
+        Map             tableIndexes;
+        SysElementName  schemaName;
+        TableName       tableName;
+        str             sqlName;
+        str             tableKey;
+        int             indexCount;
+
+        while (tableEnumerator.moveNext())
+        {
+            [schemaName, tableName] = tableEnumerator.current();
+            namedTables.addEnd([schemaName, tableName, SIMSTSizeIndexCollector::sqlTableName(schemaName, tableName)]);
+        }
+
+        indexesByTable = this.readIndexes(namedTables);
+        tableEnumerator = namedTables.getEnumerator();
+
+        while (tableEnumerator.moveNext())
+        {
+            [schemaName, tableName, sqlName] = tableEnumerator.current();
+            tableKey = SIMSTSizeIndexCollector::tableKey(schemaName, sqlName);
+            tableIndexes = indexesByTable.exists(tableKey) ? indexesByTable.lookup(tableKey) : new Map(Types::String, Types::Container);
+            indexCount += tableIndexes.elements();
+
+            this.storeTable(schemaName, tableName, tableIndexes, _runStart);
+        }
+
+        return indexCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tableKey</Name>
+				<Source><![CDATA[
+    private static str tableKey(str _schemaName, str _sqlTableName)
+    {
+        return strUpr(_schemaName + KeySeparator + _sqlTableName);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readIndexes</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the size and flags of every index of a chunk of tables from the SQL catalog views.
+    /// </summary>
+    /// <param name = "_tables">Containers of schema, registry name and SQL name</param>
+    /// <returns>A map from the table key to a map from the upper-case index name to the values of the index</returns>
+    /// <remarks>
+    /// Heaps and hypothetical indexes are left out. The values are the name, flags, pages, rows, key and included columns, filter flag.
+    /// </remarks>
+    private Map readIndexes(List _tables)
+    {
+        Map             parameters = SqlParams::create();
+        Map             indexesByTable = new Map(Types::String, Types::Class);
+        Map             tableIndexes;
+        ListEnumerator  tableEnumerator = _tables.getEnumerator();
+        Connection      connection = new Connection();
+        Statement       statement;
+        ResultSet       resultSet;
+        SysElementName  schemaName;
+        TableName       tableName;
+        str             sqlName;
+        str             objectList;
+        str             tableKey;
+        str             indexName;
+        int             n;
+
+        while (tableEnumerator.moveNext())
+        {
+            [schemaName, tableName, sqlName] = tableEnumerator.current();
+            n++;
+            parameters.insert(strFmt('s%1', n), schemaName);
+            parameters.insert(strFmt('t%1', n), sqlName);
+            objectList += (n > 1 ? ', ' : '') + strFmt('OBJECT_ID(QUOTENAME(@s%1) + N\'.\' + QUOTENAME(@t%1))', n);
+        }
+
+        if (!n)
+        {
+            return indexesByTable;
+        }
+
+        statement = connection.createStatement();
+        resultSet = statement.executeQueryWithParameters(
+            'SELECT s.name, t.name, i.name, CAST(i.type AS int), CAST(i.is_unique AS int), CAST(i.is_primary_key AS int), '
+            + 'CAST(i.is_disabled AS int), CAST(ISNULL(SUM(ps.used_page_count), 0) AS bigint), '
+            + 'CAST(ISNULL(SUM(ps.reserved_page_count), 0) AS bigint), CAST(ISNULL(SUM(ps.row_count), 0) AS bigint), '
+            + 'ISNULL((SELECT STRING_AGG(CAST(c.name AS nvarchar(max)) + CASE WHEN ic.is_descending_key = 1 THEN N\' DESC\' ELSE N\'\' END, N\', \') '
+            + 'WITHIN GROUP (ORDER BY ic.key_ordinal) FROM sys.index_columns ic '
+            + 'JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id '
+            + 'WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.key_ordinal > 0), N\'\'), '
+            + 'ISNULL((SELECT STRING_AGG(CAST(c.name AS nvarchar(max)), N\', \') WITHIN GROUP (ORDER BY c.name) FROM sys.index_columns ic '
+            + 'JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id '
+            + 'WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.is_included_column = 1), N\'\'), '
+            + 'CAST(i.has_filter AS int) '
+            + 'FROM sys.tables t '
+            + 'JOIN sys.schemas s ON s.schema_id = t.schema_id '
+            + 'JOIN sys.indexes i ON i.object_id = t.object_id AND i.index_id > 0 AND i.is_hypothetical = 0 '
+            + 'LEFT JOIN sys.dm_db_partition_stats ps ON ps.object_id = i.object_id AND ps.index_id = i.index_id '
+            + 'WHERE t.object_id IN (' + objectList + ') '
+            + 'GROUP BY s.name, t.name, i.object_id, i.index_id, i.name, i.type, i.is_unique, i.is_primary_key, i.is_disabled, i.has_filter',
+            parameters);
+
+        while (resultSet.next())
+        {
+            tableKey = SIMSTSizeIndexCollector::tableKey(resultSet.getString(1), resultSet.getString(2));
+
+            if (!indexesByTable.exists(tableKey))
+            {
+                indexesByTable.insert(tableKey, new Map(Types::String, Types::Container));
+            }
+
+            tableIndexes = indexesByTable.lookup(tableKey);
+            indexName = resultSet.getString(3);
+            tableIndexes.insert(strUpr(indexName), [
+                indexName,
+                resultSet.getInt(4),
+                resultSet.getInt(5),
+                resultSet.getInt(6),
+                resultSet.getInt(7),
+                resultSet.getInt64(8),
+                resultSet.getInt64(9),
+                resultSet.getInt64(10),
+                resultSet.getString(11),
+                resultSet.getString(12),
+                resultSet.getInt(13)]);
+        }
+
+        resultSet.close();
+        statement.close();
+
+        return indexesByTable;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>storeTable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Updates the catalog rows of one table: found indexes are refreshed or added, missing ones are marked gone.
+    /// </summary>
+    /// <param name = "_schemaName">The SQL schema of the table</param>
+    /// <param name = "_tableName">The name of the table in the registry</param>
+    /// <param name = "_tableIndexes">A map from the upper-case index name to the values read</param>
+    /// <param name = "_runStart">The start of the collection</param>
+    private void storeTable(SysElementName _schemaName, TableName _tableName, Map _tableIndexes, utcdatetime _runStart)
+    {
+        SIMSTSizeIndex      sizeIndex;
+        MapEnumerator       newIndexEnumerator;
+        str                 indexKey;
+        Set                 foundKeys = new Set(Types::String);
+        RecordInsertList    insertList = new RecordInsertList(tableNum(SIMSTSizeIndex));
+
+        ttsbegin;
+
+        while select forupdate sizeIndex
+            where sizeIndex.SchemaName == _schemaName
+               && sizeIndex.TableName == _tableName
+        {
+            indexKey = strUpr(sizeIndex.IndexName);
+
+            if (_tableIndexes.exists(indexKey))
+            {
+                foundKeys.add(indexKey);
+
+                if (sizeIndex.IsGone)
+                {
+                    sizeIndex.IsGone = NoYes::No;
+                    sizeIndex.GoneDateTime = utcDateTimeNull();
+                    ownerResolver.resolve(sizeIndex);
+                }
+
+                this.initFromValues(sizeIndex, _tableIndexes.lookup(indexKey), _runStart);
+                sizeIndex.update();
+            }
+            else if (!sizeIndex.IsGone)
+            {
+                sizeIndex.IsGone = NoYes::Yes;
+                sizeIndex.GoneDateTime = _runStart;
+                sizeIndex.update();
+            }
+        }
+
+        newIndexEnumerator = _tableIndexes.getEnumerator();
+
+        while (newIndexEnumerator.moveNext())
+        {
+            if (foundKeys.in(newIndexEnumerator.currentKey()))
+            {
+                continue;
+            }
+
+            sizeIndex.clear();
+            sizeIndex.SchemaName = _schemaName;
+            sizeIndex.TableName = _tableName;
+            this.initFromValues(sizeIndex, newIndexEnumerator.currentValue(), _runStart);
+            sizeIndex.FirstSeenDateTime = _runStart;
+            ownerResolver.resolve(sizeIndex);
+            insertList.add(sizeIndex);
+        }
+
+        insertList.insertDatabase();
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>initFromValues</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the name, flags, sizes, columns and last collection moment of a catalog row from the values read.
+    /// </summary>
+    /// <param name = "_sizeIndex">The row</param>
+    /// <param name = "_values">The values of the index as <c>readIndexes</c> stores them</param>
+    /// <param name = "_runStart">The start of the collection</param>
+    private void initFromValues(SIMSTSizeIndex _sizeIndex, container _values, utcdatetime _runStart)
+    {
+        str     indexName;
+        int     indexType;
+        int     isUnique;
+        int     isPrimaryKey;
+        int     isDisabled;
+        int64   usedPages;
+        int64   reservedPages;
+        int64   rowCount;
+        str     keyColumns;
+        str     includedColumns;
+        int     hasFilter;
+
+        [indexName, indexType, isUnique, isPrimaryKey, isDisabled, usedPages, reservedPages, rowCount, keyColumns, includedColumns, hasFilter] = _values;
+
+        _sizeIndex.IndexName = indexName;
+        _sizeIndex.IsClustered = SIMSTSizeIndexCollector::isClusteredType(indexType) ? NoYes::Yes : NoYes::No;
+        _sizeIndex.IsUnique = isUnique ? NoYes::Yes : NoYes::No;
+        _sizeIndex.IsPrimaryKey = isPrimaryKey ? NoYes::Yes : NoYes::No;
+        _sizeIndex.IsDisabled = isDisabled ? NoYes::Yes : NoYes::No;
+        _sizeIndex.SizeMB = SIMSTSizeIndexCollector::pagesToMb(usedPages);
+        _sizeIndex.ReservedMB = SIMSTSizeIndexCollector::pagesToMb(reservedPages);
+        _sizeIndex.RecordCount = rowCount;
+        _sizeIndex.KeyColumns = SIMSTSizeIndexKeyNormaliser::storedList(keyColumns);
+        _sizeIndex.IncludedColumns = SIMSTSizeIndexKeyNormaliser::storedList(includedColumns);
+        _sizeIndex.HasFilter = hasFilter ? NoYes::Yes : NoYes::No;
+        _sizeIndex.LastSeenDateTime = _runStart;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isClusteredType</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a SQL index type holds the rows of the table.
+    /// </summary>
+    /// <param name = "_indexType">The type from <c>sys.indexes</c></param>
+    /// <returns>True for a clustered rowstore or clustered columnstore index; otherwise, false.</returns>
+    private static boolean isClusteredType(int _indexType)
+    {
+        const int ClusteredRowstore = 1;
+        const int ClusteredColumnstore = 5;
+
+        return _indexType == ClusteredRowstore || _indexType == ClusteredColumnstore;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pagesToMb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Converts a number of SQL pages to megabytes with two decimals, as the table sizes are stored.
+    /// </summary>
+    /// <param name = "_pages">The number of pages</param>
+    /// <returns>The size in megabytes</returns>
+    public static SIMSTSizeSizeMB pagesToMb(int64 _pages)
+    {
+        return SIMSTSizeTmpSnapshot::convertKbToMb(_pages * KilobytesPerPage);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

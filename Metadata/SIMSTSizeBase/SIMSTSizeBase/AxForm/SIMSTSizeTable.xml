@@ -282,6 +282,17 @@ public class SIMSTSizeTable extends FormRun
 								<MenuItemType>Display</MenuItemType>
 								<NeedsRecord>Yes</NeedsRecord>
 							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeIndex</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataSource>SIMSTSizeTable</DataSource>
+								<MenuItemName>SIMSTSizeIndex</MenuItemName>
+								<MenuItemType>Display</MenuItemType>
+								<NeedsRecord>Yes</NeedsRecord>
+							</AxFormControl>
 						</Controls>
 						<Caption>@SIMSTSize:ButtonGroupRelated</Caption>
 					</AxFormControl>

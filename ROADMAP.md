@@ -11,20 +11,19 @@ What exists today and what we plan next. This is a plan, not a promise: items an
 - [x] Copy readiness: what a copy without transactions keeps and what it empties
 - [x] Optional sending of table statistics, off by default
 
-## Next: 1.0.x, making it easy to trust and install
+## Also planned: easier to trust and install
 - [x] Deployable package on the [GitHub Releases page](https://github.com/vglu/SIMSAxTSizeSite/releases/latest)
 - [ ] Clear message on every page where the environment refuses a database statistic
 - [ ] Upgrade and removal instructions, tested
 
-## Then: 1.1, indexes
-Today the add-on shows the indexes of a table as one number. 1.1 opens that number up.
-- [ ] **Indexes** view per table: every index with its size
-- [ ] Who owns each index: Microsoft, another vendor or your own model
-- [ ] Advisor finding: an index that repeats another index, with evidence, who can act and the risk
-- [ ] Start collecting read and write counters where the environment allows it
-- [ ] Guidance on what to check before an index is touched. The add-on will not drop or change indexes.
+## Available now: 1.1, indexes
+- [x] **Indexes** view per table: every index with its size and key columns
+- [x] Who owns each index: Microsoft, another model or nobody in the code
+- [x] Advisor finding: an index that repeats another index, with evidence and who can act
+- [x] Index size and open index findings on the workspace
+- [x] Read and write counters are collected, ready for 1.2
 
-## After that: 1.2, index usage
+## Next: 1.2, index usage
 A claim that nobody reads an index is only honest after weeks of observation that include a month end, so this comes after the counters have had time to collect.
 - [ ] Reads and writes per index, always shown with the observation period
 - [ ] Advisor rule: a large index that is rarely or never read

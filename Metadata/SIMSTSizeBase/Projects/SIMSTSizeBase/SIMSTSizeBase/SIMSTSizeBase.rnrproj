@@ -160,6 +160,81 @@
       <Name>SIMSTSizeSnapshotCleanupController</Name>
       <Link>Action Menu Items\SIMSTSizeSnapshotCleanupController</Link>
     </Content>
+    <Content Include="AxClass\SIMSTSizeIndexCollector">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexCollector</Name>
+      <Link>Classes\SIMSTSizeIndexCollector</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeAdvIndexKeyEvaluator">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvIndexKeyEvaluator</Name>
+      <Link>Classes\SIMSTSizeAdvIndexKeyEvaluator</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeIndexKeyNormaliser">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexKeyNormaliser</Name>
+      <Link>Classes\SIMSTSizeIndexKeyNormaliser</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeIndexOwnerResolver">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexOwnerResolver</Name>
+      <Link>Classes\SIMSTSizeIndexOwnerResolver</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeIndexName">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexName</Name>
+      <Link>EDT Strings\SIMSTSizeIndexName</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeModelName">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeModelName</Name>
+      <Link>EDT Strings\SIMSTSizeModelName</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeIndexKeyColumns">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexKeyColumns</Name>
+      <Link>EDT Strings\SIMSTSizeIndexKeyColumns</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeIndex">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndex</Name>
+      <Link>Forms\SIMSTSizeIndex</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeIndex">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndex</Name>
+      <Link>Display Menu Items\SIMSTSizeIndex</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeIndexView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexView</Name>
+      <Link>Security Privileges\SIMSTSizeIndexView</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeIndex">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndex</Name>
+      <Link>Tables\SIMSTSizeIndex</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeIndexUsageCollector">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexUsageCollector</Name>
+      <Link>Classes\SIMSTSizeIndexUsageCollector</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeUsageCount">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeUsageCount</Name>
+      <Link>EDT Integers\SIMSTSizeUsageCount</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeIndexUsage">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexUsage</Name>
+      <Link>Tables\SIMSTSizeIndexUsage</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeIndexRun">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexRun</Name>
+      <Link>Tables\SIMSTSizeIndexRun</Link>
+    </Content>
     <Content Include="AxClass\SIMSTSizeRegistryCapture">
       <SubType>Content</SubType>
       <Name>SIMSTSizeRegistryCapture</Name>
@@ -530,6 +605,11 @@
       <Name>SIMSAdvFindingsSIMSTSize_Extension</Name>
       <Link>Classes\SIMSAdvFindingsSIMSTSize_Extension</Link>
     </Content>
+    <Content Include="AxClass\SIMSAdvFindingsDsSIMSTSize_Extension">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsDsSIMSTSize_Extension</Name>
+      <Link>Classes\SIMSAdvFindingsDsSIMSTSize_Extension</Link>
+    </Content>
     <Content Include="AxClass\SIMSTSizeAdvModule">
       <SubType>Content</SubType>
       <Name>SIMSTSizeAdvModule</Name>
@@ -579,6 +659,11 @@
       <SubType>Content</SubType>
       <Name>SIMSTSizeAdvisorFindingsOnCard</Name>
       <Link>Display Menu Items\SIMSTSizeAdvisorFindingsOnCard</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeAdvisorIndexFindings">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvisorIndexFindings</Name>
+      <Link>Display Menu Items\SIMSTSizeAdvisorIndexFindings</Link>
     </Content>
     <Content Include="AxEdt\SIMSTSizeUserCount">
       <SubType>Content</SubType>
@@ -700,6 +785,11 @@
       <Name>SIMSTSizeWorkspaceRecommendationsCard</Name>
       <Link>Forms\SIMSTSizeWorkspaceRecommendationsCard</Link>
     </Content>
+    <Content Include="AxForm\SIMSTSizeWorkspaceIndexCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceIndexCard</Name>
+      <Link>Forms\SIMSTSizeWorkspaceIndexCard</Link>
+    </Content>
     <Content Include="AxForm\SIMSTSizeWorkspaceTablesCard">
       <SubType>Content</SubType>
       <Name>SIMSTSizeWorkspaceTablesCard</Name>
@@ -754,6 +844,11 @@
       <SubType>Content</SubType>
       <Name>SIMSTSizeWorkspaceRecommendationsCard</Name>
       <Link>Display Menu Items\SIMSTSizeWorkspaceRecommendationsCard</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspaceIndexCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceIndexCard</Name>
+      <Link>Display Menu Items\SIMSTSizeWorkspaceIndexCard</Link>
     </Content>
     <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspaceTablesCard">
       <SubType>Content</SubType>

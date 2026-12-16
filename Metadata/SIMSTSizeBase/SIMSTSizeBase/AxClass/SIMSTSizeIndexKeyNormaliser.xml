@@ -1,0 +1,355 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeIndexKeyNormaliser</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Compares the key columns of two catalog indexes of one table after the partition and company columns are set aside.
+/// </summary>
+/// <remarks>
+/// The leading PARTITION column is ignored. A leading DATAAREAID is ignored only when both keys carry it.
+/// A column list longer than its field is stored cut and ending with an ellipsis; such an index is never compared.
+/// </remarks>
+public static class SIMSTSizeIndexKeyNormaliser
+{
+    private const str ColumnSeparator = ',';
+    private const str DescendingSuffix = ' DESC';
+    private const str PartitionColumn = 'PARTITION';
+    private const str CompanyColumn = 'DATAAREAID';
+    private const str CutMarker = '...';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>columns</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Splits a stored column list into its upper-case column names in their stored order.
+    /// </summary>
+    /// <param name = "_columnList">The columns separated by commas, as the catalog stores them</param>
+    /// <returns>A list of strings; empty for an empty list</returns>
+    public static List columns(str _columnList)
+    {
+        List columns = new List(Types::String);
+        ListEnumerator partEnumerator;
+        str column;
+
+        if (!_columnList)
+        {
+            return columns;
+        }
+
+        partEnumerator = strSplit(_columnList, ColumnSeparator).getEnumerator();
+
+        while (partEnumerator.moveNext())
+        {
+            column = strUpr(strLRTrim(partEnumerator.current()));
+
+            if (column)
+            {
+                columns.addEnd(column);
+            }
+        }
+
+        return columns;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>businessColumns</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the key columns after the leading block of partition and company columns.
+    /// </summary>
+    /// <param name = "_keyColumns">The stored key columns of an index</param>
+    /// <returns>A list of the business columns in key order</returns>
+    public static List businessColumns(str _keyColumns)
+    {
+        ListEnumerator columnEnumerator = SIMSTSizeIndexKeyNormaliser::columns(_keyColumns).getEnumerator();
+        List businessColumns = new List(Types::String);
+        boolean inLeadingBlock = true;
+        str column;
+
+        while (columnEnumerator.moveNext())
+        {
+            column = columnEnumerator.current();
+
+            if (inLeadingBlock && (column == PartitionColumn || column == CompanyColumn))
+            {
+                continue;
+            }
+
+            inLeadingBlock = false;
+            businessColumns.addEnd(column);
+        }
+
+        return businessColumns;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>leadsWithCompany</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether DATAAREAID stands in the leading block of partition and company columns of a key.
+    /// </summary>
+    /// <param name = "_keyColumns">The stored key columns of an index</param>
+    /// <returns>true if the leading block carries the company column; otherwise, false.</returns>
+    public static boolean leadsWithCompany(str _keyColumns)
+    {
+        ListEnumerator columnEnumerator = SIMSTSizeIndexKeyNormaliser::columns(_keyColumns).getEnumerator();
+        str column;
+
+        while (columnEnumerator.moveNext())
+        {
+            column = columnEnumerator.current();
+
+            if (column == CompanyColumn)
+            {
+                return true;
+            }
+
+            if (column != PartitionColumn)
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isComplete</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a stored column list holds every column, that is, it was not cut to fit its field.
+    /// </summary>
+    /// <param name = "_columnList">The stored column list</param>
+    /// <returns>true if the list is complete; otherwise, false.</returns>
+    public static boolean isComplete(str _columnList)
+    {
+        return !strEndsWith(_columnList, CutMarker);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>storedList</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a column list as it fits its field: unchanged, or cut and ending with an ellipsis.
+    /// </summary>
+    /// <param name = "_columnList">The column list read from the SQL catalog</param>
+    /// <returns>The list to store</returns>
+    public static str storedList(str _columnList)
+    {
+        int fieldLength = new SysDictType(extendedTypeNum(SIMSTSizeIndexKeyColumns)).stringLen();
+
+        if (strLen(_columnList) <= fieldLength)
+        {
+            return _columnList;
+        }
+
+        return subStr(_columnList, 1, fieldLength - strLen(CutMarker)) + CutMarker;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canBeRepeated</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether an index may be reported as a repeat: a complete, enabled, non-unique, non-clustered key.
+    /// </summary>
+    /// <param name = "_sizeIndex">The catalog row</param>
+    /// <returns>true if the index may be reported; otherwise, false.</returns>
+    /// <remarks>
+    /// A key of PARTITION alone is never reported: with the partition column set aside nothing is left to compare.
+    /// </remarks>
+    public static boolean canBeRepeated(SIMSTSizeIndex _sizeIndex)
+    {
+        return !_sizeIndex.IsUnique
+            && !_sizeIndex.IsClustered
+            && !_sizeIndex.IsPrimaryKey
+            && SIMSTSizeIndexKeyNormaliser::isUsable(_sizeIndex)
+            && (SIMSTSizeIndexKeyNormaliser::leadsWithCompany(_sizeIndex.KeyColumns)
+                || SIMSTSizeIndexKeyNormaliser::businessColumnCount(_sizeIndex.KeyColumns) > 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isUsable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether an index takes part in a comparison: it exists, is enabled and its column lists are complete.
+    /// </summary>
+    /// <param name = "_sizeIndex">The catalog row</param>
+    /// <returns>true if the index can be compared; otherwise, false.</returns>
+    private static boolean isUsable(SIMSTSizeIndex _sizeIndex)
+    {
+        return !_sizeIndex.IsGone
+            && !_sizeIndex.IsDisabled
+            && _sizeIndex.KeyColumns
+            && SIMSTSizeIndexKeyNormaliser::isComplete(_sizeIndex.KeyColumns)
+            && SIMSTSizeIndexKeyNormaliser::isComplete(_sizeIndex.IncludedColumns);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>covers</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a wider index answers every query that a narrower index of the same table answers.
+    /// </summary>
+    /// <param name = "_wide">The index that may cover</param>
+    /// <param name = "_narrow">The index that may be covered</param>
+    /// <param name = "_clusteredColumns">The key columns of the clustered index of the table; every other index carries them</param>
+    /// <returns>true if the business key of the narrower index starts the wider one and its columns are carried; otherwise, false.</returns>
+    /// <remarks>
+    /// A filtered wider index covers nothing, because its filter may leave out rows the narrower index holds.
+    /// </remarks>
+    public static boolean covers(SIMSTSizeIndex _wide, SIMSTSizeIndex _narrow, Set _clusteredColumns)
+    {
+        if (_wide.RecId == _narrow.RecId
+            || _wide.HasFilter
+            || !SIMSTSizeIndexKeyNormaliser::isUsable(_wide)
+            || !SIMSTSizeIndexKeyNormaliser::isUsable(_narrow))
+        {
+            return false;
+        }
+
+        if (SIMSTSizeIndexKeyNormaliser::leadsWithCompany(_narrow.KeyColumns) != SIMSTSizeIndexKeyNormaliser::leadsWithCompany(_wide.KeyColumns)
+            || !SIMSTSizeIndexKeyNormaliser::startsWith(
+                SIMSTSizeIndexKeyNormaliser::businessColumns(_wide.KeyColumns),
+                SIMSTSizeIndexKeyNormaliser::businessColumns(_narrow.KeyColumns)))
+        {
+            return false;
+        }
+
+        return _wide.IsClustered || SIMSTSizeIndexKeyNormaliser::carriesIncluded(_wide, _narrow, _clusteredColumns);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>startsWith</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a list of columns starts with another list, column by column.
+    /// </summary>
+    /// <param name = "_columns">The longer list</param>
+    /// <param name = "_prefix">The list it should start with</param>
+    /// <returns>true if every column of the prefix stands at the same position; otherwise, false.</returns>
+    public static boolean startsWith(List _columns, List _prefix)
+    {
+        ListEnumerator columnEnumerator = _columns.getEnumerator();
+        ListEnumerator prefixEnumerator = _prefix.getEnumerator();
+
+        if (_prefix.elements() > _columns.elements())
+        {
+            return false;
+        }
+
+        while (prefixEnumerator.moveNext())
+        {
+            columnEnumerator.moveNext();
+
+            if (columnEnumerator.current() != prefixEnumerator.current())
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>carriesIncluded</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether every included column of a narrower index is a key, included or clustering column of a wider one.
+    /// </summary>
+    /// <param name = "_wide">The wider index</param>
+    /// <param name = "_narrow">The narrower index</param>
+    /// <param name = "_clusteredColumns">The key columns of the clustered index of the table</param>
+    /// <returns>true if the wider index carries every included column; PARTITION is not checked.</returns>
+    private static boolean carriesIncluded(SIMSTSizeIndex _wide, SIMSTSizeIndex _narrow, Set _clusteredColumns)
+    {
+        Set wideColumns = Set::union(_clusteredColumns, SIMSTSizeIndexKeyNormaliser::columnSet(_wide.KeyColumns));
+        ListEnumerator columnEnumerator = SIMSTSizeIndexKeyNormaliser::columns(_narrow.IncludedColumns).getEnumerator();
+        str column;
+
+        wideColumns = Set::union(wideColumns, SIMSTSizeIndexKeyNormaliser::columnSet(_wide.IncludedColumns));
+
+        while (columnEnumerator.moveNext())
+        {
+            column = columnEnumerator.current();
+
+            if (column != PartitionColumn && !wideColumns.in(column))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>columnSet</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the columns of a stored list as a set, without the direction mark of a descending key column.
+    /// </summary>
+    /// <param name = "_columnList">The stored column list</param>
+    /// <returns>A set of upper-case column names</returns>
+    public static Set columnSet(str _columnList)
+    {
+        Set columnSet = new Set(Types::String);
+        ListEnumerator columnEnumerator = SIMSTSizeIndexKeyNormaliser::columns(_columnList).getEnumerator();
+        str column;
+
+        while (columnEnumerator.moveNext())
+        {
+            column = columnEnumerator.current();
+
+            if (strEndsWith(column, DescendingSuffix))
+            {
+                column = subStr(column, 1, strLen(column) - strLen(DescendingSuffix));
+            }
+
+            columnSet.add(column);
+        }
+
+        return columnSet;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>businessColumnCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the business columns of a key.
+    /// </summary>
+    /// <param name = "_keyColumns">The stored key columns</param>
+    /// <returns>The number of columns after the partition and company block</returns>
+    public static int businessColumnCount(str _keyColumns)
+    {
+        return SIMSTSizeIndexKeyNormaliser::businessColumns(_keyColumns).elements();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

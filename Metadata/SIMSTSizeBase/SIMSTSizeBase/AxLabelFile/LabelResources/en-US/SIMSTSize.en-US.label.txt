@@ -1262,3 +1262,185 @@ WorkspaceKeepsData=%1 data
  ;Basis line of the Lean copy keeps card; %1 is the size with the unit.
 WorkspaceKeepsScope=Registry tables above the minimum record count: %1 kept
  ;Note line of the Lean copy keeps card; %1 is the number of kept tables.
+TableIndex=Table indexes
+TableIndexRun=Index collections
+FieldIndexName=Index
+FieldIndexNameHelp=Name of the index in the database.
+FieldAotIndexName=Index in the application
+FieldAotIndexNameHelp=Name of the index in the application metadata; empty when the application does not define the index.
+FieldIndexOwnerModel=Owner model
+FieldIndexOwnerModelHelp=Model that declares the index: the model of the table extension that adds it, otherwise the model of the table.
+FieldIndexIsClustered=Clustered
+FieldIndexIsClusteredHelp=Yes when the index is the clustered index that holds the rows of the table.
+FieldIndexIsUnique=Unique
+FieldIndexIsUniqueHelp=Yes when the index allows no two rows with the same key.
+FieldIndexIsPrimaryKey=Primary key
+FieldIndexIsPrimaryKeyHelp=Yes when the index is the primary key of the table.
+FieldIndexIsDisabled=Disabled
+FieldIndexIsDisabledHelp=Yes when the index is disabled in the database.
+FieldIndexSizeMB=Used size (MB)
+FieldIndexSizeMBHelp=Space the index uses in megabytes at its last collection.
+FieldIndexReservedMB=Reserved size (MB)
+FieldIndexReservedMBHelp=Space reserved for the index in megabytes at its last collection.
+FieldIndexRecordCount=Rows (approximate)
+FieldIndexRecordCountHelp=Approximate number of rows in the index at its last collection.
+FieldIndexFirstSeenDateTime=First collected
+FieldIndexFirstSeenDateTimeHelp=When a collection first found the index.
+FieldIndexLastSeenDateTime=Last collected
+FieldIndexLastSeenDateTimeHelp=When a collection last found the index.
+FieldIndexIsGone=Gone
+FieldIndexIsGoneHelp=Yes when the last collection of the table did not find the index in the database.
+FieldIndexGoneDateTime=Gone since
+FieldIndexGoneDateTimeHelp=When a collection first missed the index.
+FieldIndexRunStartDateTime=Started
+FieldIndexRunStartDateTimeHelp=When the index collection started.
+FieldIndexRunEndDateTime=Finished
+FieldIndexRunEndDateTimeHelp=When the index collection finished.
+FieldIndexRunTableCount=Tracked tables
+FieldIndexRunTableCountHelp=Number of tracked tables when the collection started.
+FieldIndexRunCollectedTableCount=Tables collected
+FieldIndexRunCollectedTableCountHelp=Number of tracked tables whose indexes the collection read.
+FieldIndexRunIndexCount=Indexes collected
+FieldIndexRunIndexCountHelp=Number of indexes the collection read.
+FieldIndexRunIsComplete=Fully collected
+FieldIndexRunIsCompleteHelp=No when the time limit stopped the collection before it read every tracked table; the next collection continues after the last table read.
+FieldIndexRunLastSchemaName=Last schema read
+FieldIndexRunLastSchemaNameHelp=SQL schema of the last table the collection read.
+FieldIndexRunLastTableName=Last table read
+FieldIndexRunLastTableNameHelp=Name of the last table the collection read.
+InfoIndexCollectionComplete=Indexes collected for all %1 tracked tables: %2 indexes.
+InfoIndexCollectionPartial=Indexes collected for %1 of %2 tracked tables: %3 indexes. The time limit stopped the collection; the next capture continues it.
+WarningIndexCollectionFailed=The index collection stopped with an error. The table sizes of this capture are stored.
+FieldIndexKeyColumns=Key columns
+ ;Label of the key columns of an index.
+FieldIndexKeyColumnsHelp=SQL columns of the index key in key order; DESC marks a descending column.
+ ;Help text of the key columns of an index.
+FieldIndexOwner=Owner
+ ;Column of the model that declares an index.
+FieldIndexOwnerHelp=Model that declares the index. An index that only the database has, such as one added by tuning, has no model.
+ ;Help text of the owner column of an index.
+FieldIndexSizeGb=Size, GB
+ ;Column of the used size of an index in gigabytes.
+FieldIndexSizeGbHelp=Space the index uses in gigabytes at its last collection. The clustered index holds the rows, so its size includes the data of the table.
+ ;Help text of the size column of an index.
+IndexOwnerNotInApplication=Database only
+ ;Owner text of an index that the application metadata does not define.
+IndexOwnerModelNotFound=Model not found
+ ;Owner text of an application index whose model the metadata does not name.
+MenuIndexesOfTable=Indexes
+ ;Menu item and button that open the indexes of a table.
+MenuIndexesOfTableHelp=Opens the indexes of the selected table with their key columns, owner model and size.
+ ;Help text of the menu item that opens the indexes of a table.
+FormIndexesOfTableCaption=Indexes of %1
+ ;Caption of the page of the indexes of one table; %1 is the table name.
+FieldTableSizeGb=Table size, GB
+ ;Header field of the size of a table at its snapshot.
+FieldTableSizeGbHelp=Reserved space of the table at its latest snapshot: data, indexes and unused space, in gigabytes.
+ ;Help text of the table size header field.
+FieldTableDataGb=Data, GB
+ ;Header field of the data of a table at its snapshot.
+FieldTableDataGbHelp=Space of the rows of the table at its latest snapshot, in gigabytes.
+ ;Help text of the data header field.
+FieldTableIndexesGb=Indexes, GB
+ ;Header field of the index space of a table at its snapshot.
+FieldTableIndexesGbHelp=Space of the indexes of the table at its latest snapshot, in gigabytes, as Table sizes counts it.
+ ;Help text of the indexes header field.
+FieldIndexesNotListedGb=Not in the list, GB
+ ;Header field of the space of a table that the listed indexes do not hold.
+FieldIndexesNotListedGbHelp=Data and indexes of the snapshot minus the listed indexes: XML and full-text indexes, and growth between the snapshot and the index collection.
+ ;Help text of the remainder header field.
+IndexesOfTableFreshness=Sizes: snapshot of %1. Indexes: collected on %2.
+ ;Line under the title of the indexes page; %1 is the snapshot moment, %2 the index collection moment.
+IndexesOfTableEmpty=This table has no index data yet. It appears with the next size snapshot.
+ ;Message of the indexes page when the table has no collected index.
+InfoIndexCollectionRunning=An index collection started at %1 is still running, so this one did not start.
+ ;Message when a second index collection finds one running.
+PrivilegeIndexView=View indexes of tables
+ ;Label of the privilege that opens the indexes of a table.
+PrivilegeIndexViewDescription=Open the indexes of a tracked table with their key columns, owner model and size
+ ;Description of the privilege that opens the indexes of a table.
+FieldIndexIncludedColumns=Included columns
+ ;Label of the included columns of an index.
+FieldIndexIncludedColumnsHelp=SQL columns that the index carries besides its key, in name order.
+ ;Help text of the included columns of an index.
+FieldIndexHasFilter=Filtered
+ ;Label of the flag of a filtered index.
+FieldIndexHasFilterHelp=The index holds only the rows that its filter condition selects.
+ ;Help text of the flag of a filtered index.
+FieldIndexFinding=Finding
+ ;Column of the advisor finding about an index.
+FieldIndexFindingHelp=Advisor finding about the index: the wider index that it repeats, or the narrower indexes that it covers.
+ ;Help text of the finding column of an index.
+IndexFindingRepeats=Repeats %1
+ ;Finding text of an index that a wider index repeats; %1 is the wider index.
+IndexFindingCovers=Covers %1
+ ;Finding text of an index that covers narrower indexes; %1 lists the narrower indexes.
+AdvIndexRepeatsCaption=%1 repeats %2
+ ;Caption of a finding about a repeated index; %1 is the narrower index, %2 the wider one.
+AdvEvidenceIndexRepeats=%1 (key %2, %3 GB) repeats %4 (key %5, %6 GB). Owner of %1: %7. PARTITION is left out of the comparison, DATAAREAID only when both keys carry it.
+ ;Evidence of a repeated index; %1 to %3 the narrower index, %4 to %6 the wider one, %7 the owner.
+AdvMeasureIndexesRepeated=Indexes repeated by a wider index
+ ;Measure of the repeated index rule: number of indexes.
+AdvMeasureIndexesRepeatedGB=Their size, GB
+ ;Measure of the repeated index rule: size of the repeated indexes.
+AdvSz31Title=Index repeats another index
+ ;Title of the rule about an index that a wider index repeats.
+AdvSz31Cause=Two indexes of the same table start with the same key columns in the same order, and the wider one also carries the included columns of the narrower one. The wider index can answer what the narrower one answers, but every insert and update pays for both.
+ ;Cause of the rule about a repeated index.
+AdvSz31Action=The owner of the narrower index removes it from its model in the next release. A change made only in SQL comes back at the next database synchronization.
+ ;Action of the rule about a repeated index.
+AdvSz31Where=The source of the model that declares the narrower index; for an index that only the database has, a support request to Microsoft with this evidence.
+ ;Where to act on a repeated index.
+AdvSz31Risk=Low. Check before the change that no query or code names the index in a hint, that month-end and year-end jobs run well on a test environment without it, and that no report reads the database outside the application.
+ ;Risk of the rule about a repeated index.
+AdvSz31Verify=After the release, capture a size snapshot. The finding closes itself when the narrower index is no longer in the database, and the index space of the table is down by about its size.
+ ;How to verify the rule about a repeated index.
+EdtUsageCount=Count
+ ;Label of the number of times SQL Server used an index.
+EdtUsageCountHelp=Number of times SQL Server read or wrote an index.
+ ;Help of the number of times SQL Server used an index.
+TableIndexUsage=Index reads and writes
+ ;Label of the table of the read and write counters of an index per capture.
+FieldIndexUsageSizeIndex=Index
+ ;Label of the reference from the counters to the index.
+FieldIndexUsageSizeIndexHelp=Index of a tracked table that the counters belong to.
+ ;Help of the reference from the counters to the index.
+FieldIndexUsageCaptureDateTime=Captured
+ ;Label of the moment the counters were captured.
+FieldIndexUsageCaptureDateTimeHelp=Date and time when the counters were read from SQL Server.
+ ;Help of the moment the counters were captured.
+FieldIndexUsageSqlStartDateTime=SQL Server started
+ ;Label of the start of SQL Server that the counters count from.
+FieldIndexUsageSqlStartDateTimeHelp=Date and time when SQL Server started; the counters count from this moment.
+ ;Help of the start of SQL Server that the counters count from.
+FieldIndexUsageReads=Reads
+ ;Label of the reads of an index since the SQL Server start.
+FieldIndexUsageReadsHelp=Seeks, scans and lookups of the index by user queries since SQL Server started.
+ ;Help of the reads of an index since the SQL Server start.
+FieldIndexUsageWrites=Writes
+ ;Label of the writes of an index since the SQL Server start.
+FieldIndexUsageWritesHelp=Inserts, updates and deletes that changed the index since SQL Server started.
+ ;Help of the writes of an index since the SQL Server start.
+FieldIndexUsageReadsSincePrevious=Reads since previous capture
+ ;Label of the reads of an index between two captures.
+FieldIndexUsageReadsSincePreviousHelp=Reads of the index since the previous capture; after a reset, all reads counted since SQL Server started.
+ ;Help of the reads of an index between two captures.
+FieldIndexUsageWritesSincePrevious=Writes since previous capture
+ ;Label of the writes of an index between two captures.
+FieldIndexUsageWritesSincePreviousHelp=Writes of the index since the previous capture; after a reset, all writes counted since SQL Server started.
+ ;Help of the writes of an index between two captures.
+FieldIndexUsageLastReadDateTime=Last read
+ ;Label of the last read of an index.
+FieldIndexUsageLastReadDateTimeHelp=Date and time of the last seek, scan or lookup of the index since SQL Server started.
+ ;Help of the last read of an index.
+FieldIndexUsageIsCounterReset=Counters reset
+ ;Label of the mark that the counters started again since the previous capture.
+FieldIndexUsageIsCounterResetHelp=SQL Server started again, or the database was copied or restored, since the previous capture, so the counters count from zero again.
+ ;Help of the mark that the counters started again since the previous capture.
+IndexDetailsGroup=Selected index
+ ;Caption of the group that shows the full names and columns of the selected index below the list.
+MenuAdvisorIndexFindingsHelpText=Advisor findings about indexes that another index of the same table repeats.
+MenuAdvisorIndexFindingsLabel=Index findings
+WorkspaceCardIndexFindingsCount=Open index findings: %1
+WorkspaceCardIndexSizeHelpText=Space used by the nonclustered indexes of the tracked tables, and the number of open advisor findings about indexes.
+WorkspaceCardTitleIndexSize=Tracked index size

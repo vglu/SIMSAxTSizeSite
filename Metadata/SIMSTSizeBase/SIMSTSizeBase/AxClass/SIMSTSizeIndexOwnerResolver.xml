@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeIndexOwnerResolver</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+using Microsoft.Dynamics.AX.Metadata.MetaModel;
+
+/// <summary>
+/// Resolves a SQL index to its application index and to the model that declares it.
+/// </summary>
+/// <remarks>
+/// An index added by a table extension belongs to the model of that extension, not to the model of the table.
+/// The owners of a table are read once and kept for the life of the instance.
+/// </remarks>
+public final class SIMSTSizeIndexOwnerResolver
+{
+    private const str SqlIndexPrefix = 'I_';
+    private const int SqlIndexNameLength = 40;
+    private const str TableOwnerKey = '';
+
+    private Map ownersByTable;
+    private Map modelsByExtension;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+        ownersByTable = new Map(Types::String, Types::Class);
+        modelsByExtension = new Map(Types::String, Types::String);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeIndexOwnerResolver construct()
+    {
+        return new SIMSTSizeIndexOwnerResolver();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>resolve</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the application index and the declaring model of a catalog row from its SQL index name.
+    /// </summary>
+    /// <param name = "_sizeIndex">The row; its index name is read, its application index and declaring model are set</param>
+    /// <remarks>
+    /// The table id in the SQL name decides the table, so the indexes of a derived table stored on its root table resolve too.
+    /// A name that matches no application index leaves both fields empty.
+    /// </remarks>
+    public void resolve(SIMSTSizeIndex _sizeIndex)
+    {
+        TableId     tableId = SIMSTSizeIndexOwnerResolver::tableIdOfSqlIndexName(_sizeIndex.IndexName);
+        DictTable   dictTable;
+        DictIndex   dictIndex;
+        str         sqlIndexName = strUpr(_sizeIndex.IndexName);
+        int         i;
+
+        _sizeIndex.AotIndexName = '';
+        _sizeIndex.OwnerModel = '';
+
+        if (!tableId)
+        {
+            return;
+        }
+
+        dictTable = new DictTable(tableId);
+
+        if (!dictTable)
+        {
+            return;
+        }
+
+        for (i = 1; i <= dictTable.indexCnt(); i++)
+        {
+            dictIndex = new DictIndex(tableId, dictTable.indexCnt2Id(i));
+
+            if (SIMSTSizeIndexOwnerResolver::sqlIndexName(tableId, dictIndex) == sqlIndexName)
+            {
+                _sizeIndex.AotIndexName = dictIndex.name();
+                _sizeIndex.OwnerModel = this.ownerModel(dictTable.name(), dictIndex.name());
+                return;
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sqlIndexName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the SQL name of an application index in upper case.
+    /// </summary>
+    /// <param name = "_tableId">The id of the table that declares the index</param>
+    /// <param name = "_dictIndex">The index</param>
+    /// <returns>The SQL name of the index</returns>
+    /// <remarks>
+    /// The runtime gives no SQL name for a disabled index; the name is then built as synchronization builds it.
+    /// </remarks>
+    public static str sqlIndexName(TableId _tableId, DictIndex _dictIndex)
+    {
+        str name = _dictIndex.name(DbBackend::Sql);
+
+        if (!name)
+        {
+            name = SqlIndexPrefix + int2Str(_tableId) + subStr(_dictIndex.name(), 1, SqlIndexNameLength);
+        }
+
+        return strUpr(name);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tableIdOfSqlIndexName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the table id that a SQL index name of an application index starts with.
+    /// </summary>
+    /// <param name = "_indexName">The SQL index name</param>
+    /// <returns>The table id; 0 when the name does not start with the prefix and a number</returns>
+    public static TableId tableIdOfSqlIndexName(str _indexName)
+    {
+        int prefixLength = strLen(SqlIndexPrefix);
+        int numberEnd = prefixLength;
+
+        if (!strStartsWith(strUpr(_indexName), SqlIndexPrefix))
+        {
+            return 0;
+        }
+
+        while (numberEnd < strLen(_indexName) && strFind(subStr(_indexName, numberEnd + 1, 1), '0123456789', 1, 10))
+        {
+            numberEnd++;
+        }
+
+        if (numberEnd == prefixLength)
+        {
+            return 0;
+        }
+
+        return str2Int(subStr(_indexName, prefixLength + 1, numberEnd - prefixLength));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ownerModel</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the model that declares an index of a table.
+    /// </summary>
+    /// <param name = "_tableName">The application name of the table</param>
+    /// <param name = "_indexName">The application name of the index</param>
+    /// <returns>The model of the extension that adds the index, otherwise the model of the table; empty when unknown</returns>
+    public str ownerModel(TableName _tableName, str _indexName)
+    {
+        Map owners = this.ownersOfTable(_tableName);
+        str indexKey = strUpr(_indexName);
+
+        if (owners.exists(indexKey))
+        {
+            return owners.lookup(indexKey);
+        }
+
+        return owners.lookup(TableOwnerKey);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ownersOfTable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Maps the upper-case name of every index added by an extension of a table to the model of that extension.
+    /// </summary>
+    /// <param name = "_tableName">The application name of the table</param>
+    /// <returns>The map; the empty key holds the model of the table</returns>
+    private Map ownersOfTable(TableName _tableName)
+    {
+        System.Collections.IEnumerable  extensions;
+        System.Collections.IEnumerator  extensionEnumerator;
+        System.Collections.IEnumerator  indexEnumerator;
+        AxTableExtension                extension;
+        AxTableIndex                    axIndex;
+        Map                             owners;
+        str                             extensionModel;
+
+        if (ownersByTable.exists(_tableName))
+        {
+            return ownersByTable.lookup(_tableName);
+        }
+
+        owners = new Map(Types::String, Types::String);
+        owners.insert(TableOwnerKey, SIMSTSizeIndexOwnerResolver::firstModel(_tableName, new AxTable().GetType()));
+
+        extensions = Microsoft.Dynamics.Ax.Xpp.MetadataSupport::GetTableExtensionsForTable(_tableName);
+        extensionEnumerator = extensions.GetEnumerator();
+
+        while (extensionEnumerator.MoveNext())
+        {
+            extension = extensionEnumerator.get_Current();
+            indexEnumerator = extension.Indexes.GetEnumerator();
+            extensionModel = '';
+
+            while (indexEnumerator.MoveNext())
+            {
+                axIndex = indexEnumerator.get_Current();
+
+                if (!extensionModel)
+                {
+                    extensionModel = this.extensionModel(extension.Name);
+                }
+
+                owners.insert(strUpr(axIndex.Name), extensionModel);
+            }
+        }
+
+        ownersByTable.insert(_tableName, owners);
+
+        return owners;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>extensionModel</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the model of a table extension.
+    /// </summary>
+    /// <param name = "_extensionName">The name of the table extension</param>
+    /// <returns>The model name; empty when unknown</returns>
+    /// <remarks>
+    /// The extension name does not tell the model, so the model is read from the metadata.
+    /// </remarks>
+    private str extensionModel(str _extensionName)
+    {
+        str model;
+
+        if (modelsByExtension.exists(_extensionName))
+        {
+            return modelsByExtension.lookup(_extensionName);
+        }
+
+        model = SIMSTSizeIndexOwnerResolver::firstModel(_extensionName, new AxTableExtension().GetType());
+        modelsByExtension.insert(_extensionName, model);
+
+        return model;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>firstModel</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the first model that the runtime metadata names for an element.
+    /// </summary>
+    /// <param name = "_elementName">The element name</param>
+    /// <param name = "_elementType">The metadata type of the element</param>
+    /// <returns>The model name; empty when the metadata names none, as for the tables of the kernel</returns>
+    private static str firstModel(str _elementName, System.Type _elementType)
+    {
+        System.Collections.IEnumerable  models;
+        System.Collections.IEnumerator  modelEnumerator;
+        ModelInfo                       modelInfo;
+        System.Exception                metadataException;
+
+        try
+        {
+            models = Microsoft.Dynamics.Ax.Xpp.MetadataSupport::GetModelsOfMetadataArtifact(_elementName, _elementType);
+            modelEnumerator = models.GetEnumerator();
+
+            if (modelEnumerator.MoveNext())
+            {
+                modelInfo = modelEnumerator.get_Current();
+                return modelInfo.Name;
+            }
+        }
+        catch (metadataException)
+        {
+            return '';
+        }
+
+        return '';
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

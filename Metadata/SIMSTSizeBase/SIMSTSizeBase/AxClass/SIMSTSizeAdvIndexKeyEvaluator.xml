@@ -1,0 +1,606 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAdvIndexKeyEvaluator</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds non-unique indexes whose key and included columns a wider index of the same table already carries.
+/// </summary>
+/// <remarks>
+/// Indexes of Microsoft models and application indexes of an unknown model are never reported.
+/// </remarks>
+[SIMSAdvEvaluatorAttribute('IndexKeyOverlap')]
+public final class SIMSTSizeAdvIndexKeyEvaluator extends SIMSAdvEvaluator
+{
+    public const str Kind = 'IndexKeyOverlap';
+    private const str SettingMinGB = 'MinGB';
+    private const str DedupPrefix = 'INDEX';
+
+    private Map ownersByModel;
+    private int found;
+    private real foundGB;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isApplicable</Name>
+				<Source><![CDATA[
+    public boolean isApplicable(SIMSAdvRuleContext _ctx)
+    {
+        SIMSTSizeIndex sizeIndex;
+
+        select firstonly RecId from sizeIndex
+            where sizeIndex.IsGone == NoYes::No;
+
+        return sizeIndex.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a draft for every index that another index of its table repeats.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <param name = "_sink">The collector of the drafts.</param>
+    public void evaluate(SIMSAdvRuleContext _ctx, SIMSAdvFindingSink _sink)
+    {
+        SIMSTSizeIndex sizeIndex;
+        Array tableIndexes = new Array(Types::Record);
+        real minMegabytes = _ctx.setting(SettingMinGB) * SIMSAdvConstants::MegabytesPerGigabyte;
+        str tableKey;
+        str currentTableKey;
+
+        while select sizeIndex
+            order by SchemaName, TableName
+            where sizeIndex.IsGone == NoYes::No
+        {
+            tableKey = sizeIndex.SchemaName + SIMSAdvConstants::KeySeparator + sizeIndex.TableName;
+
+            if (tableKey != currentTableKey)
+            {
+                this.evaluateTable(tableIndexes, minMegabytes, _ctx, _sink);
+                tableIndexes = new Array(Types::Record);
+                currentTableKey = tableKey;
+            }
+
+            tableIndexes.value(tableIndexes.lastIndex() + 1, sizeIndex.data());
+        }
+
+        this.evaluateTable(tableIndexes, minMegabytes, _ctx, _sink);
+        this.setMeasures(found, foundGB);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluateTable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a draft for every index of one table that another index of the table repeats.
+    /// </summary>
+    /// <param name = "_tableIndexes">The catalog rows of the table.</param>
+    /// <param name = "_minMegabytes">The smallest size of a reported index.</param>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <param name = "_sink">The collector of the drafts.</param>
+    private void evaluateTable(Array _tableIndexes, real _minMegabytes, SIMSAdvRuleContext _ctx, SIMSAdvFindingSink _sink)
+    {
+        SIMSTSizeIndex narrow;
+        SIMSTSizeIndex wide;
+        Set clusteredColumns = SIMSTSizeAdvIndexKeyEvaluator::clusteredColumns(_tableIndexes);
+        Set repeated = this.repeatedIndexes(_tableIndexes, _minMegabytes, clusteredColumns);
+        int i;
+
+        for (i = 1; i <= _tableIndexes.lastIndex(); i++)
+        {
+            narrow = _tableIndexes.value(i);
+
+            if (!repeated.in(narrow.RecId))
+            {
+                continue;
+            }
+
+            wide = this.closestCover(narrow, _tableIndexes, _minMegabytes, clusteredColumns, repeated);
+
+            if (wide.RecId)
+            {
+                _sink.add(this.draft(narrow, wide, _ctx));
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>repeatedIndexes</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the reportable indexes of one table that another index of the table covers.
+    /// </summary>
+    /// <param name = "_tableIndexes">The catalog rows of the table.</param>
+    /// <param name = "_minMegabytes">The smallest size of a reported index.</param>
+    /// <param name = "_clusteredColumns">The key columns of the clustered index of the table.</param>
+    /// <returns>A set of the record IDs of the repeated indexes.</returns>
+    private Set repeatedIndexes(Array _tableIndexes, real _minMegabytes, Set _clusteredColumns)
+    {
+        Set repeated = new Set(Types::Int64);
+        Set noneReported = new Set(Types::Int64);
+        SIMSTSizeIndex narrow;
+        int i;
+
+        for (i = 1; i <= _tableIndexes.lastIndex(); i++)
+        {
+            narrow = _tableIndexes.value(i);
+
+            if (this.isReportable(narrow, _minMegabytes)
+                && this.closestCover(narrow, _tableIndexes, _minMegabytes, _clusteredColumns, noneReported).RecId)
+            {
+                repeated.add(narrow.RecId);
+            }
+        }
+
+        return repeated;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>finalCover</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the index that a finding names as the cover of a repeated index of its table.
+    /// </summary>
+    /// <param name = "_narrow">The index that may be repeated.</param>
+    /// <param name = "_tableIndexes">The catalog rows of the table.</param>
+    /// <param name = "_minMegabytes">The smallest size of a reported index.</param>
+    /// <returns>The covering index; an empty buffer when the index is not reported.</returns>
+    private SIMSTSizeIndex finalCover(SIMSTSizeIndex _narrow, Array _tableIndexes, real _minMegabytes)
+    {
+        SIMSTSizeIndex none;
+        Set clusteredColumns = SIMSTSizeAdvIndexKeyEvaluator::clusteredColumns(_tableIndexes);
+        Set repeated = this.repeatedIndexes(_tableIndexes, _minMegabytes, clusteredColumns);
+
+        if (!repeated.in(_narrow.RecId))
+        {
+            return none;
+        }
+
+        return this.closestCover(_narrow, _tableIndexes, _minMegabytes, clusteredColumns, repeated);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>closestCover</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the index of the table that repeats a narrower index with the fewest business columns.
+    /// </summary>
+    /// <param name = "_narrow">The index that may be repeated.</param>
+    /// <param name = "_tableIndexes">The catalog rows of the table.</param>
+    /// <param name = "_minMegabytes">The smallest size of a reported index.</param>
+    /// <param name = "_clusteredColumns">The key columns of the clustered index of the table.</param>
+    /// <param name = "_repeated">The indexes reported as repeated, which are never named as the cover.</param>
+    /// <returns>The covering index; an empty buffer when none covers it.</returns>
+    /// <remarks>
+    /// Of two indexes that cover each other only the smaller one is reported, so a pair gives one finding.
+    /// </remarks>
+    private SIMSTSizeIndex closestCover(SIMSTSizeIndex _narrow, Array _tableIndexes, real _minMegabytes, Set _clusteredColumns, Set _repeated)
+    {
+        SIMSTSizeIndex wide;
+        SIMSTSizeIndex best;
+        int j;
+
+        for (j = 1; j <= _tableIndexes.lastIndex(); j++)
+        {
+            wide = _tableIndexes.value(j);
+
+            if (_repeated.in(wide.RecId) || !SIMSTSizeIndexKeyNormaliser::covers(wide, _narrow, _clusteredColumns))
+            {
+                continue;
+            }
+
+            if (SIMSTSizeIndexKeyNormaliser::covers(_narrow, wide, _clusteredColumns)
+                && this.isReportable(wide, _minMegabytes)
+                && SIMSTSizeAdvIndexKeyEvaluator::isReportedFirst(wide, _narrow))
+            {
+                continue;
+            }
+
+            if (!best.RecId || SIMSTSizeAdvIndexKeyEvaluator::isCloser(wide, best))
+            {
+                best = wide.data();
+            }
+        }
+
+        return best;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clusteredColumns</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the key columns of the clustered index of a table, which every other index of the table carries.
+    /// </summary>
+    /// <param name = "_tableIndexes">The catalog rows of the table.</param>
+    /// <returns>A set of upper-case column names; empty for a table without a clustered rowstore key.</returns>
+    private static Set clusteredColumns(Array _tableIndexes)
+    {
+        SIMSTSizeIndex sizeIndex;
+        int i;
+
+        for (i = 1; i <= _tableIndexes.lastIndex(); i++)
+        {
+            sizeIndex = _tableIndexes.value(i);
+
+            if (sizeIndex.IsClustered && SIMSTSizeIndexKeyNormaliser::isComplete(sizeIndex.KeyColumns))
+            {
+                return SIMSTSizeIndexKeyNormaliser::columnSet(sizeIndex.KeyColumns);
+            }
+        }
+
+        return new Set(Types::String);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isReportedFirst</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Decides which of two indexes that cover each other is reported: the smaller, then the later name.
+    /// </summary>
+    /// <param name = "_first">One index.</param>
+    /// <param name = "_second">The other index.</param>
+    /// <returns>true if the first index is the one reported; otherwise, false.</returns>
+    private static boolean isReportedFirst(SIMSTSizeIndex _first, SIMSTSizeIndex _second)
+    {
+        if (_first.SizeMB != _second.SizeMB)
+        {
+            return _first.SizeMB < _second.SizeMB;
+        }
+
+        return _first.IndexName > _second.IndexName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isCloser</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a covering index is closer to the repeated one than another: fewer business columns, then smaller.
+    /// </summary>
+    /// <param name = "_candidate">The covering index to compare.</param>
+    /// <param name = "_best">The closest covering index so far.</param>
+    /// <returns>true if the candidate is closer; otherwise, false.</returns>
+    private static boolean isCloser(SIMSTSizeIndex _candidate, SIMSTSizeIndex _best)
+    {
+        int candidateColumns = SIMSTSizeIndexKeyNormaliser::businessColumnCount(_candidate.KeyColumns);
+        int bestColumns = SIMSTSizeIndexKeyNormaliser::businessColumnCount(_best.KeyColumns);
+
+        if (candidateColumns != bestColumns)
+        {
+            return candidateColumns < bestColumns;
+        }
+
+        if (_candidate.SizeMB != _best.SizeMB)
+        {
+            return _candidate.SizeMB < _best.SizeMB;
+        }
+
+        return _candidate.IndexName < _best.IndexName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isReportable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether an index may be reported: its kind, its size and a party that can act on it.
+    /// </summary>
+    /// <param name = "_sizeIndex">The catalog row.</param>
+    /// <param name = "_minMegabytes">The smallest size of a reported index.</param>
+    /// <returns>true if the index may be reported; otherwise, false.</returns>
+    private boolean isReportable(SIMSTSizeIndex _sizeIndex, real _minMegabytes)
+    {
+        return _sizeIndex.SizeMB >= _minMegabytes
+            && SIMSTSizeIndexKeyNormaliser::canBeRepeated(_sizeIndex)
+            && this.hasActingOwner(_sizeIndex);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasActingOwner</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether an index is database-only or declared by a model that Microsoft does not publish.
+    /// </summary>
+    /// <param name = "_sizeIndex">The catalog row.</param>
+    /// <returns>false for an index of a Microsoft model or of an unknown model; otherwise, true.</returns>
+    private boolean hasActingOwner(SIMSTSizeIndex _sizeIndex)
+    {
+        SIMSAdvElementOwnerType owner;
+
+        if (!_sizeIndex.AotIndexName)
+        {
+            return true;
+        }
+
+        owner = this.ownerOfModel(_sizeIndex.OwnerModel);
+
+        return owner == SIMSAdvElementOwnerType::Sis || owner == SIMSAdvElementOwnerType::Other;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ownerRole</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns who acts on a reported index: Microsoft support for a database-only index, otherwise the partner of its model.
+    /// </summary>
+    /// <param name = "_sizeIndex">The catalog row.</param>
+    /// <returns>The role.</returns>
+    private SIMSAdvOwnerRoleType ownerRole(SIMSTSizeIndex _sizeIndex)
+    {
+        return _sizeIndex.AotIndexName ? SIMSAdvOwnerRoleType::Partner : SIMSAdvOwnerRoleType::MicrosoftSupport;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ownerOfModel</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the publisher kind of an installed model, reading the installed models once.
+    /// </summary>
+    /// <param name = "_modelName">The model name.</param>
+    /// <returns>The publisher kind; Unknown for an empty or not installed model.</returns>
+    private SIMSAdvElementOwnerType ownerOfModel(str _modelName)
+    {
+        if (!_modelName)
+        {
+            return SIMSAdvElementOwnerType::Unknown;
+        }
+
+        if (!ownersByModel)
+        {
+            ownersByModel = SIMSTSizeAdvIndexKeyEvaluator::installedModelOwners();
+        }
+
+        return ownersByModel.exists(strUpr(_modelName)) ? ownersByModel.lookup(strUpr(_modelName)) : SIMSAdvElementOwnerType::Unknown;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>installedModelOwners</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Maps the upper-case name of every installed model to the publisher kind of the model.
+    /// </summary>
+    /// <returns>A map from the model name to <c>SIMSAdvElementOwnerType</c>.</returns>
+    private static Map installedModelOwners()
+    {
+        Map owners = new Map(Types::String, Types::Enum);
+        System.Collections.IEnumerator moduleEnumerator = Microsoft.Dynamics.Ax.Xpp.MetadataSupport::GetInstalledModuleNamesInSortedOrder().GetEnumerator();
+        System.Collections.IEnumerable models;
+        System.Collections.IEnumerator modelEnumerator;
+        Microsoft.Dynamics.AX.Metadata.MetaModel.ModelInfo modelInfo;
+
+        while (moduleEnumerator.MoveNext())
+        {
+            models = Microsoft.Dynamics.Ax.Xpp.MetadataSupport::GetModelsInModuleSortedByDisplayName(CLRInterop::getAnyTypeForObject(moduleEnumerator.get_Current()));
+
+            if (CLRInterop::isNull(models))
+            {
+                continue;
+            }
+
+            modelEnumerator = models.GetEnumerator();
+
+            while (modelEnumerator.MoveNext())
+            {
+                modelInfo = modelEnumerator.get_Current() as Microsoft.Dynamics.AX.Metadata.MetaModel.ModelInfo;
+
+                if (!CLRInterop::isNull(modelInfo))
+                {
+                    owners.insert(strUpr(modelInfo.get_Name()), SIMSAdvElementOwner::ownerOfModel(modelInfo));
+                }
+            }
+        }
+
+        return owners;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>draft</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Builds the draft of a finding about an index that a wider index repeats.
+    /// </summary>
+    /// <param name = "_narrow">The repeated index.</param>
+    /// <param name = "_wide">The index that repeats it.</param>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <returns>The draft.</returns>
+    /// <remarks>
+    /// Only a database-only index counts toward the space the client can act on; the owner class of a model is not known yet.
+    /// The evidence holds numbers only: the record IDs of both catalog rows and the size of the wider index.
+    /// </remarks>
+    private SIMSAdvFindingDraft draft(SIMSTSizeIndex _narrow, SIMSTSizeIndex _wide, SIMSAdvRuleContext _ctx)
+    {
+        SIMSAdvFindingDraft draft = SIMSAdvFindingDraft::newFor(
+            SIMSAdvObjectType::Table,
+            SIMSTSizeAdvIndexKeyEvaluator::objectKey(_narrow.TableName, _narrow.RecId));
+        SIMSAdvOwnerRoleType role = this.ownerRole(_narrow);
+        real gigabytes = SIMSAdvConstants::gigabytes(_narrow.SizeMB);
+
+        found++;
+        foundGB += gigabytes;
+        draft.parmObjectCaption(strFmt("@SIMSTSize:AdvIndexRepeatsCaption", _narrow.IndexName, _wide.IndexName));
+        draft.parmMeasuredValue(gigabytes);
+        draft.parmThresholdValue(_ctx.setting(SettingMinGB));
+        draft.parmEffectGB(gigabytes);
+        draft.parmHasLocalEvidence(role == SIMSAdvOwnerRoleType::MicrosoftSupport);
+        draft.parmDedupKey(DedupPrefix + SIMSAdvConstants::KeySeparator + int642Str(_narrow.RecId));
+        draft.parmEvidenceData([_narrow.RecId, _wide.RecId, SIMSAdvConstants::gigabytes(_wide.SizeMB)]);
+        draft.setOwnerRole(role);
+
+        return draft;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>remeasure</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks again whether the index of an open finding is still reportable and repeated by another index of its table.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <param name = "_finding">The stored finding.</param>
+    /// <returns>Gone when the index left the database; otherwise, whether it is still repeated.</returns>
+    public SIMSAdvMeasureResult remeasure(SIMSAdvRuleContext _ctx, SIMSAdvFinding _finding)
+    {
+        SIMSTSizeIndex narrow;
+        SIMSTSizeIndex wide;
+        RecId narrowRecId = SIMSTSizeAdvIndexKeyEvaluator::indexOfObjectKey(_finding.ObjectKey);
+        Array tableIndexes = new Array(Types::Record);
+
+        select firstonly narrow
+            where narrow.RecId == narrowRecId
+               && narrow.IsGone == NoYes::No;
+
+        if (!narrow.RecId)
+        {
+            return SIMSAdvMeasureResult::gone();
+        }
+
+        while select wide
+            where wide.SchemaName == narrow.SchemaName
+               && wide.TableName == narrow.TableName
+               && wide.IsGone == NoYes::No
+        {
+            tableIndexes.value(tableIndexes.lastIndex() + 1, wide.data());
+        }
+
+        return SIMSAdvMeasureResult::newValue(
+            this.finalCover(narrow, tableIndexes, _ctx.setting(SettingMinGB) * SIMSAdvConstants::MegabytesPerGigabyte).RecId != 0,
+            SIMSAdvConstants::gigabytes(narrow.SizeMB),
+            0,
+            0,
+            SIMSTSizeAdvSizes::latestRunRef(),
+            SIMSTSizeAdvSizes::measuredAt());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evidenceText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Describes both indexes of a finding from their catalog rows: names, key columns, sizes and the declaring model.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The evidence text; the caption of the finding when a catalog row no longer exists.</returns>
+    public str evidenceText(SIMSAdvFinding _finding)
+    {
+        SIMSTSizeIndex narrow;
+        SIMSTSizeIndex wide;
+        RecId narrowRecId;
+        RecId wideRecId;
+        real wideGB;
+
+        [narrowRecId, wideRecId, wideGB] = _finding.EvidenceData;
+
+        select firstonly narrow
+            where narrow.RecId == narrowRecId;
+
+        select firstonly wide
+            where wide.RecId == wideRecId;
+
+        if (!narrow.RecId || !wide.RecId)
+        {
+            return _finding.ObjectCaption;
+        }
+
+        return strFmt("@SIMSTSize:AdvEvidenceIndexRepeats", narrow.IndexName, narrow.KeyColumns, _finding.MeasuredValue, wide.IndexName, wide.KeyColumns, wideGB, narrow.ownerName());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measureLabels</Name>
+				<Source><![CDATA[
+    public container measureLabels()
+    {
+        return ["@SIMSTSize:AdvMeasureIndexesRepeated", "@SIMSTSize:AdvMeasureIndexesRepeatedGB", ''];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>objectKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the object key of an index finding: the table name and the catalog record ID.
+    /// </summary>
+    /// <param name = "_tableName">The name of the table in the registry.</param>
+    /// <param name = "_indexRecId">The record ID of the catalog row of the index.</param>
+    /// <returns>The object key.</returns>
+    /// <remarks>
+    /// A table name and a SQL index name together may be longer than the key field, the record ID always fits.
+    /// </remarks>
+    public static SIMSAdvObjectKey objectKey(TableName _tableName, RecId _indexRecId)
+    {
+        return _tableName + SIMSAdvConstants::KeySeparator + int642Str(_indexRecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tableOfObjectKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the table name of an object key; a key without an index is the table name itself.
+    /// </summary>
+    /// <param name = "_objectKey">The object key of a size finding.</param>
+    /// <returns>The table name.</returns>
+    public static TableName tableOfObjectKey(SIMSAdvObjectKey _objectKey)
+    {
+        int separatorPosition = strScan(_objectKey, SIMSAdvConstants::KeySeparator, 1, strLen(_objectKey));
+
+        return separatorPosition ? subStr(_objectKey, 1, separatorPosition - 1) : _objectKey;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>indexOfObjectKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the catalog record ID of the index in an object key; zero for a table key.
+    /// </summary>
+    /// <param name = "_objectKey">The object key of a size finding.</param>
+    /// <returns>The record ID of the <c>SIMSTSizeIndex</c> row.</returns>
+    public static RecId indexOfObjectKey(SIMSAdvObjectKey _objectKey)
+    {
+        int separatorPosition = strScan(_objectKey, SIMSAdvConstants::KeySeparator, 1, strLen(_objectKey));
+
+        return separatorPosition ? str2Int64(subStr(_objectKey, separatorPosition + 1, strLen(_objectKey))) : 0;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

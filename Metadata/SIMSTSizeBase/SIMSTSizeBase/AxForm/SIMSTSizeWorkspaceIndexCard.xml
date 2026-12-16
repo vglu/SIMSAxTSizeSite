@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSTSizeWorkspaceIndexCard</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+[Form]
+public class SIMSTSizeWorkspaceIndexCard extends FormRun
+{
+}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+    public void init()
+    {
+        super();
+
+        this.showCard();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showCard</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the index size of the tracked tables and the number of open index findings.
+    /// </summary>
+    private void showCard()
+    {
+        SIMSTSizeWorkspaceFacts facts = SIMSTSizeWorkspaceFacts::construct();
+
+        Heading.text(SIMSTSizeWorkspaceFacts::gigabytesText(facts.indexSizeMb()));
+        Heading.helpText("@SIMSTSize:WorkspaceCardIndexSizeHelpText");
+        CardCaption.text("@SIMSTSize:WorkspaceCardTitleIndexSize");
+        CardCaption.helpText("@SIMSTSize:WorkspaceCardIndexSizeHelpText");
+        CardBasis.text(strFmt("@SIMSTSize:WorkspaceCardIndexFindingsCount", facts.indexFindingCount()));
+        CardNote.text(facts.snapshotNoteText());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="" />
+		<DataControls xmlns="" />
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources />
+	<Design>
+		<Pattern xmlns="">Custom</Pattern>
+		<Style xmlns="">FormPart</Style>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>Card</Name>
+				<ExtendedStyle>BusinessCard</ExtendedStyle>
+				<Pattern>BusinessCardIndicator</Pattern>
+				<PatternVersion>1.1</PatternVersion>
+				<Type>Group</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>Heading</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<ExtendedStyle>Heading</ExtendedStyle>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Label>@SIMSTSize:WorkspaceCardValue</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>CardCaption</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DisplayLength>34</DisplayLength>
+						<DisplayLengthMode>Fixed</DisplayLengthMode>
+						<Label>@SIMSTSize:WorkspaceCardCaption</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>CardBasis</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DisplayLength>34</DisplayLength>
+						<DisplayLengthMode>Fixed</DisplayLengthMode>
+						<Label>@SIMSTSize:WorkspaceCardBasis</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormActionPaneControl">
+						<Name>CardActionPane</Name>
+						<Type>ActionPane</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormButtonGroupControl">
+								<Name>CardButtonGroup</Name>
+								<Type>ButtonGroup</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormMenuFunctionButtonControl">
+										<Name>OpenPageButton</Name>
+										<AutoDeclaration>Yes</AutoDeclaration>
+										<Type>MenuFunctionButton</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<MenuItemName>SIMSTSizeAdvisorIndexFindings</MenuItemName>
+										<Text>@SIMSTSize:WorkspaceCardOpen</Text>
+									</AxFormControl>
+								</Controls>
+							</AxFormControl>
+						</Controls>
+						<Style>Strip</Style>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>CardNote</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<ExtendedStyle>businessCard_notes</ExtendedStyle>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DisplayLength>34</DisplayLength>
+						<DisplayLengthMode>Fixed</DisplayLengthMode>
+						<Label>@SIMSTSize:WorkspaceCardNote</Label>
+						<ShowLabel>No</ShowLabel>
+					</AxFormControl>
+				</Controls>
+				<AllowUserSetup>Restricted</AllowUserSetup>
+				<ArrangeMethod>None</ArrangeMethod>
+				<Style>Card</Style>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

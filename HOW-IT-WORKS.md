@@ -47,6 +47,12 @@ Solid arrows stay inside your environment. Dotted arrows are network calls; none
 - Advisor rules count rows of `BatchJob` and of data management projects (`SIMSTSizeAdvBatchJobBacklogEvaluator`, `SIMSTSizeAdvDmfProjectsEvaluator`).
 - **Check database access** (model SIMSAdvisorBase, `SIMSAdvDatabaseAccessProbe`) runs `SELECT TOP (1) 1` against the system views the add-on needs and stores only whether each one can be read.
 
+### Indexes (since 1.1)
+- After the sizes, every capture reads the indexes of the tracked tables in chunks, with a time limit: name, size, key and included columns (`SIMSTSizeIndexCollector`, table `SIMSTSizeIndex`). An index that disappears is marked as gone.
+- The owning model comes from the application metadata, including indexes added by a table extension. An index that exists only in SQL is shown as **Database only** (`SIMSTSizeIndexOwnerResolver`).
+- Read and write counters are taken from `sys.dm_db_index_usage_stats` together with the SQL Server start time, so a counter reset is recognised (`SIMSTSizeIndexUsageCollector`, table `SIMSTSizeIndexUsage`). No conclusion is drawn from them in 1.1.
+- Index names, sizes and counters are stored in your database and are not part of what can be sent to the portal.
+
 ## When it runs
 
 | Process | How it starts | Default schedule |
@@ -108,6 +114,7 @@ Default thresholds come from the rule file shipped with the model and can be cha
 | SZ-08 Data management projects pile up | Rows of `DMFDefinitionGroup`, size of `DMF*` tables | 10,000 rows or 1 GB |
 | SZ-12 Update history of orders takes space | `PURCHPARM*` and `SALESPARM*` tables | 1 GB or 1,000,000 rows |
 | SZ-23 A copy without transactions keeps a large table | Non-Microsoft table classed Kept | 1 GB and 1,000,000 rows |
+| SZ-31 Index repeats another index | A non-unique index whose key is the start of a wider index of the same table that also carries its included columns; indexes owned by Microsoft are not reported | See the rule |
 
 Each finding carries cause, evidence, effect in GB, who can act, what to do, risk and how the fix is verified. Two weekly checks also bring the findings into the standard Optimization advisor (`SIMSTSizeAdvisorSnapshotAgeRule`, `SIMSTSizeAdvisorFindingsRule`).
 

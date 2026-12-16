@@ -406,6 +406,87 @@ public final class SIMSTSizeWorkspaceFacts
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>indexSizeMb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sums the used size of the nonclustered indexes that the tables of the registry have now.
+    /// </summary>
+    /// <returns>The size in megabytes.</returns>
+    public SIMSTSizeSizeMB indexSizeMb()
+    {
+        SIMSTSizeIndex sizeIndex;
+        SIMSTSizeTable sizeTable;
+
+        select sum(SizeMB) from sizeIndex
+            where sizeIndex.IsGone == NoYes::No
+               && sizeIndex.IsClustered == NoYes::No
+            exists join sizeTable
+                where sizeTable.TableName == sizeIndex.TableName;
+
+        return sizeIndex.SizeMB;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>applyIndexFindings</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Limits a findings query to the findings of the rules that report indexes.
+    /// </summary>
+    /// <param name = "_ruleSource">The data source of <c>SIMSAdvRule</c> joined to the findings.</param>
+    public static void applyIndexFindings(QueryBuildDataSource _ruleSource)
+    {
+        QueryBuildRange range = _ruleSource.addRange(fieldNum(SIMSAdvRule, EvaluatorKind));
+
+        range.value(queryValue(SIMSTSizeAdvIndexKeyEvaluator::Kind));
+        range.status(RangeStatus::Locked);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>indexFindingCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the open index findings that the findings page lists for the current user.
+    /// </summary>
+    /// <returns>The number of findings.</returns>
+    public int64 indexFindingCount()
+    {
+        Query query = new Query();
+        QueryBuildDataSource findingSource = query.addDataSource(tableNum(SIMSAdvFinding));
+        QueryBuildDataSource ruleSource = findingSource.addDataSource(tableNum(SIMSAdvRule));
+        Args args = new Args();
+        QueryRun queryRun;
+        SIMSAdvFinding finding;
+
+        findingSource.addSelectionField(fieldNum(SIMSAdvFinding, RecId), SelectionField::Count);
+        ruleSource.joinMode(JoinMode::ExistsJoin);
+        ruleSource.relations(false);
+        ruleSource.addLink(fieldNum(SIMSAdvFinding, RuleId), fieldNum(SIMSAdvRule, RuleId));
+
+        args.parmEnumType(enumNum(SIMSAdvModuleType));
+        args.parmEnum(SIMSAdvModuleType::Size);
+        SIMSAdvFindingAccess::applyForCurrentUser(findingSource, ruleSource, args);
+        SIMSAdvFindingFilter::applyShow(findingSource, SIMSAdvFindingShowType::Open);
+        SIMSTSizeWorkspaceFacts::applyIndexFindings(ruleSource);
+
+        queryRun = new QueryRun(query);
+
+        if (!queryRun.next())
+        {
+            return 0;
+        }
+
+        finding = queryRun.get(tableNum(SIMSAdvFinding));
+
+        return finding.RecId;
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

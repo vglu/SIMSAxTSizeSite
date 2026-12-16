@@ -1,0 +1,415 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeIndex</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One row for each SQL index of a tracked table, with its size, flags and declaring model.
+/// </summary>
+public class SIMSTSizeIndex extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds the row of an index of a tracked table.
+    /// </summary>
+    /// <param name = "_schemaName">The SQL schema of the table</param>
+    /// <param name = "_tableName">The name of the table in the registry</param>
+    /// <param name = "_indexName">The SQL name of the index</param>
+    /// <param name = "_forUpdate">True to select the row for update</param>
+    /// <returns>The row; empty when the index is not in the catalog</returns>
+    public static SIMSTSizeIndex find(SysElementName _schemaName, TableName _tableName, SIMSTSizeIndexName _indexName, boolean _forUpdate = false)
+    {
+        SIMSTSizeIndex sizeIndex;
+
+        sizeIndex.selectForUpdate(_forUpdate);
+
+        select firstonly sizeIndex
+            where sizeIndex.SchemaName == _schemaName
+               && sizeIndex.TableName == _tableName
+               && sizeIndex.IndexName == _indexName;
+
+        return sizeIndex;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>purgeGone</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Deletes the rows of the indexes that have been gone since before a moment.
+    /// </summary>
+    /// <param name = "_cutoff">The moment; rows gone earlier are deleted</param>
+    /// <returns>The number of rows deleted</returns>
+    public static int64 purgeGone(utcdatetime _cutoff)
+    {
+        SIMSTSizeIndex  sizeIndex;
+        int64           removed;
+
+        ttsbegin;
+
+        delete_from sizeIndex
+            where sizeIndex.IsGone == NoYes::Yes
+               && sizeIndex.GoneDateTime < _cutoff;
+
+        removed = sizeIndex.rowCount();
+
+        ttscommit;
+
+        return removed;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tableTotals</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sums the used size of the indexes a table still has and finds when they were last collected.
+    /// </summary>
+    /// <param name = "_schemaName">The SQL schema of the table</param>
+    /// <param name = "_tableName">The name of the table in the registry</param>
+    /// <returns>A container of the size in megabytes and the latest collection moment</returns>
+    public static container tableTotals(SysElementName _schemaName, TableName _tableName)
+    {
+        SIMSTSizeIndex sizeIndex;
+
+        select sum(SizeMB), maxof(LastSeenDateTime) from sizeIndex
+            where sizeIndex.SchemaName == _schemaName
+               && sizeIndex.TableName == _tableName
+               && sizeIndex.IsGone == NoYes::No;
+
+        return [sizeIndex.SizeMB, sizeIndex.LastSeenDateTime];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the used size of the index in gigabytes, the unit of the pages.
+    /// </summary>
+    /// <returns>The size in gigabytes</returns>
+    public display SIMSTSizeSizeGb sizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(this.SizeMB);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ownerName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the model that declares the index, or says why no model is known.
+    /// </summary>
+    /// <returns>The model name, or the text for an index outside the application or of an unknown model</returns>
+    public display SIMSTSizeModelName ownerName()
+    {
+        if (this.OwnerModel)
+        {
+            return this.OwnerModel;
+        }
+
+        return this.AotIndexName ? "@SIMSTSize:IndexOwnerModelNotFound" : "@SIMSTSize:IndexOwnerNotInApplication";
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>One row for each SQL index of a tracked table, with its size and declaring model, written by SIMSTSizeIndexCollector. At most one row per index of the tracked tables (10,970 on a production copy of 3,089 tracked tables, under 0.02 GB); an index that disappears is marked gone and deleted by the snapshot retention of the parameters.</DeveloperDocumentation>
+	<FormRef>SIMSTSizeIndex</FormRef>
+	<Label>@SIMSTSize:TableIndex</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Main</TableGroup>
+	<TitleField1>TableName</TitleField1>
+	<TitleField2>IndexName</TitleField2>
+	<ReplacementKey>SchemaTableIndexIdx</ReplacementKey>
+	<CacheLookup>Found</CacheLookup>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>SchemaName</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>TableName</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IndexName</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>AotIndexName</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>KeyColumns</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IncludedColumns</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>OwnerModel</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IsClustered</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IsUnique</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IsPrimaryKey</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IsDisabled</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>HasFilter</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>SizeMB</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ReservedMB</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>RecordCount</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>FirstSeenDateTime</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>LastSeenDateTime</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IsGone</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>GoneDateTime</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>SchemaName</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SysElementName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldSchemaNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSchemaName</Label>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TableName</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TableName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTableNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTableName</Label>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>IndexName</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeIndexName</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>AotIndexName</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SysElementName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldAotIndexNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldAotIndexName</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>KeyColumns</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeIndexKeyColumns</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>IncludedColumns</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeIndexKeyColumns</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexIncludedColumnsHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexIncludedColumns</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>OwnerModel</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeModelName</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsClustered</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexIsClusteredHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexIsClustered</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsUnique</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexIsUniqueHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexIsUnique</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsPrimaryKey</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexIsPrimaryKeyHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexIsPrimaryKey</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsDisabled</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexIsDisabledHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexIsDisabled</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>HasFilter</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexHasFilterHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexHasFilter</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>SizeMB</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexSizeMBHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexSizeMB</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>ReservedMB</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexReservedMBHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexReservedMB</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>RecordCount</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeRecordCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexRecordCountHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexRecordCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>FirstSeenDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexFirstSeenDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexFirstSeenDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>LastSeenDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexLastSeenDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexLastSeenDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsGone</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexIsGoneHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexIsGone</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>GoneDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexGoneDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexGoneDateTime</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>SchemaTableIndexIdx</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>SchemaName</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>TableName</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>IndexName</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

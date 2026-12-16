@@ -40,7 +40,7 @@ public class SIMSTSizeSnapshotCleanupService extends SysOperationServiceBase
 				<Name>purgeExpired</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Deletes the snapshot rows and the capture rows that are older than the retention.
+    /// Deletes the snapshot rows, the capture rows, the index counters and the indexes gone before the retention.
     /// A capture calls it after it wrote its rows.
     /// </summary>
     /// <returns>The number of snapshot rows deleted; 0 when the retention is not set.</returns>
@@ -82,6 +82,10 @@ public class SIMSTSizeSnapshotCleanupService extends SysOperationServiceBase
 
         delete_from run
             where run.SnapshotDateTime < cutoff;
+
+        SIMSTSizeIndexUsage::purgeBefore(cutoff);
+        SIMSTSizeIndex::purgeGone(cutoff);
+        SIMSTSizeIndexRun::purgeBefore(cutoff);
 
         ttscommit;
 

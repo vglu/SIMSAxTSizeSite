@@ -183,7 +183,6 @@ public class SIMSTSizeTable extends common
 	</SubscriberAccessLevel>
 	<TableGroup>Main</TableGroup>
 	<TitleField1>TableName</TitleField1>
-	<TitleField2>TotalSize</TitleField2>
 	<AllowRowVersionChangeTracking>Yes</AllowRowVersionChangeTracking>
 	<CacheLookup>Found</CacheLookup>
 	<CreatedDateTime>Yes</CreatedDateTime>

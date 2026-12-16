@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeIndexUsageCollector</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Stores the read and write counters that SQL Server keeps for the indexes of the tracked tables, once per capture.
+/// </summary>
+/// <remarks>
+/// SQL Server counts from its last start; a new start or a lower counter than at the previous capture is stored as a reset.
+/// The capture is silent: without permission to read the counters it stores nothing and shows no message.
+/// </remarks>
+public final class SIMSTSizeIndexUsageCollector
+{
+    private const str KeySeparator = '.';
+    private const str DefaultSchemaName = 'dbo';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeIndexUsageCollector construct()
+    {
+        return new SIMSTSizeIndexUsageCollector();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collect</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the counters from SQL Server and stores those of the indexes of the tracked tables.
+    /// </summary>
+    /// <returns>The number of rows stored; 0 when the counters cannot be read.</returns>
+    /// <remarks>
+    /// The rows are written in a transaction of their own, so the caller must not hold a transaction.
+    /// </remarks>
+    public int collect()
+    {
+        int infologLine = infologLine();
+        utcdatetime sqlStart;
+        Map counters = new Map(Types::String, Types::Container);
+
+        try
+        {
+            sqlStart = this.readCounters(counters);
+        }
+        catch (Exception::Error)
+        {
+            infolog.clear(infologLine);
+            return 0;
+        }
+        catch (Exception::CLRError)
+        {
+            infolog.clear(infologLine);
+            return 0;
+        }
+
+        return this.store(DateTimeUtil::getSystemDateTime(), sqlStart, counters);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readCounters</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Copies the counters of this database to a temporary table first and only then names their indexes.
+    /// </summary>
+    /// <param name = "_counters">The map from <c>indexKey</c> to the names and counters of an index that receives the counters.</param>
+    /// <returns>The SQL Server start; empty when SQL Server counted no index.</returns>
+    /// <remarks>
+    /// A direct join of the usage view to the catalog views reads far more pages than the copy.
+    /// The statement runs on the session connection, so it turns row counts on again before its last query and ends there.
+    /// SQL Server keeps local times; they are returned in UTC. The driver requires the columns to be read in their order.
+    /// </remarks>
+    private utcdatetime readCounters(Map _counters)
+    {
+        Connection connection = new Connection();
+        Statement statement = connection.createStatement();
+        ResultSet resultSet;
+        utcdatetime sqlStart;
+        container counters;
+
+        resultSet = statement.executeQueryWithParameters(
+            'SET NOCOUNT ON; '
+            + 'DECLARE @offset int = DATEDIFF(second, SYSDATETIME(), SYSUTCDATETIME()); '
+            + 'IF OBJECT_ID(N\'tempdb..#SIMSTSizeIndexUsage\') IS NOT NULL DROP TABLE #SIMSTSizeIndexUsage; '
+            + 'SELECT u.object_id, u.index_id, CAST(u.user_seeks + u.user_scans + u.user_lookups AS bigint) AS reads, '
+            + 'CAST(u.user_updates AS bigint) AS writes, '
+            + '(SELECT MAX(v.lastRead) FROM (VALUES (u.last_user_seek), (u.last_user_scan), (u.last_user_lookup)) AS v(lastRead) WHERE v.lastRead IS NOT NULL) AS lastRead '
+            + 'INTO #SIMSTSizeIndexUsage FROM sys.dm_db_index_usage_stats u WHERE u.database_id = DB_ID() AND u.index_id > 0; '
+            + 'SET NOCOUNT OFF; '
+            + 'SELECT s.name, t.name, i.name, c.reads, c.writes, '
+            + 'ISNULL(DATEADD(second, @offset, c.lastRead), \'19000101\'), '
+            + '(SELECT DATEADD(second, @offset, sqlserver_start_time) FROM sys.dm_os_sys_info) '
+            + 'FROM #SIMSTSizeIndexUsage c '
+            + 'JOIN sys.indexes i ON i.object_id = c.object_id AND i.index_id = c.index_id '
+            + 'JOIN sys.tables t ON t.object_id = c.object_id '
+            + 'JOIN sys.schemas s ON s.schema_id = t.schema_id;',
+            SqlParams::create());
+
+        while (resultSet.next())
+        {
+            counters = [resultSet.getString(1), resultSet.getString(2), resultSet.getString(3), resultSet.getInt64(4), resultSet.getInt64(5), resultSet.getDateTime(6)];
+            sqlStart = resultSet.getDateTime(7);
+            _counters.insert(SIMSTSizeIndexUsageCollector::indexKey(conPeek(counters, 1), conPeek(counters, 2), conPeek(counters, 3)), counters);
+        }
+
+        resultSet.close();
+        statement.close();
+
+        return sqlStart;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>store</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Stores the counters of the indexes of the tracked tables with their growth since the previous capture.
+    /// </summary>
+    /// <param name = "_captureDateTime">The moment of the capture.</param>
+    /// <param name = "_sqlStartDateTime">The SQL Server start the counters count from; empty when it cannot be read.</param>
+    /// <param name = "_countersByIndex">A map from <c>indexKey</c> to schema, SQL table and index name, reads, writes and the last read.</param>
+    /// <returns>The number of rows stored.</returns>
+    public int store(utcdatetime _captureDateTime, utcdatetime _sqlStartDateTime, Map _countersByIndex)
+    {
+        SIMSTSizeIndex sizeIndex;
+        SIMSTSizeIndexUsage indexUsage;
+        RecordInsertList insertList = new RecordInsertList(tableNum(SIMSTSizeIndexUsage));
+        MapEnumerator counterEnumerator = _countersByIndex.getEnumerator();
+        Map previous = new Map(Types::Int64, Types::Container);
+        Map registryNames = new Map(Types::String, Types::String);
+        utcdatetime previousStart;
+        SysElementName schemaName;
+        str sqlTableName;
+        str indexName;
+        SIMSTSizeUsageCount reads;
+        SIMSTSizeUsageCount writes;
+        utcdatetime lastRead;
+        int stored;
+
+        if (!_countersByIndex.elements())
+        {
+            return 0;
+        }
+
+        previousStart = SIMSTSizeIndexUsageCollector::previousCapture(_captureDateTime, previous);
+
+        while (counterEnumerator.moveNext())
+        {
+            [schemaName, sqlTableName, indexName, reads, writes, lastRead] = counterEnumerator.currentValue();
+
+            select firstonly RecId from sizeIndex
+                where sizeIndex.SchemaName == schemaName
+                   && sizeIndex.TableName == SIMSTSizeIndexUsageCollector::registryName(schemaName, sqlTableName, registryNames)
+                   && sizeIndex.IndexName == indexName
+                   && sizeIndex.IsGone == NoYes::No;
+
+            if (!sizeIndex.RecId)
+            {
+                continue;
+            }
+
+            indexUsage.clear();
+            indexUsage.SizeIndex = sizeIndex.RecId;
+            indexUsage.CaptureDateTime = _captureDateTime;
+            indexUsage.SqlStartDateTime = _sqlStartDateTime;
+            indexUsage.Reads = reads;
+            indexUsage.Writes = writes;
+            indexUsage.LastReadDateTime = lastRead;
+            SIMSTSizeIndexUsageCollector::setGrowth(indexUsage, previousStart, previous);
+            insertList.add(indexUsage);
+            stored++;
+        }
+
+        ttsbegin;
+        insertList.insertDatabase();
+        ttscommit;
+
+        return stored;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>registryName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the name under which the registry tracks a SQL table: the application table name, otherwise the SQL name.
+    /// </summary>
+    /// <param name = "_schemaName">The SQL schema of the table.</param>
+    /// <param name = "_sqlTableName">The SQL name of the table.</param>
+    /// <param name = "_registryNames">The names resolved so far, by schema and SQL name.</param>
+    /// <returns>The registry name.</returns>
+    private static TableName registryName(SysElementName _schemaName, str _sqlTableName, Map _registryNames)
+    {
+        SqlDictionary dictionary;
+        str tableKey = strUpr(_schemaName + KeySeparator + _sqlTableName);
+
+        if (!_registryNames.exists(tableKey))
+        {
+            if (_schemaName == DefaultSchemaName)
+            {
+                select firstonly name from dictionary
+                    where dictionary.fieldId == 0
+                       && dictionary.sqlName == _sqlTableName;
+            }
+
+            _registryNames.insert(tableKey, dictionary.name ? dictionary.name : _sqlTableName);
+        }
+
+        return _registryNames.lookup(tableKey);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>previousCapture</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the counters of the newest capture before a moment.
+    /// </summary>
+    /// <param name = "_before">The moment of the new capture.</param>
+    /// <param name = "_counters">The map from the catalog record ID to reads and writes that receives the counters.</param>
+    /// <returns>The SQL Server start of that capture; empty when there is no earlier capture.</returns>
+    private static utcdatetime previousCapture(utcdatetime _before, Map _counters)
+    {
+        SIMSTSizeIndexUsage indexUsage;
+        utcdatetime previousCaptureDateTime;
+        utcdatetime previousStart;
+
+        select maxof(CaptureDateTime) from indexUsage
+            where indexUsage.CaptureDateTime < _before;
+
+        previousCaptureDateTime = indexUsage.CaptureDateTime;
+
+        if (previousCaptureDateTime == utcDateTimeNull())
+        {
+            return previousStart;
+        }
+
+        while select SizeIndex, Reads, Writes, SqlStartDateTime from indexUsage
+            where indexUsage.CaptureDateTime == previousCaptureDateTime
+        {
+            previousStart = indexUsage.SqlStartDateTime;
+            _counters.insert(indexUsage.SizeIndex, [indexUsage.Reads, indexUsage.Writes]);
+        }
+
+        return previousStart;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setGrowth</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the reads and writes since the previous capture and marks a reset of the counters.
+    /// </summary>
+    /// <param name = "_indexUsage">The new row with its counters.</param>
+    /// <param name = "_previousStart">The SQL Server start of the previous capture.</param>
+    /// <param name = "_previous">A map from the catalog record ID to the reads and writes of the previous capture.</param>
+    /// <remarks>
+    /// An index without a row at the previous capture had no reads or writes then, so all its counts are new.
+    /// </remarks>
+    private static void setGrowth(SIMSTSizeIndexUsage _indexUsage, utcdatetime _previousStart, Map _previous)
+    {
+        SIMSTSizeUsageCount previousReads;
+        SIMSTSizeUsageCount previousWrites;
+        boolean isRestart = _previousStart != utcDateTimeNull()
+            && _indexUsage.SqlStartDateTime != utcDateTimeNull()
+            && _previousStart != _indexUsage.SqlStartDateTime;
+
+        if (!isRestart && _previous.exists(_indexUsage.SizeIndex))
+        {
+            [previousReads, previousWrites] = _previous.lookup(_indexUsage.SizeIndex);
+        }
+
+        _indexUsage.IsCounterReset = isRestart || _indexUsage.Reads < previousReads || _indexUsage.Writes < previousWrites
+            ? NoYes::Yes
+            : NoYes::No;
+
+        if (_indexUsage.IsCounterReset)
+        {
+            previousReads = 0;
+            previousWrites = 0;
+        }
+
+        _indexUsage.ReadsSincePrevious = _indexUsage.Reads - previousReads;
+        _indexUsage.WritesSincePrevious = _indexUsage.Writes - previousWrites;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>indexKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the key that names an index of a table in SQL Server.
+    /// </summary>
+    /// <param name = "_schemaName">The SQL schema of the table.</param>
+    /// <param name = "_sqlTableName">The SQL name of the table.</param>
+    /// <param name = "_indexName">The SQL name of the index.</param>
+    /// <returns>The upper-case key.</returns>
+    public static str indexKey(str _schemaName, str _sqlTableName, str _indexName)
+    {
+        return strUpr(_schemaName + KeySeparator + _sqlTableName + KeySeparator + _indexName);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

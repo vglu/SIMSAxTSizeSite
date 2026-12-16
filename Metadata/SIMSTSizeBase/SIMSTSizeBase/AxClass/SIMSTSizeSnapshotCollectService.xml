@@ -15,7 +15,7 @@ public class SIMSTSizeSnapshotCollectService extends SysOperationServiceBase
 				<Name>collect</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Captures the sizes in the mode of the contract, then evaluates the advisor rules.
+    /// Captures the sizes in the mode of the contract and the indexes, evaluates the rules and stores the index counters.
     /// </summary>
     /// <param name = "_contract">The contract.</param>
     public void collect(SIMSTSizeSnapshotCollectContract _contract)
@@ -62,7 +62,9 @@ public class SIMSTSizeSnapshotCollectService extends SysOperationServiceBase
             retry;
         }
 
+        this.collectIndexes();
         SIMSTSizeAdvModule::evaluateAfterCapture();
+        SIMSTSizeIndexUsageCollector::construct().collect();
 
         if (doneMessage)
         {
@@ -74,6 +76,41 @@ public class SIMSTSizeSnapshotCollectService extends SysOperationServiceBase
         if (totalsMessage)
         {
             info(totalsMessage);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collectIndexes</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Collects the indexes of the tracked tables before the rules read them and tells how far it got.
+    /// </summary>
+    /// <remarks>
+    /// An error of the index collection is shown as a warning, so the stored size capture stays a success.
+    /// </remarks>
+    protected void collectIndexes()
+    {
+        try
+        {
+            info(SIMSTSizeIndexCollector::construct().collect().resultMessage());
+        }
+        catch (Exception::Error)
+        {
+            warning("@SIMSTSize:WarningIndexCollectionFailed");
+        }
+        catch (Exception::CLRError)
+        {
+            warning("@SIMSTSize:WarningIndexCollectionFailed");
+        }
+        catch (Exception::DuplicateKeyException)
+        {
+            warning("@SIMSTSize:WarningIndexCollectionFailed");
+        }
+        catch (Exception::UpdateConflict)
+        {
+            warning("@SIMSTSize:WarningIndexCollectionFailed");
         }
     }
 

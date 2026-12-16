@@ -11,6 +11,9 @@
 			<Name>SIMSTSizeTableView</Name>
 		</AxSecurityPrivilegeReference>
 		<AxSecurityPrivilegeReference>
+			<Name>SIMSTSizeIndexView</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
 			<Name>SIMSTSizeCopyReadinessView</Name>
 		</AxSecurityPrivilegeReference>
 		<AxSecurityPrivilegeReference>

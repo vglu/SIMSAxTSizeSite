@@ -176,9 +176,21 @@ public final class SIMSTSizeAdvModule extends SIMSAdvModuleBase
 			<Method>
 				<Name>relatedPage</Name>
 				<Source><![CDATA[
+    /// <summary>
+    /// Returns the page of a table finding: the indexes of the table for an index finding, otherwise Table sizes.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The page; null when the finding is not about a table.</returns>
     public SIMSAdvPageLink relatedPage(SIMSAdvFinding _finding)
     {
-        return _finding.ObjectType == SIMSAdvObjectType::Table ? SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeTable)) : null;
+        if (_finding.ObjectType != SIMSAdvObjectType::Table)
+        {
+            return null;
+        }
+
+        return SIMSTSizeAdvIndexKeyEvaluator::indexOfObjectKey(_finding.ObjectKey)
+            ? SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeIndex))
+            : SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeTable));
     }
 
 ]]></Source>
@@ -187,14 +199,14 @@ public final class SIMSTSizeAdvModule extends SIMSAdvModuleBase
 				<Name>relatedRecord</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Returns the registry row of the table of a finding about a table.
+    /// Returns the registry row of the table of a finding about a table or about one of its indexes.
     /// </summary>
     /// <param name = "_finding">The finding.</param>
     /// <returns>The <c>SIMSTSizeTable</c> row; null when the finding is not about a table.</returns>
     public Common relatedRecord(SIMSAdvFinding _finding)
     {
         SIMSTSizeTable sizeTable;
-        TableName tableName = _finding.ObjectKey;
+        TableName tableName = SIMSTSizeAdvIndexKeyEvaluator::tableOfObjectKey(_finding.ObjectKey);
 
         if (_finding.ObjectType != SIMSAdvObjectType::Table || !tableName)
         {
@@ -348,12 +360,13 @@ public final class SIMSTSizeAdvModule extends SIMSAdvModuleBase
 				<Name>refreshOpenFindingCounts</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Stores on every registry row the number of open size findings about the table.
+    /// Stores on every registry row the number of open size findings about the table and its indexes.
     /// </summary>
     public static void refreshOpenFindingCounts()
     {
         SIMSTSizeTable sizeTable;
         SIMSAdvFinding finding;
+        TableName tableName;
         int openCount;
 
         ttsbegin;
@@ -369,10 +382,11 @@ public final class SIMSTSizeAdvModule extends SIMSAdvModuleBase
                && finding.ObjectType == SIMSAdvObjectType::Table
         {
             openCount = any2int(finding.RecId);
+            tableName = SIMSTSizeAdvIndexKeyEvaluator::tableOfObjectKey(finding.ObjectKey);
 
             update_recordset sizeTable
-                setting OpenFindingCount = openCount
-                where sizeTable.TableName == finding.ObjectKey;
+                setting OpenFindingCount = sizeTable.OpenFindingCount + openCount
+                where sizeTable.TableName == tableName;
         }
 
         ttscommit;

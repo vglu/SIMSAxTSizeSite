@@ -34,6 +34,11 @@ One row per table and day. Days between two captures are filled by linear interp
 
 ![Daily size series of one table](docs/images/05-daily-series.png)
 
+### Indexes: what is inside that "index size" number
+Open any table and see its indexes: size, key columns and who owns each one, whether Microsoft, a table extension, or nobody in the code at all because it was created directly in the database. The advisor points at indexes that repeat another index of the same table, with the size, the evidence and who can act. Table size never drops or changes an index.
+
+![Indexes of a table, with owners and repeated indexes](docs/images/09-indexes.png)
+
 ### Advisor findings
 Rules check the stored sizes and raise findings with cause, evidence, effect in GB, who can act, and what to do. Examples: the database grows, old batch jobs take space, data management projects pile up, tuning advisor tables take space, a copy without transactions keeps a large table.
 
@@ -64,7 +69,7 @@ No data about your tables leaves the environment unless an administrator enters 
 How the add-on measures, what it stores and what it sends: [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
 
 ## Roadmap
-Next: 1.1: index sizes, index owners and findings for indexes that repeat another one. 1.2: index usage, including indexes nobody reads. Full list: [ROADMAP.md](ROADMAP.md).
+New in 1.1: indexes. Next, 1.2: index usage, including indexes nobody reads. What changed in each version: [CHANGELOG.md](CHANGELOG.md). Full list: [ROADMAP.md](ROADMAP.md).
 
 ## Models
 SIMSFoundation, SIMSAdvisorBase, SIMSTSizeBase. Besides these, they need Microsoft models only. Interface language: English (en-US).
