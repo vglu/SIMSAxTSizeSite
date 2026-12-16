@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityRole xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeTableSizeAnalyst</Name>
+	<Description>@SIMSTSize:RoleAnalystHelp</Description>
+	<Label>@SIMSTSize:RoleAnalyst</Label>
+	<DirectAccessPermissions />
+	<Duties>
+		<AxSecurityDutyReference>
+			<Name>SIMSTSizeAnalysisInquire</Name>
+		</AxSecurityDutyReference>
+		<AxSecurityDutyReference>
+			<Name>SIMSTSizeAnalysisMaintain</Name>
+		</AxSecurityDutyReference>
+		<AxSecurityDutyReference>
+			<Name>SIMSAdvAdvisorInquire</Name>
+		</AxSecurityDutyReference>
+		<AxSecurityDutyReference>
+			<Name>SIMSAdvAdvisorMaintain</Name>
+		</AxSecurityDutyReference>
+	</Duties>
+	<Privileges />
+	<SubRoles />
+</AxSecurityRole>

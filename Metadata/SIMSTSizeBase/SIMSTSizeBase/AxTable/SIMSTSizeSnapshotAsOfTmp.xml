@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotAsOfTmp</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The size of a table at a capture, in memory, with the size before it and the change.
+/// The page of the size snapshots and the send to the portal read it.
+/// </summary>
+public class SIMSTSizeSnapshotAsOfTmp extends common
+{
+}
+]]></Declaration>
+		<Methods />
+	</SourceCode>
+	<Label>@SIMSTSize:TableSnapshotAsOfTmp</Label>
+	<TitleField1>TableName</TitleField1>
+	<TitleField2>TotalSize</TitleField2>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<TableType>InMemory</TableType>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TableName</Name>
+			<ExtendedDataType>TableName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTableNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTableName</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>SchemaName</Name>
+			<ExtendedDataType>SysElementName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldSchemaNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSchemaName</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>SnapshotDateTime</Name>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldValueMeasuredHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldValueMeasured</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>RecordCount</Name>
+			<ExtendedDataType>SIMSTSizeRecordCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldRecordCountHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldRecordCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>DataSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldDataSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldDataSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>IndexSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>TotalSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTotalSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTotalSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>PreviousTotalSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldPreviousTotalSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldPreviousTotalSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>ChangeSize</Name>
+			<HelpText>@SIMSTSize:FieldChangeSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldChangeSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>ChangePercent</Name>
+			<HelpText>@SIMSTSize:FieldChangePercentHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldChangePercent</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Changed</Name>
+			<HelpText>@SIMSTSize:FieldChangedHelp</HelpText>
+			<Label>@SIMSTSize:FieldChanged</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>TableIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>SchemaName</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>TableName</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

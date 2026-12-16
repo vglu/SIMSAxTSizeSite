@@ -1,0 +1,1187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeRecommendationSyncService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+using Newtonsoft.Json.Linq;
+
+/// <summary>
+/// Downloads the recommendations and table groups from the SIMSTSize portal into the local cache
+/// tables.
+/// </summary>
+/// <remarks>
+/// The feed is public and carries no customer data. Matching a recommendation to a table of this
+/// system happens here in D365 (see SIMSTSizeRecommendationMatcher), so table names never leave the system.
+/// The cache is replaced as a whole in one transaction: a feed that cannot be read leaves the previous
+/// recommendations untouched.
+/// </remarks>
+public final class SIMSTSizeRecommendationSyncService extends SysOperationServiceBase
+{
+    // A "not modified" answer means the cache already holds the current feed.
+    #define.HttpNotModified(304)
+
+    // The portal throttles its routes; 429 is an instruction to wait, not a failure.
+    #define.HttpTooManyRequests(429)
+    #define.MaxFeedAttempts(5)
+    #define.RetryBaseWaitMs(15000)
+
+    // Highest feed format this model understands. A newer one is refused with a clear message
+    // instead of being half read.
+    #define.SupportedSchemaVersion(1)
+
+    // The real feed is well under a megabyte. Anything larger is refused before it is buffered, so a
+    // wrong or hostile address cannot fill the server's memory.
+    #define.MaxFeedBytes(5242880)
+    #define.MaxFeedMegabytes(5)
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>refresh</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Refreshes the cached recommendations from the portal.
+    /// </summary>
+    public void refresh()
+    {
+        SIMSTSizeRecommendationSyncService::refreshFromPortal();
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>refreshFromPortal</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Downloads the feed and, when it changed, replaces the cached recommendations.
+    /// </summary>
+    /// <remarks>The feed is public: the request needs no portal key and no confirmed environment.</remarks>
+    public static void refreshFromPortal()
+    {
+        SIMSTSizeParameters     params = SIMSTSizeParameters::find();
+        str                     baseUrl = SIMSTSizeSnapshotSend::normalizeBaseUrl(params.PortalUrl);
+        int                     status;
+        str                     body;
+        str                     eTag;
+        int                     startTick = System.Environment::get_TickCount();
+        str                     failure;
+
+        if (!strLen(baseUrl))
+        {
+            SIMSTSizeSendLog::refuseRun(SIMSTSizeSendKind::Recommendations, "@SIMSTSize:ErrorPortalUrlMissing");
+            return;
+        }
+
+        if (!SIMSTSizePortalClient::isAddressAllowed(baseUrl))
+        {
+            SIMSTSizeSendLog::refuseRun(SIMSTSizeSendKind::Recommendations, "@SIMSTSize:ErrorFeedUrlNotSecure");
+            return;
+        }
+
+        try
+        {
+            [status, body, eTag] = SIMSTSizeRecommendationSyncService::fetchFeed(baseUrl + '/api/recommendations/feed', params.RecommendationsETag);
+        }
+        catch (Exception::Error)
+        {
+            // The network or the size limit; the message has already reached the infolog.
+            SIMSTSizeSendLog::insertLog(SIMSTSizeSendKind::Recommendations, 0, 1, 0, false, '', infolog.text(),
+                System.Environment::get_TickCount() - startTick);
+
+            throw Exception::Error;
+        }
+
+        if (status == #HttpNotModified)
+        {
+            SIMSTSizeSendLog::insertLog(SIMSTSizeSendKind::Recommendations, SIMSTSizeRecommendationSyncService::cachedCount(), 1, status, true, '', '',
+                System.Environment::get_TickCount() - startTick);
+
+            info("@SIMSTSize:InfoRecommendationsUnchanged");
+            return;
+        }
+
+        if (status < 200 || status >= 300)
+        {
+            failure = strFmt("@SIMSTSize:ErrorFeedFailed", status);
+
+            SIMSTSizeSendLog::insertLog(SIMSTSizeSendKind::Recommendations, 0, 1, status, false, '', failure,
+                System.Environment::get_TickCount() - startTick);
+
+            throw error(strFmt("%1 %2", failure, "@SIMSTSize:InfoSeeSendLog"));
+        }
+
+        SIMSTSizeRecommendationSyncService::storeFeed(body, eTag);
+
+        SIMSTSizeSendLog::insertLog(SIMSTSizeSendKind::Recommendations, SIMSTSizeRecommendationSyncService::cachedCount(), 1, status, true, '', '',
+            System.Environment::get_TickCount() - startTick);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fetchFeed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Asks the portal for the feed, waiting and asking again while it answers HTTP 429.
+    /// </summary>
+    /// <param name = "_url">The full address of the feed.</param>
+    /// <param name = "_knownETag">The tag of the feed already cached; the portal answers 304 when it is current.</param>
+    /// <returns>The last HTTP status, the body (empty unless it succeeded) and the tag of the new feed.</returns>
+    private static container fetchFeed(str _url, str _knownETag)
+    {
+        int     attempt;
+        int     waitMs;
+        int     status;
+        str     body;
+        str     eTag;
+
+        for (attempt = 1; attempt <= #MaxFeedAttempts; attempt++)
+        {
+            [status, body, eTag] = SIMSTSizeRecommendationSyncService::getOnce(_url, _knownETag);
+
+            if (status != #HttpTooManyRequests)
+            {
+                break;
+            }
+
+            if (attempt < #MaxFeedAttempts)
+            {
+                waitMs = #RetryBaseWaitMs * attempt;
+
+                info(strFmt("@SIMSTSize:InfoThrottled",
+                    waitMs / 1000, attempt + 1, #MaxFeedAttempts));
+
+                sleep(waitMs);
+            }
+        }
+
+        return [status, body, eTag];
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getOnce</Name>
+				<Source><![CDATA[
+    private static container getOnce(str _url, str _knownETag)
+    {
+        System.Net.Http.HttpClient                      httpClient = new System.Net.Http.HttpClient();
+        System.Net.Http.HttpRequestMessage              request;
+        System.Net.Http.HttpResponseMessage             response;
+        System.Net.Http.Headers.EntityTagHeaderValue    entityTag;
+        System.Exception                                clrException;
+        int                                             status;
+        str                                             body;
+        str                                             eTag;
+        str                                             exceptionText;
+
+        // The response is refused, not buffered, once it grows past the limit. Set before the first request.
+        httpClient.set_MaxResponseContentBufferSize(#MaxFeedBytes);
+
+        try
+        {
+            request = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod::get_Get(), _url);
+
+            if (_knownETag)
+            {
+                request.get_Headers().TryAddWithoutValidation('If-None-Match', _knownETag);
+            }
+
+            response = httpClient.SendAsync(request).Result;
+
+            status = System.Convert::ToInt32(response.StatusCode);
+
+            if (status >= 200 && status < 300)
+            {
+                body = response.get_Content().ReadAsStringAsync().Result;
+                entityTag = response.get_Headers().get_ETag();
+
+                if (entityTag)
+                {
+                    eTag = entityTag.ToString();
+                }
+            }
+        }
+        catch (Exception::CLRError)
+        {
+            clrException  = CLRInterop::getLastException();
+            exceptionText = clrException != null ? clrException.ToString() : infolog.text();
+
+            // The size limit surfaces as a .NET exception; say what happened instead of showing its text.
+            if (strScan(exceptionText, 'maximum buffer size', 1, strLen(exceptionText)) > 0)
+            {
+                throw error(strFmt("@SIMSTSize:ErrorFeedTooLarge", #MaxFeedMegabytes));
+            }
+
+            throw error(strFmt("@SIMSTSize:ErrorFeedNetwork", clrException != null ? clrException.get_Message() : exceptionText));
+        }
+        finally
+        {
+            httpClient.Dispose();
+        }
+
+        return [status, body, eTag];
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parseFeed</Name>
+				<Source><![CDATA[
+    private static JObject parseFeed(str _body)
+    {
+        Newtonsoft.Json.JsonTextReader  reader;
+        JObject                         root;
+
+        try
+        {
+            reader = new Newtonsoft.Json.JsonTextReader(new System.IO.StringReader(_body));
+
+            // Dates stay text. By default a value such as an ISO day becomes a DateTime and
+            // ToString() would then render it in the culture of the server.
+            reader.set_DateParseHandling(Newtonsoft.Json.DateParseHandling::None);
+
+            root = JObject::Load(reader);
+        }
+        catch (Exception::CLRError)
+        {
+            throw error("@SIMSTSize:ErrorFeedInvalid");
+        }
+
+        return root;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>storeFeed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Replaces the cached recommendations with the feed, all or nothing.
+    /// </summary>
+    /// <param name = "_body">The JSON of the feed.</param>
+    /// <param name = "_eTag">The tag the portal gave the feed, kept for the next conditional request.</param>
+    private static void storeFeed(str _body, str _eTag)
+    {
+        #OCCRetryCount
+        JObject                 root;
+        JArray                  groupsArray;
+        JArray                  recommendationsArray;
+        SIMSTSizeParameters     params;
+        int                     schemaVersion;
+        int                     groupCount;
+        int                     recommendationCount;
+
+        root = SIMSTSizeRecommendationSyncService::parseFeed(_body);
+
+        schemaVersion = SIMSTSizeRecommendationSyncService::tokenInt(root, 'schemaVersion');
+
+        if (schemaVersion > #SupportedSchemaVersion)
+        {
+            throw error(strFmt("@SIMSTSize:ErrorFeedSchemaTooNew", schemaVersion));
+        }
+
+        recommendationsArray = root.GetValue('recommendations') as JArray;
+
+        if (schemaVersion < 1 || !recommendationsArray)
+        {
+            throw error("@SIMSTSize:ErrorFeedInvalid");
+        }
+
+        groupsArray = root.GetValue('groups') as JArray;
+
+        try
+        {
+            ttsbegin;
+
+            SIMSTSizeRecommendationSyncService::clearCache();
+            groupCount = SIMSTSizeRecommendationSyncService::insertGroups(groupsArray);
+            recommendationCount = SIMSTSizeRecommendationSyncService::insertRecommendations(recommendationsArray);
+            SIMSTSizeRecommendationMatcher::refreshTableFlags();
+
+            params = SIMSTSizeParameters::find(true);
+            params.RecommendationsETag = _eTag;
+            params.RecommendationsSyncedAt = DateTimeUtil::getSystemDateTime();
+            params.update();
+
+            ttscommit;
+        }
+        catch (Exception::Deadlock)
+        {
+            if (xSession::currentRetryCount() >= #RetryNum)
+            {
+                throw Exception::Deadlock;
+            }
+
+            retry;
+        }
+        catch (Exception::UpdateConflict)
+        {
+            if (appl.ttsLevel() == 0)
+            {
+                if (xSession::currentRetryCount() >= #RetryNum)
+                {
+                    throw Exception::UpdateConflictNotRecovered;
+                }
+                else
+                {
+                    retry;
+                }
+            }
+            else
+            {
+                throw Exception::UpdateConflict;
+            }
+        }
+        catch (Exception::CLRError)
+        {
+            // A feed that is not shaped as expected aborts the transaction; the old cache stays.
+            throw error("@SIMSTSize:ErrorFeedInvalid");
+        }
+
+        info(strFmt("@SIMSTSize:InfoRecommendationsReceived", recommendationCount, groupCount));
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clearCache</Name>
+				<Source><![CDATA[
+    private static void clearCache()
+    {
+        SIMSTSizeRecommendation         recommendation;
+        SIMSTSizeRecommendationSource   recommendationSource;
+        SIMSTSizeRecommendationTarget   recommendationTarget;
+        SIMSTSizeRecommendationGroup    recommendationGroup;
+
+        delete_from recommendation;
+        delete_from recommendationSource;
+        delete_from recommendationTarget;
+        delete_from recommendationGroup;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertGroups</Name>
+				<Source><![CDATA[
+    private static int insertGroups(JArray _groups)
+    {
+        System.Collections.IEnumerator  enumerator;
+        JObject                         groupObj;
+        SIMSTSizeRecommendationGroup    recommendationGroup;
+        int                             insertedCount;
+
+        if (!_groups)
+        {
+            return 0;
+        }
+
+        enumerator = _groups.GetEnumerator();
+
+        while (enumerator.MoveNext())
+        {
+            groupObj = enumerator.Current as JObject;
+
+            if (!groupObj)
+            {
+                continue;
+            }
+
+            recommendationGroup.clear();
+            recommendationGroup.Slug        = SIMSTSizeRecommendationSyncService::tokenStr(groupObj, 'slug');
+            recommendationGroup.Name        = SIMSTSizeRecommendationSyncService::tokenStr(groupObj, 'name');
+            recommendationGroup.MatchKind   = SIMSTSizeRecommendationSyncService::matchKindFromStr(SIMSTSizeRecommendationSyncService::tokenStr(groupObj, 'matchKind'));
+            recommendationGroup.Pattern     = SIMSTSizeRecommendationSyncService::tokenStr(groupObj, 'pattern');
+            recommendationGroup.Members     = SIMSTSizeRecommendationSyncService::joinLines(groupObj.GetValue('members') as JArray);
+
+            if (!recommendationGroup.Slug)
+            {
+                continue;
+            }
+
+            recommendationGroup.insert();
+            insertedCount++;
+        }
+
+        return insertedCount;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertRecommendations</Name>
+				<Source><![CDATA[
+    private static int insertRecommendations(JArray _recommendations)
+    {
+        System.Collections.IEnumerator  enumerator;
+        JObject                         recommendationObj;
+        JObject                         sizeEffectObj;
+        SIMSTSizeRecommendation         recommendation;
+        TransDate                       newestSourceDate;
+        int                             insertedCount;
+
+        if (!_recommendations)
+        {
+            return 0;
+        }
+
+        enumerator = _recommendations.GetEnumerator();
+
+        while (enumerator.MoveNext())
+        {
+            recommendationObj = enumerator.Current as JObject;
+
+            if (!recommendationObj)
+            {
+                continue;
+            }
+
+            recommendation.clear();
+            recommendation.PortalId             = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'id');
+            recommendation.Title                = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'title');
+            recommendation.Summary              = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'summary');
+            recommendation.MethodType           = SIMSTSizeRecommendationSyncService::methodFromStr(SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'methodType'));
+            recommendation.TrustTier            = SIMSTSizeRecommendationSyncService::trustTierFromStr(SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'trustTier'));
+            recommendation.RiskLevel            = SIMSTSizeRecommendationSyncService::riskFromStr(SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'riskLevel'));
+            recommendation.RiskReason           = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'riskReason');
+            recommendation.IsIrreversible       = SIMSTSizeRecommendationSyncService::tokenNoYes(recommendationObj, 'isIrreversible');
+            recommendation.Prerequisites        = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'prerequisites');
+            recommendation.UiPath               = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'uiPath');
+            recommendation.Steps                = SIMSTSizeRecommendationSyncService::joinSteps(recommendationObj.GetValue('steps') as JArray);
+            recommendation.Parameters           = SIMSTSizeRecommendationSyncService::joinParameters(recommendationObj.GetValue('parameters') as JArray);
+            recommendation.VerificationHint     = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'verificationHint');
+            recommendation.ScheduleHint         = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'scheduleHint');
+            recommendation.TechnicalName        = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'technicalName');
+            recommendation.FeatureStatus        = SIMSTSizeRecommendationSyncService::featureStatusFromStr(SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'featureStatus'));
+            recommendation.BlockingState        = SIMSTSizeRecommendationSyncService::blockingFromStr(SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'blocking'));
+            recommendation.AppliesToEnv         = SIMSTSizeRecommendationSyncService::envFromStr(SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'appliesToEnv'));
+            recommendation.AppliesToVersions    = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'appliesToVersions');
+            recommendation.MinBuild             = SIMSTSizeRecommendationSyncService::tokenInt(recommendationObj, 'minBuild');
+            recommendation.ArchiveScenario      = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'archiveScenario');
+            recommendation.ContradictsOfficial  = SIMSTSizeRecommendationSyncService::tokenNoYes(recommendationObj, 'contradictsOfficial');
+            recommendation.ContradictionNote    = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'contradictionNote');
+            recommendation.VerifiedByHuman      = SIMSTSizeRecommendationSyncService::tokenNoYes(recommendationObj, 'verifiedByHuman');
+            recommendation.Revision             = SIMSTSizeRecommendationSyncService::tokenInt(recommendationObj, 'revision');
+            recommendation.UsefulCount          = SIMSTSizeRecommendationSyncService::tokenInt(recommendationObj, 'usefulCount');
+            recommendation.PageUrl              = SIMSTSizeRecommendationSyncService::tokenStr(recommendationObj, 'pageUrl');
+
+            sizeEffectObj = recommendationObj.GetValue('sizeEffect') as JObject;
+
+            if (sizeEffectObj)
+            {
+                recommendation.SizeEffectLive       = SIMSTSizeRecommendationSyncService::sizeEffectFromStr(SIMSTSizeRecommendationSyncService::tokenStr(sizeEffectObj, 'live'));
+                recommendation.SizeEffectHistory    = SIMSTSizeRecommendationSyncService::sizeEffectFromStr(SIMSTSizeRecommendationSyncService::tokenStr(sizeEffectObj, 'history'));
+                recommendation.SizeEffectDataverse  = SIMSTSizeRecommendationSyncService::sizeEffectFromStr(SIMSTSizeRecommendationSyncService::tokenStr(sizeEffectObj, 'dataverse'));
+            }
+
+            if (!recommendation.PortalId)
+            {
+                continue;
+            }
+
+            newestSourceDate = SIMSTSizeRecommendationSyncService::newestSourceDate(recommendationObj.GetValue('sources') as JArray);
+
+            recommendation.SortKey = SIMSTSizeRecommendationSyncService::sortKeyFor(
+                recommendation.BlockingState,
+                recommendation.TrustTier,
+                recommendation.UsefulCount,
+                newestSourceDate);
+
+            recommendation.insert();
+
+            SIMSTSizeRecommendationSyncService::insertSources(recommendation.PortalId, recommendationObj.GetValue('sources') as JArray);
+            SIMSTSizeRecommendationSyncService::insertTargets(recommendation.PortalId, recommendationObj.GetValue('targets') as JArray);
+
+            insertedCount++;
+        }
+
+        return insertedCount;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertSources</Name>
+				<Source><![CDATA[
+    private static void insertSources(str _recommendationId, JArray _sources)
+    {
+        System.Collections.IEnumerator  enumerator;
+        JObject                         sourceObj;
+        SIMSTSizeRecommendationSource   recommendationSource;
+
+        if (!_sources)
+        {
+            return;
+        }
+
+        enumerator = _sources.GetEnumerator();
+
+        while (enumerator.MoveNext())
+        {
+            sourceObj = enumerator.Current as JObject;
+
+            if (!sourceObj)
+            {
+                continue;
+            }
+
+            recommendationSource.clear();
+            recommendationSource.RecommendationId   = _recommendationId;
+            recommendationSource.Url                = SIMSTSizeRecommendationSyncService::tokenStr(sourceObj, 'url');
+            recommendationSource.Title              = SIMSTSizeRecommendationSyncService::tokenStr(sourceObj, 'title');
+            recommendationSource.Publisher          = SIMSTSizeRecommendationSyncService::tokenStr(sourceObj, 'publisher');
+            recommendationSource.AuthorName         = SIMSTSizeRecommendationSyncService::tokenStr(sourceObj, 'authorName');
+            recommendationSource.SourceTier         = SIMSTSizeRecommendationSyncService::sourceTierFromStr(SIMSTSizeRecommendationSyncService::tokenStr(sourceObj, 'sourceTier'));
+            recommendationSource.PublishedDate      = SIMSTSizeRecommendationSyncService::tokenDate(sourceObj, 'publishedAt');
+
+            if (!recommendationSource.Url)
+            {
+                continue;
+            }
+
+            recommendationSource.insert();
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertTargets</Name>
+				<Source><![CDATA[
+    private static void insertTargets(str _recommendationId, JArray _targets)
+    {
+        System.Collections.IEnumerator  enumerator;
+        JObject                         targetObj;
+        SIMSTSizeRecommendationTarget   recommendationTarget;
+
+        if (!_targets)
+        {
+            return;
+        }
+
+        enumerator = _targets.GetEnumerator();
+
+        while (enumerator.MoveNext())
+        {
+            targetObj = enumerator.Current as JObject;
+
+            if (!targetObj)
+            {
+                continue;
+            }
+
+            recommendationTarget.clear();
+            recommendationTarget.RecommendationId   = _recommendationId;
+            recommendationTarget.TargetKind         = SIMSTSizeRecommendationSyncService::targetKindFromStr(SIMSTSizeRecommendationSyncService::tokenStr(targetObj, 'kind'));
+            recommendationTarget.TargetName         = SIMSTSizeRecommendationSyncService::tokenStr(targetObj, 'name');
+
+            if (recommendationTarget.TargetKind == SIMSTSizeTargetKind::Table)
+            {
+                // Stored in the form the matcher compares against.
+                recommendationTarget.TargetName = SIMSTSizeRecommendationMatcher::normalizedName(recommendationTarget.TargetName);
+            }
+            recommendationTarget.GroupSlug          = SIMSTSizeRecommendationSyncService::tokenStr(targetObj, 'slug');
+
+            if (!recommendationTarget.TargetName)
+            {
+                continue;
+            }
+
+            recommendationTarget.insert();
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newestSourceDate</Name>
+				<Source><![CDATA[
+    private static TransDate newestSourceDate(JArray _sources)
+    {
+        System.Collections.IEnumerator  enumerator;
+        JObject                         sourceObj;
+        TransDate                       newest;
+        TransDate                       published;
+
+        if (!_sources)
+        {
+            return dateNull();
+        }
+
+        enumerator = _sources.GetEnumerator();
+
+        while (enumerator.MoveNext())
+        {
+            sourceObj = enumerator.Current as JObject;
+
+            if (!sourceObj)
+            {
+                continue;
+            }
+
+            published = SIMSTSizeRecommendationSyncService::tokenDate(sourceObj, 'publishedAt');
+
+            if (published > newest)
+            {
+                newest = published;
+            }
+        }
+
+        return newest;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sortKeyFor</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// One number that puts the recommendations in the recommended order.
+    /// Blocking states come last, then the trust tier (A, B, C), the most useful, the newest source.
+    /// </summary>
+    /// <remarks>
+    /// The page orders the list in the database by this number, in the same order as the portal.
+    /// </remarks>
+    private static int64 sortKeyFor(
+        SIMSTSizeBlockingState  _blocking,
+        SIMSTSizeTrustTier      _tier,
+        int                     _usefulCount,
+        TransDate               _newestSourceDate)
+    {
+        int64   scale8 = 100000000;
+        int64   blockingPart;
+        int64   tierPart;
+        int64   usefulPart;
+        int64   datePart;
+        int     daysSince2000;
+
+        blockingPart = (_blocking == SIMSTSizeBlockingState::None) ? 0 : 1;
+
+        switch (_tier)
+        {
+            case SIMSTSizeTrustTier::TierA:
+                tierPart = 0;
+                break;
+
+            case SIMSTSizeTrustTier::TierB:
+                tierPart = 1;
+                break;
+
+            default:
+                tierPart = 2;
+        }
+
+        usefulPart = 999999 - min(max(_usefulCount, 0), 999999);
+
+        if (_newestSourceDate)
+        {
+            daysSince2000 = any2int(_newestSourceDate - mkDate(1, 1, 2000));
+            datePart = 99999 - min(max(daysSince2000, 0), 99999);
+        }
+        else
+        {
+            datePart = 99999;
+        }
+
+        return blockingPart * scale8 * 10000000
+             + tierPart * scale8 * 1000000
+             + usefulPart * scale8
+             + datePart;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tokenStr</Name>
+				<Source><![CDATA[
+    private static str tokenStr(JObject _obj, str _name)
+    {
+        JToken token;
+
+        if (!_obj)
+        {
+            return '';
+        }
+
+        token = _obj.GetValue(_name);
+
+        if (!token || token.get_Type() == Newtonsoft.Json.Linq.JTokenType::Null)
+        {
+            return '';
+        }
+
+        return token.ToString();
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tokenInt</Name>
+				<Source><![CDATA[
+    private static int tokenInt(JObject _obj, str _name)
+    {
+        return str2Int(SIMSTSizeRecommendationSyncService::tokenStr(_obj, _name));
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tokenNoYes</Name>
+				<Source><![CDATA[
+    private static NoYes tokenNoYes(JObject _obj, str _name)
+    {
+        return strLwr(SIMSTSizeRecommendationSyncService::tokenStr(_obj, _name)) == 'true' ? NoYes::Yes : NoYes::No;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tokenDate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The date part of an ISO timestamp such as 2026-03-05T10:00:00Z.
+    /// </summary>
+    private static TransDate tokenDate(JObject _obj, str _name)
+    {
+        str isoText = SIMSTSizeRecommendationSyncService::tokenStr(_obj, _name);
+
+        if (strLen(isoText) < 10)
+        {
+            return dateNull();
+        }
+
+        return str2Date(subStr(isoText, 1, 10), 321);
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>joinLines</Name>
+				<Source><![CDATA[
+    private static str joinLines(JArray _array)
+    {
+        System.Collections.IEnumerator  enumerator;
+        JToken                          token;
+        str                             lines;
+
+        if (!_array)
+        {
+            return '';
+        }
+
+        enumerator = _array.GetEnumerator();
+
+        while (enumerator.MoveNext())
+        {
+            token = enumerator.Current as JToken;
+
+            if (!token)
+            {
+                continue;
+            }
+
+            if (lines)
+            {
+                lines += '\n';
+            }
+
+            lines += token.ToString();
+        }
+
+        return lines;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>joinSteps</Name>
+				<Source><![CDATA[
+    private static str joinSteps(JArray _steps)
+    {
+        System.Collections.IEnumerator  enumerator;
+        JToken                          token;
+        str                             lines;
+        int                             stepNumber;
+
+        if (!_steps)
+        {
+            return '';
+        }
+
+        enumerator = _steps.GetEnumerator();
+
+        while (enumerator.MoveNext())
+        {
+            token = enumerator.Current as JToken;
+
+            if (!token)
+            {
+                continue;
+            }
+
+            stepNumber++;
+
+            if (lines)
+            {
+                lines += '\n';
+            }
+
+            lines += strFmt('%1. %2', stepNumber, token.ToString());
+        }
+
+        return lines;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>joinParameters</Name>
+				<Source><![CDATA[
+    private static str joinParameters(JArray _parameters)
+    {
+        System.Collections.IEnumerator  enumerator;
+        JObject                         parameterObj;
+        str                             lines;
+        str                             line;
+        str                             suggestedValue;
+        str                             note;
+
+        if (!_parameters)
+        {
+            return '';
+        }
+
+        enumerator = _parameters.GetEnumerator();
+
+        while (enumerator.MoveNext())
+        {
+            parameterObj = enumerator.Current as JObject;
+
+            if (!parameterObj)
+            {
+                continue;
+            }
+
+            line = strFmt("@SIMSTSize:FormatParameterLine",
+                SIMSTSizeRecommendationSyncService::tokenStr(parameterObj, 'name'),
+                SIMSTSizeRecommendationSyncService::tokenStr(parameterObj, 'meaning'));
+
+            suggestedValue = SIMSTSizeRecommendationSyncService::tokenStr(parameterObj, 'suggestedValue');
+            note = SIMSTSizeRecommendationSyncService::tokenStr(parameterObj, 'note');
+
+            if (suggestedValue)
+            {
+                line += strFmt("@SIMSTSize:FormatParameterSuggested", suggestedValue);
+            }
+
+            if (note)
+            {
+                line += strFmt("@SIMSTSize:FormatParameterNote", note);
+            }
+
+            if (lines)
+            {
+                lines += '\n';
+            }
+
+            lines += line;
+        }
+
+        return lines;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>methodFromStr</Name>
+				<Source><![CDATA[
+    private static SIMSTSizeRecommendationMethod methodFromStr(str _value)
+    {
+        switch (strUpr(_value))
+        {
+            case 'STANDARD_JOB':
+                return SIMSTSizeRecommendationMethod::StandardJob;
+
+            case 'CONFIGURATION':
+                return SIMSTSizeRecommendationMethod::Configuration;
+
+            case 'RETENTION_SETTING':
+                return SIMSTSizeRecommendationMethod::RetentionSetting;
+
+            case 'CONSOLIDATION':
+                return SIMSTSizeRecommendationMethod::Consolidation;
+
+            case 'TRUNCATE_STAGING':
+                return SIMSTSizeRecommendationMethod::TruncateStaging;
+
+            case 'ARCHIVE_LTR':
+                return SIMSTSizeRecommendationMethod::ArchiveLtr;
+
+            case 'PURGE_HISTORY':
+                return SIMSTSizeRecommendationMethod::PurgeHistory;
+
+            case 'CUSTOM_SQL_OR_XPP':
+                return SIMSTSizeRecommendationMethod::CustomSqlOrXpp;
+
+            default:
+                return SIMSTSizeRecommendationMethod::Other;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>trustTierFromStr</Name>
+				<Source><![CDATA[
+    private static SIMSTSizeTrustTier trustTierFromStr(str _value)
+    {
+        switch (strUpr(_value))
+        {
+            case 'A':
+                return SIMSTSizeTrustTier::TierA;
+
+            case 'B':
+                return SIMSTSizeTrustTier::TierB;
+
+            default:
+                return SIMSTSizeTrustTier::TierC;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sourceTierFromStr</Name>
+				<Source><![CDATA[
+    private static SIMSTSizeSourceTier sourceTierFromStr(str _value)
+    {
+        switch (strUpr(_value))
+        {
+            case 'A':
+                return SIMSTSizeSourceTier::TierA;
+
+            case 'B':
+                return SIMSTSizeSourceTier::TierB;
+
+            case 'C':
+                return SIMSTSizeSourceTier::TierC;
+
+            default:
+                return SIMSTSizeSourceTier::TierD;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>riskFromStr</Name>
+				<Source><![CDATA[
+    private static SIMSTSizeRiskLevel riskFromStr(str _value)
+    {
+        switch (strUpr(_value))
+        {
+            case 'LOW':
+                return SIMSTSizeRiskLevel::Low;
+
+            case 'HIGH':
+                return SIMSTSizeRiskLevel::High;
+
+            default:
+                return SIMSTSizeRiskLevel::Medium;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>featureStatusFromStr</Name>
+				<Source><![CDATA[
+    private static SIMSTSizeFeatureStatus featureStatusFromStr(str _value)
+    {
+        switch (strUpr(_value))
+        {
+            case 'GA':
+                return SIMSTSizeFeatureStatus::Ga;
+
+            case 'PREVIEW':
+                return SIMSTSizeFeatureStatus::Preview;
+
+            case 'PLANNED':
+                return SIMSTSizeFeatureStatus::Planned;
+
+            case 'DEPRECATED':
+                return SIMSTSizeFeatureStatus::Deprecated;
+
+            default:
+                return SIMSTSizeFeatureStatus::Unverified;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>blockingFromStr</Name>
+				<Source><![CDATA[
+    private static SIMSTSizeBlockingState blockingFromStr(str _value)
+    {
+        switch (strUpr(_value))
+        {
+            case 'DEPRECATED':
+                return SIMSTSizeBlockingState::Deprecated;
+
+            case 'SUPERSEDED':
+                return SIMSTSizeBlockingState::Superseded;
+
+            case 'PREVIEW':
+                return SIMSTSizeBlockingState::Preview;
+
+            case 'PLANNED':
+                return SIMSTSizeBlockingState::Planned;
+
+            case 'UNVERIFIED':
+                return SIMSTSizeBlockingState::Unverified;
+
+            default:
+                return SIMSTSizeBlockingState::None;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>envFromStr</Name>
+				<Source><![CDATA[
+    private static SIMSTSizeAppliesToEnv envFromStr(str _value)
+    {
+        switch (strUpr(_value))
+        {
+            case 'CLOUD_PROD':
+                return SIMSTSizeAppliesToEnv::CloudProduction;
+
+            case 'SANDBOX':
+                return SIMSTSizeAppliesToEnv::Sandbox;
+
+            case 'ON_PREM':
+                return SIMSTSizeAppliesToEnv::OnPremises;
+
+            default:
+                return SIMSTSizeAppliesToEnv::Any;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>matchKindFromStr</Name>
+				<Source><![CDATA[
+    private static SIMSTSizeMatchKind matchKindFromStr(str _value)
+    {
+        switch (strUpr(_value))
+        {
+            case 'PREFIX':
+                return SIMSTSizeMatchKind::Prefix;
+
+            case 'SUFFIX':
+                return SIMSTSizeMatchKind::Suffix;
+
+            case 'LIST':
+                return SIMSTSizeMatchKind::List;
+
+            case 'DMF_STAGING':
+                return SIMSTSizeMatchKind::DmfStaging;
+
+            default:
+                return SIMSTSizeMatchKind::None;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>targetKindFromStr</Name>
+				<Source><![CDATA[
+    private static SIMSTSizeTargetKind targetKindFromStr(str _value)
+    {
+        if (strUpr(_value) == 'GROUP')
+        {
+            return SIMSTSizeTargetKind::Group;
+        }
+
+        return SIMSTSizeTargetKind::Table;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sizeEffectFromStr</Name>
+				<Source><![CDATA[
+    private static SIMSTSizeSizeEffect sizeEffectFromStr(str _value)
+    {
+        switch (strUpr(_value))
+        {
+            case 'DOWN':
+                return SIMSTSizeSizeEffect::Down;
+
+            case 'UP':
+                return SIMSTSizeSizeEffect::Up;
+
+            case 'NONE':
+                return SIMSTSizeSizeEffect::None;
+
+            default:
+                return SIMSTSizeSizeEffect::Unknown;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cachedCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// How many recommendations the local cache holds.
+    /// </summary>
+    private static int cachedCount()
+    {
+        SIMSTSizeRecommendation recommendation;
+
+        select count(RecId) from recommendation;
+
+        return any2Int(recommendation.RecId);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

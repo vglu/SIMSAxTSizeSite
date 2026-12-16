@@ -1,0 +1,147 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAdvGrowthRunwayEvaluator</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Measures the growth of the database from the daily series once enough days exist, and the runway to the capacity.
+/// </summary>
+[SIMSAdvEvaluatorAttribute('GrowthRunway')]
+public final class SIMSTSizeAdvGrowthRunwayEvaluator extends SIMSAdvEvaluator
+{
+    private const str SettingMinDays = 'MinDays';
+    private const str SettingWindowDays = 'WindowDays';
+    private const str DatabaseKey = 'DATABASE';
+    private const real DaysPerMonth = 30.4375;
+    private const int MonthsProjected = 12;
+    private const int UnknownRunway = -1;
+    private int days;
+    private real gigabytesPerMonth;
+    private real latestGB;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isApplicable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the series and checks that it holds at least the minimum number of days.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <returns>true if enough days exist; otherwise, false.</returns>
+    public boolean isApplicable(SIMSAdvRuleContext _ctx)
+    {
+        this.readSeries(_ctx);
+        this.setMeasures(days, gigabytesPerMonth, latestGB);
+
+        return days >= _ctx.setting(SettingMinDays);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds one draft when the database grows; the growth is a forecast, not a saving, so its effect is zero.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <param name = "_sink">The collector of the drafts.</param>
+    public void evaluate(SIMSAdvRuleContext _ctx, SIMSAdvFindingSink _sink)
+    {
+        SIMSAdvFindingDraft draft;
+        real capacityGB = SIMSTSizeEntitlementReader::capacityGB();
+        real runwayMonths = UnknownRunway;
+
+        if (gigabytesPerMonth <= 0)
+        {
+            return;
+        }
+
+        if (capacityGB > latestGB)
+        {
+            runwayMonths = (capacityGB - latestGB) / gigabytesPerMonth;
+        }
+
+        draft = SIMSAdvFindingDraft::newFor(SIMSAdvObjectType::Database, DatabaseKey);
+        draft.parmMeasuredValue(gigabytesPerMonth);
+        draft.parmEvidenceData([gigabytesPerMonth, latestGB + gigabytesPerMonth * MonthsProjected, days, runwayMonths]);
+        _sink.add(draft);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readSeries</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Fits a straight line through the daily totals of the window with least squares, with one grouped statement.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    private void readSeries(SIMSAdvRuleContext _ctx)
+    {
+        SIMSTSizeDailySeries series;
+        TransDate fromDate = DateTimeUtil::date(_ctx.evaluatedAt()) - real2int(_ctx.setting(SettingWindowDays));
+        TransDate firstDate;
+        real x;
+        real sumX;
+        real sumY;
+        real sumXY;
+        real sumXX;
+        real slopeMbPerDay;
+
+        days = 0;
+        gigabytesPerMonth = 0;
+
+        while select CalendarDate, sum(TotalSize) from series
+            group by CalendarDate
+            where series.CalendarDate >= fromDate
+        {
+            if (!days)
+            {
+                firstDate = series.CalendarDate;
+            }
+
+            days++;
+            x = series.CalendarDate - firstDate;
+            sumX += x;
+            sumY += series.TotalSize;
+            sumXY += x * series.TotalSize;
+            sumXX += x * x;
+            latestGB = SIMSAdvConstants::gigabytes(series.TotalSize);
+        }
+
+        if (days < 2 || (days * sumXX - sumX * sumX) == 0)
+        {
+            return;
+        }
+
+        slopeMbPerDay = (days * sumXY - sumX * sumY) / (days * sumXX - sumX * sumX);
+        gigabytesPerMonth = SIMSAdvConstants::gigabytes(slopeMbPerDay * DaysPerMonth);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evidenceText</Name>
+				<Source><![CDATA[
+    public str evidenceText(SIMSAdvFinding _finding)
+    {
+        return strFmt("@SIMSTSize:AdvEvidenceGrowth", conPeek(_finding.EvidenceData, 1), conPeek(_finding.EvidenceData, 2), conPeek(_finding.EvidenceData, 3), conPeek(_finding.EvidenceData, 4));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measureLabels</Name>
+				<Source><![CDATA[
+    public container measureLabels()
+    {
+        return ["@SIMSTSize:AdvMeasureHistoryDays", "@SIMSTSize:AdvMeasureGrowthGBMonth", "@SIMSTSize:AdvMeasureDatabaseGB"];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

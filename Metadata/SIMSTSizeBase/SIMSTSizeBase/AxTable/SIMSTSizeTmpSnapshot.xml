@@ -1,0 +1,228 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeTmpSnapshot</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+public class SIMSTSizeTmpSnapshot extends common
+{
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>fillFromDatabase</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// One row per table from sys.dm_db_partition_stats: rows, reserved, data, index and
+    /// unused, all in megabytes.
+    /// </summary>
+    /// <remarks>
+    /// The four size figures are meant to satisfy data + index + unused = reserved, which is
+    /// what lets the UI show a table's composition as parts of a whole. They did not.
+    ///
+    /// a4 is the XML-index and full-text internal-table allocation belonging to the table.
+    /// index_size added a4.used to the used pages, but unused subtracted a bare a1.used — so
+    /// every byte of internal-table allocation was counted twice, once as index and once as
+    /// unused, and the parts summed to reserved + a4.used. Tables with XML indexes or
+    /// full-text catalogues therefore reported more space than they occupy. Both expressions
+    /// now use the same total-used figure.
+    /// </remarks>
+    public static void fillFromDatabase(SIMSTSizeTmpSnapshot _tmpSnapshot, utcdatetime _sessionDateTime)
+    {
+        str sqlQuery = strFmt(@"
+                SELECT
+                    (row_number() over(order by a3.name, a2.name)) % 2 as l1,
+                    a3.name AS [schemaname],
+                    a2.name AS [tablename],
+                    a1.rows as row_count,
+                    (a1.reserved + ISNULL(a4.reserved,0))* 8 AS reserved,
+                    a1.data * 8 AS data,
+                    (CASE WHEN (a1.used + ISNULL(a4.used,0)) > a1.data THEN (a1.used + ISNULL(a4.used,0)) - a1.data ELSE 0 END) * 8 AS index_size,
+                    (CASE WHEN (a1.reserved + ISNULL(a4.reserved,0)) > (a1.used + ISNULL(a4.used,0)) THEN (a1.reserved + ISNULL(a4.reserved,0)) - (a1.used + ISNULL(a4.used,0)) ELSE 0 END) * 8 AS unused
+                FROM (
+                    SELECT
+                        ps.object_id,
+                        SUM(CASE WHEN (ps.index_id < 2) THEN row_count ELSE 0 END) AS [rows],
+                        SUM(ps.reserved_page_count) AS reserved,
+                        SUM(CASE WHEN (ps.index_id < 2) THEN (ps.in_row_data_page_count + ps.lob_used_page_count + ps.row_overflow_used_page_count) ELSE (ps.lob_used_page_count + ps.row_overflow_used_page_count) END) AS data,
+                        SUM(ps.used_page_count) AS used
+                    FROM sys.dm_db_partition_stats ps
+                    WHERE ps.object_id NOT IN (SELECT object_id FROM sys.tables WHERE is_memory_optimized = 1)
+                    GROUP BY ps.object_id
+                ) AS a1
+                    LEFT OUTER JOIN (SELECT
+                                         it.parent_id,
+                                         SUM(ps.reserved_page_count) AS reserved,
+                                         SUM(ps.used_page_count) AS used
+                                     FROM sys.dm_db_partition_stats ps
+                                         INNER JOIN sys.internal_tables it ON (it.object_id = ps.object_id)
+                                     WHERE it.internal_type IN (202,204)
+                                     GROUP BY it.parent_id
+                                    ) AS a4 ON (a4.parent_id = a1.object_id)
+                    INNER JOIN sys.all_objects a2 ON (a1.object_id = a2.object_id)
+                    INNER JOIN sys.schemas a3 ON (a2.schema_id = a3.schema_id)
+                WHERE a2.type <> N'S'
+                    and a2.type <> N'IT'
+                ORDER BY a3.name, a2.name
+                ");
+
+        Connection  connection = new Connection();
+        Statement   statement = connection.createStatement();
+        ResultSet   resultSet;
+        RecordInsertList insertList = new RecordInsertList(tableNum(SIMSTSizeTmpSnapshot), true, true, true, true, true, _tmpSnapshot);
+
+        // Execute table size query
+        resultSet = statement.executeQueryWithParameters(sqlQuery, SqlParams::create());
+        while (resultSet.next())
+        {
+            _tmpSnapshot.SnapshotDateTime = _sessionDateTime;
+            _tmpSnapshot.SchemaName    = resultSet.getString(2);
+            _tmpSnapshot.TableName     = resultSet.getString(3);
+            _tmpSnapshot.RecordCount    = resultSet.getInt64(4);
+            _tmpSnapshot.TotalSize     = SIMSTSizeTmpSnapshot::convertKbToMb(resultSet.getReal(5));
+            _tmpSnapshot.DataSize      = SIMSTSizeTmpSnapshot::convertKbToMb(resultSet.getReal(6));
+            _tmpSnapshot.IndexSize     = SIMSTSizeTmpSnapshot::convertKbToMb(resultSet.getReal(7));
+            _tmpSnapshot.UnusedSize        = SIMSTSizeTmpSnapshot::convertKbToMb(resultSet.getReal(8));
+            insertList.add(_tmpSnapshot);
+        }
+        resultSet.close();
+        statement.close();
+
+        insertList.insertDatabase();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>convertKbToMb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Converts a page-derived kilobyte figure from the DMV query into megabytes.
+    /// </summary>
+    /// <remarks>
+    /// Named convertToGB and rounded to whole megabytes before. Both were wrong in a way
+    /// that mattered: the input is KB and one division by 1024 yields MB, not GB, and
+    /// rounding to 0 decimals recorded every table below 512 KB as exactly 0 MB. An F&amp;O
+    /// database has tens of thousands of such tables, so the rounding error accumulated
+    /// into the totals — and because "space freed" is the difference of two rounded sums,
+    /// the noise floor swallowed real cleanups of many small tables entirely.
+    /// </remarks>
+    public static SIMSTSizeSizeMB convertKbToMb(Amount _amountKb)
+    {
+        return decRound(_amountKb / 1024, 2);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>Temporary table to collect data from direct SQL query </DeveloperDocumentation>
+	<Label>@SIMSTSize:TableTmpSnapshot</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TitleField1>TableName</TitleField1>
+	<TitleField2>TotalSize</TitleField2>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<TableType>TempDB</TableType>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>SnapshotDateTime</Name>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSnapshotDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>SchemaName</Name>
+			<ExtendedDataType>SysElementName</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSchemaName</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TableName</Name>
+			<ExtendedDataType>SysElementName</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTableName</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>RecordCount</Name>
+			<ExtendedDataType>SIMSTSizeRecordCount</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldRecordCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>DataSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldDataSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>IndexSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>UnusedSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldUnusedSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>TotalSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTotalSize</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>TableNameSchemaIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>TableName</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>SchemaName</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeDailySeriesBuildService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Rebuilds SIMSTSizeDailySeries from the stored measurements of the tracked tables.
+/// The rebuild commits after every few tables for shorter locks.
+/// </summary>
+public class SIMSTSizeDailySeriesBuildService extends SysOperationServiceBase
+{
+    private const int TableBatchSize = 5;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>nextTrackedTable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds the tracked registry row with the lowest record ID above the given one.
+    /// </summary>
+    /// <param name = "_afterRecId">The record ID of the row processed last, or 0 to start.</param>
+    /// <returns>The next tracked registry row; an empty buffer when none is left.</returns>
+    private SIMSTSizeTable nextTrackedTable(RecId _afterRecId)
+    {
+        SIMSTSizeTable registry;
+
+        select firstonly registry
+            order by RecId
+            where registry.SkipFromStatistics == NoYes::No
+               && registry.RecId > _afterRecId;
+
+        return registry;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>buildSeries</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Rebuilds the series of every tracked table once and commits after every few tables.
+    /// </summary>
+    /// <param name = "_fromDate">The first day of the optional filter.</param>
+    /// <param name = "_toDate">The last day of the optional filter.</param>
+    /// <param name = "_calendarTz">The time zone that cuts the days.</param>
+    /// <returns>The number of registry rows processed.</returns>
+    /// <remarks>
+    /// The registry is walked by record ID with one select per table. Do not hold a while select
+    /// cursor across the commits instead: such a cursor started over after the commit, rebuilt
+    /// the first tables again and again, and the build never ended.
+    /// </remarks>
+    public int buildSeries(TransDate _fromDate, TransDate _toDate, Timezone _calendarTz)
+    {
+        SIMSTSizeTable  registry;
+        int             processed;
+        int             tablesSinceLastCommit;
+
+        ttsbegin;
+
+        registry = this.nextTrackedTable(0);
+
+        while (registry.RecId)
+        {
+            SIMSTSizeDailyInterpolation::processRegistryRow(registry, _fromDate, _toDate, _calendarTz);
+
+            processed++;
+            tablesSinceLastCommit++;
+
+            if (tablesSinceLastCommit >= TableBatchSize)
+            {
+                ttscommit;
+                ttsbegin;
+                tablesSinceLastCommit = 0;
+            }
+
+            registry = this.nextTrackedTable(registry.RecId);
+        }
+
+        ttscommit;
+
+        return processed;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>build</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Rebuilds the series within the limits of the contract, evaluates the advisor rules and sends the result when asked.
+    /// </summary>
+    /// <param name = "_contract">The contract.</param>
+    public void build(SIMSTSizeDailySeriesBuildContract _contract)
+    {
+        // Resolved once for the whole pass: every table must be cut into days on the same boundary
+        // or the series would not line up.
+        Timezone calendarTz = SIMSTSizeDailyInterpolation::calendarTimeZone();
+        int processed = this.buildSeries(_contract.parmFromDate(), _contract.parmToDate(), calendarTz);
+
+        info(strFmt("@SIMSTSize:InfoRegistryProcessed", processed));
+
+        SIMSTSizeAdvModule::evaluateAfterCapture();
+
+        if (_contract.parmSendToSiteAfterFill() == NoYes::Yes)
+        {
+            new SIMSTSizeDailySeriesSend().send();
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

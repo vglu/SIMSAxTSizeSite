@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSizeEffect</Name>
+	<Help>@SIMSTSize:EnumSizeEffectHelp</Help>
+	<Label>@SIMSTSize:EnumSizeEffect</Label>
+	<UseEnumValue>No</UseEnumValue>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Unknown</Name>
+			<Label>@SIMSTSize:SizeEffectUnknown</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Down</Name>
+			<Label>@SIMSTSize:SizeEffectDown</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Up</Name>
+			<Label>@SIMSTSize:SizeEffectUp</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>None</Name>
+			<Label>@SIMSTSize:SizeEffectNone</Label>
+			<Value>3</Value>
+		</AxEnumValue>
+	</EnumValues>
+	<IsExtensible>true</IsExtensible>
+</AxEnum>

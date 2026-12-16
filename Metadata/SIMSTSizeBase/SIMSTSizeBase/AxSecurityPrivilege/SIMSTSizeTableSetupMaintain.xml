@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityPrivilege xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeTableSetupMaintain</Name>
+	<Description>@SIMSTSize:PrivilegeTableSetupMaintainDescription</Description>
+	<Label>@SIMSTSize:PrivilegeTableSetupMaintain</Label>
+	<DataEntityPermissions />
+	<DirectAccessPermissions />
+	<EntryPoints>
+		<AxSecurityEntryPointReference>
+			<Name>SIMSTSizeTableSetup</Name>
+			<Grant>
+				<Correct>Allow</Correct>
+				<Read>Allow</Read>
+				<Update>Allow</Update>
+			</Grant>
+			<ObjectName>SIMSTSizeTableSetup</ObjectName>
+			<ObjectType>MenuItemDisplay</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+	</EntryPoints>
+	<FormControlOverrides />
+</AxSecurityPrivilege>

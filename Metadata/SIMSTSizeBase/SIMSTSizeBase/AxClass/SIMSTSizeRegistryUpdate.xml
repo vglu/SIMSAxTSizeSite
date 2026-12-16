@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeRegistryUpdate</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Keeps batch jobs that were saved with the old registry update class loadable.
+/// </summary>
+/// <remarks>
+/// The capture logic lives in SIMSTSizeRegistryCapture. Remove this class when no saved batch job
+/// names it any more.
+/// </remarks>
+[SysObsolete('Use SIMSTSizeSnapshotCollectController', false)]
+class SIMSTSizeRegistryUpdate extends RunBaseBatch implements BatchRetryable
+{
+    int     dummy;
+
+    #define.CurrentVersion(1)
+    #localmacro.CurrentList
+        dummy
+    #endmacro
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>pack</Name>
+				<Source><![CDATA[
+    public container pack()
+    {
+        return [#CurrentVersion, #CurrentList];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unpack</Name>
+				<Source><![CDATA[
+    public boolean unpack(container _packedClass)
+    {
+        Version version = RunBase::getVersion(_packedClass);
+
+        switch (version)
+        {
+            case #CurrentVersion:
+                [version, #CurrentList] = _packedClass;
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    public void run()
+    {
+        SIMSTSizeSnapshotCollectController  controller = SIMSTSizeSnapshotCollectController::newFull();
+
+        new SIMSTSizeSnapshotCollectService().collect(controller.getDataContractObject() as SIMSTSizeSnapshotCollectContract);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>runsImpersonated</Name>
+				<Source><![CDATA[
+    public boolean runsImpersonated()
+    {
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    static SIMSTSizeRegistryUpdate construct()
+    {
+        return new SIMSTSizeRegistryUpdate();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>description</Name>
+				<Source><![CDATA[
+    static ClassDescription description()
+    {
+        return "@SIMSTSize:TaskRegistryUpdate";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isRetryable</Name>
+				<Source><![CDATA[
+    [Hookable(false)]
+    public final boolean isRetryable()
+    {
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canRunInNewSession</Name>
+				<Source><![CDATA[
+    protected boolean canRunInNewSession()
+    {
+        return false;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,181 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeDailySeries</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Per-calendar-day analytics series for a table (measured or interpolated). Separate from SIMSTSizeSnapshot,
+/// which holds raw snapshot facts from SQL DMV; do not mix synthetic DMV-under-old-date rows here.
+/// </summary>
+public class SIMSTSizeDailySeries extends common
+{
+}
+]]></Declaration>
+		<Methods />
+	</SourceCode>
+	<DeveloperDocumentation>Calculated daily time series per table and calendar day; mirrors portal JSON (measured vs interpolated). Not raw DMV snapshots.</DeveloperDocumentation>
+	<Label>@SIMSTSize:TableDailySeries</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Transaction</TableGroup>
+	<TitleField1>SchemaName</TitleField1>
+	<TitleField2>TableName</TitleField2>
+	<AllowRowVersionChangeTracking>Yes</AllowRowVersionChangeTracking>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldDate">
+			<Name>CalendarDate</Name>
+			<AssetClassification>Customer Content</AssetClassification>
+			<ExtendedDataType>TransDate</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldCalendarDateHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldCalendarDate</Label>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TableName</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TableName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTableNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTableName</Label>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>SchemaName</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SysElementName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldSchemaNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSchemaName</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>RecordCount</Name>
+			<ExtendedDataType>SIMSTSizeRecordCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldRecordCountHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldRecordCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>DataSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldDataSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldDataSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>IndexSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>UnusedSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldUnusedSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldUnusedSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>TotalSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTotalSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTotalSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>RecordSource</Name>
+			<HelpText>@SIMSTSize:EnumRecordSourceHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:EnumRecordSource</Label>
+			<Mandatory>Yes</Mandatory>
+			<EnumType>SIMSTSizeDailyRecordSource</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>InterpolationMethod</Name>
+			<ExtendedDataType>SIMSTSizeInterpolationMethod</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldInterpolationMethodHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldInterpolationMethod</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>CalendarSchemaTableIdx</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>CalendarDate</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>SchemaName</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>TableName</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations>
+		<AxTableRelation>
+			<Name>SIMSTSizeTable</Name>
+			<Cardinality>ZeroOne</Cardinality>
+			<RelatedTable>SIMSTSizeTable</RelatedTable>
+			<RelatedTableCardinality>ZeroOne</RelatedTableCardinality>
+			<RelationshipType>Association</RelationshipType>
+			<Constraints>
+				<AxTableRelationConstraint xmlns=""
+					i:type="AxTableRelationConstraintField">
+					<Name>SchemaName</Name>
+					<Field>SchemaName</Field>
+					<RelatedField>SchemaName</RelatedField>
+				</AxTableRelationConstraint>
+				<AxTableRelationConstraint xmlns=""
+					i:type="AxTableRelationConstraintField">
+					<Name>TableName</Name>
+					<Field>TableName</Field>
+					<RelatedField>TableName</RelatedField>
+				</AxTableRelationConstraint>
+			</Constraints>
+		</AxTableRelation>
+	</Relations>
+	<StateMachines />
+</AxTable>

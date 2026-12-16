@@ -1,0 +1,679 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSTSizeSnapshot</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+[Form]
+public class SIMSTSizeSnapshot extends FormRun
+{
+    // The rows of the page. They are read again only when the capture changes.
+    SIMSTSizeSnapshotAsOfTmp    pageRows;
+    boolean                     isRowsStale;
+    boolean                     isOpened;
+
+    // Set when the page was opened for one table: it lists the stored measurements of that table.
+    SysElementName              historySchemaName;
+    TableName                   historyTableName;
+
+    // The message that tells what to do while the page has no row.
+    int64                       emptyPageMessageId;
+}
+]]></Source>
+			</Method>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Takes the table that the page was opened for and starts on the day of the newest capture.
+        /// </summary>
+        public void init()
+        {
+            SIMSTSizeTable              sizeTable;
+            SIMSTSizeSnapshotAsOfTmp    rowOfTable;
+            Timezone                    tz = SIMSTSizeDailyInterpolation::calendarTimeZone();
+            utcdatetime                 latestCapture = SIMSTSizeSnapshotAsOf::latestCapture();
+
+            if (element.args() && element.args().record())
+            {
+                switch (element.args().dataset())
+                {
+                    case tableNum(SIMSTSizeTable):
+                        sizeTable = element.args().record() as SIMSTSizeTable;
+                        historySchemaName = sizeTable.SchemaName;
+                        historyTableName = sizeTable.TableName;
+                        break;
+
+                    case tableNum(SIMSTSizeSnapshotAsOfTmp):
+                        rowOfTable = element.args().record() as SIMSTSizeSnapshotAsOfTmp;
+                        historySchemaName = rowOfTable.SchemaName;
+                        historyTableName = rowOfTable.TableName;
+                        break;
+                }
+            }
+
+            isRowsStale = true;
+
+            super();
+
+            if (historyTableName)
+            {
+                CaptureDate.visible(false);
+                CapturedAt.visible(false);
+                ChangesOnly.visible(false);
+                HistoryButton.visible(false);
+                return;
+            }
+
+            if (latestCapture == utcDateTimeNull())
+            {
+                CaptureDate.dateValue(SIMSTSizeDailyInterpolation::calendarToday(tz));
+                return;
+            }
+
+            CaptureDate.dateValue(SIMSTSizeDailyInterpolation::calendarDateFromUtc(latestCapture, tz));
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Says in the caption which table the page is for, and tells what to do when it has no row.
+        /// </summary>
+        public void run()
+        {
+            super();
+
+            if (historyTableName)
+            {
+                element.design().caption(strFmt("@SIMSTSize:FormSnapshotHistoryFor", historyTableName));
+            }
+
+            isOpened = true;
+            element.showEmptyPageMessage();
+            element.showGrowthNote();
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isHistoryPage</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Tells whether the page lists the stored measurements of one table.
+        /// </summary>
+        /// <returns>true if the page was opened for a table; otherwise, false.</returns>
+        public boolean isHistoryPage()
+        {
+            return historyTableName != '';
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>markRowsStale</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Makes the next query read the rows of the page again, after the capture changed.
+        /// </summary>
+        public void markRowsStale()
+        {
+            isRowsStale = true;
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>applyPageRows</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Reads the rows of the page when the capture changed and hands them to the data source. The
+        /// filter of the changes is a range on the rows, so it needs no new read.
+        /// </summary>
+        public void applyPageRows()
+        {
+            QueryBuildRange changedRange;
+
+            if (isRowsStale)
+            {
+                this.fillPageRows();
+                isRowsStale = false;
+            }
+
+            SIMSTSizeSnapshotAsOfTmp.setTmpData(pageRows);
+
+            changedRange = SysQuery::findOrCreateRange(SIMSTSizeSnapshotAsOfTmp_ds.queryBuildDataSource(), fieldNum(SIMSTSizeSnapshotAsOfTmp, Changed));
+            changedRange.value(ChangesOnly.checked() ? queryValue(NoYes::Yes) : SysQuery::valueUnlimited());
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fillPageRows</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Reads the rows of the page: each table at the selected day, or the history of one table.
+        /// </summary>
+        private void fillPageRows()
+        {
+            utcdatetime captureStamp;
+
+            delete_from pageRows;
+
+            if (historyTableName)
+            {
+                SIMSTSizeSnapshotAsOf::fillHistory(pageRows, historySchemaName, historyTableName);
+                return;
+            }
+
+            captureStamp = SIMSTSizeSnapshotAsOf::captureOfDay(CaptureDate.dateValue(), SIMSTSizeDailyInterpolation::calendarTimeZone());
+            CapturedAt.dateTimeValue(captureStamp);
+
+            if (captureStamp == utcDateTimeNull())
+            {
+                return;
+            }
+
+            SIMSTSizeSnapshotAsOf::fillTables(pageRows, captureStamp, true);
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showEmptyPageMessage</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Tells the user what to do while the page has no row.
+        /// </summary>
+        /// <remarks>
+        /// Without any capture it leads to Capture size snapshot; without a capture up to the day it
+        /// asks for a later day; otherwise it says what the empty list means.
+        /// </remarks>
+        public void showEmptyPageMessage()
+        {
+            if (!isOpened || SIMSTSizeSnapshotAsOfTmp.RecId || emptyPageMessageId)
+            {
+                return;
+            }
+
+            if (historyTableName)
+            {
+                emptyPageMessageId = Message::Add(MessageSeverity::Informational, "@SIMSTSize:InfoNoHistoryRows");
+                return;
+            }
+
+            if (SIMSTSizeSnapshotAsOf::latestCapture() == utcDateTimeNull())
+            {
+                emptyPageMessageId = SIMSTSizeNextStep::showWithActionLink("@SIMSTSize:WorkspaceFirstStep", menuItemActionStr(SIMSTSizeSnapshotCollectController));
+                return;
+            }
+
+            if (CapturedAt.dateTimeValue() == utcDateTimeNull())
+            {
+                emptyPageMessageId = Message::Add(MessageSeverity::Informational, "@SIMSTSize:InfoNoCaptureOnDate");
+                return;
+            }
+
+            emptyPageMessageId = Message::Add(MessageSeverity::Informational, "@SIMSTSize:InfoNoSnapshotChanges");
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showGrowthNote</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Tells that the change columns need two captures while fewer are stored.
+        /// </summary>
+        /// <remarks>
+        /// The database keeps no history of sizes, so growth counts from the first capture of the module.
+        /// </remarks>
+        public void showGrowthNote()
+        {
+            #define.capturesForGrowth(2)
+
+            SIMSTSizeSnapshotRun snapshotRun;
+
+            if (historyTableName || SIMSTSizeSnapshotAsOf::latestCapture() == utcDateTimeNull())
+            {
+                return;
+            }
+
+            select count(RecId) from snapshotRun;
+
+            if (snapshotRun.RecId < #capturesForGrowth)
+            {
+                Message::Add(MessageSeverity::Informational, "@SIMSTSize:InfoGrowthAfterTwoSnapshots");
+            }
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>removeEmptyPageMessage</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Removes the message of the empty page once the page has a row.
+        /// </summary>
+        public void removeEmptyPageMessage()
+        {
+            if (!emptyPageMessageId)
+            {
+                return;
+            }
+
+            Message::Remove(emptyPageMessageId);
+            emptyPageMessageId = 0;
+        }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>SIMSTSizeSnapshotAsOfTmp</Name>
+				<Methods>
+					<Method>
+						<Name>init</Name>
+						<Source><![CDATA[
+        public void init()
+        {
+            super();
+
+            // The largest table first; the history of one table starts with its newest measurement.
+            if (element.isHistoryPage())
+            {
+                this.queryBuildDataSource().addSortField(fieldNum(SIMSTSizeSnapshotAsOfTmp, SnapshotDateTime), SortOrder::Descending);
+                return;
+            }
+
+            this.queryBuildDataSource().addSortField(fieldNum(SIMSTSizeSnapshotAsOfTmp, TotalSize), SortOrder::Descending);
+        }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>executeQuery</Name>
+						<Source><![CDATA[
+        public void executeQuery()
+        {
+            element.applyPageRows();
+
+            super();
+
+            element.showEmptyPageMessage();
+        }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+        public int active()
+        {
+            int ret = super();
+
+            element.removeEmptyPageMessage();
+
+            return ret;
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
+		<DataControls xmlns="">
+			<Control>
+				<Name>CaptureDate</Name>
+				<Type>Date</Type>
+				<Methods>
+					<Method>
+						<Name>modified</Name>
+						<Source><![CDATA[
+        public boolean modified()
+        {
+            boolean ret = super();
+
+            element.markRowsStale();
+            element.removeEmptyPageMessage();
+            SIMSTSizeSnapshotAsOfTmp_ds.executeQuery();
+
+            return ret;
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+			<Control>
+				<Name>ChangesOnly</Name>
+				<Type>CheckBox</Type>
+				<Methods>
+					<Method>
+						<Name>clicked</Name>
+						<Source><![CDATA[
+        public void clicked()
+        {
+            super();
+
+            element.removeEmptyPageMessage();
+            SIMSTSizeSnapshotAsOfTmp_ds.executeQuery();
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+		</DataControls>
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSTSizeSnapshotAsOfTmp</Name>
+			<Table>SIMSTSizeSnapshotAsOfTmp</Table>
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<InsertIfEmpty>No</InsertIfEmpty>
+			<Fields>
+				<AxFormDataSourceField>
+					<DataField>TableName</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>SchemaName</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>SnapshotDateTime</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>RecordCount</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>DataSize</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>IndexSize</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>TotalSize</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>PreviousTotalSize</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ChangeSize</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ChangePercent</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Changed</DataField>
+				</AxFormDataSourceField>
+			</Fields>
+			<ReferencedDataSources />
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+	</DataSources>
+	<Design>
+		<Caption xmlns="">@SIMSTSize:MenuSizeSnapshots</Caption>
+		<Pattern xmlns="">Custom</Pattern>
+		<Style xmlns="">SimpleList</Style>
+		<ViewEditMode xmlns="">View</ViewEditMode>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormActionPaneControl">
+				<Name>ActionPane</Name>
+				<ElementPosition>134217727</ElementPosition>
+				<FilterExpression>%1</FilterExpression>
+				<Type>ActionPane</Type>
+				<VerticalSpacing>-1</VerticalSpacing>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+						<AxFormControl xmlns=""
+							i:type="AxFormButtonGroupControl">
+							<Name>ButtonGroupActions</Name>
+							<HeightMode>Auto</HeightMode>
+							<Left>0</Left>
+							<Type>ButtonGroup</Type>
+							<WidthMode>Auto</WidthMode>
+							<FormControlExtension
+								i:nil="true" />
+							<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeSnapshotCollectController</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSTSizeSnapshotCollectController</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeSnapshotSendController</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSTSizeSnapshotSendController</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeSnapshotCleanupController</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSTSizeSnapshotCleanupController</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+							</AxFormControl>
+							</Controls>
+							<ArrangeMethod>Vertical</ArrangeMethod>
+							<Caption>@SIMSTSize:ButtonGroupActions</Caption>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormButtonGroupControl">
+							<Name>ButtonGroupGoTo</Name>
+							<HeightMode>Auto</HeightMode>
+							<Left>0</Left>
+							<Type>ButtonGroup</Type>
+							<WidthMode>Auto</WidthMode>
+							<FormControlExtension
+								i:nil="true" />
+							<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>HistoryButton</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+								<MenuItemName>SIMSTSizeSnapshot</MenuItemName>
+								<Text>@SIMSTSize:ButtonSnapshotHistory</Text>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeTable</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSTSizeTable</MenuItemName>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeDailySeries</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSTSizeDailySeries</MenuItemName>
+							</AxFormControl>
+							</Controls>
+							<ArrangeMethod>Vertical</ArrangeMethod>
+							<Caption>@SIMSTSize:ButtonGroupGoTo</Caption>
+						</AxFormControl>
+				</Controls>
+				<AlignChild>No</AlignChild>
+				<AlignChildren>No</AlignChildren>
+				<ArrangeMethod>Vertical</ArrangeMethod>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>CustomFilterGroup</Name>
+				<Type>Group</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormDateControl">
+						<Name>CaptureDate</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<HelpText>@SIMSTSize:FieldCaptureDateHelp</HelpText>
+						<Type>Date</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Label>@SIMSTSize:FieldCaptureDate</Label>
+						<ExtendedDataType>TransDate</ExtendedDataType>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormDateTimeControl">
+						<Name>CapturedAt</Name>
+						<AllowEdit>No</AllowEdit>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<HelpText>@SIMSTSize:FieldCapturedAtHelp</HelpText>
+						<Type>DateTime</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Label>@SIMSTSize:FieldCapturedAt</Label>
+						<ExtendedDataType>TransDateTime</ExtendedDataType>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormCheckBoxControl">
+						<Name>ChangesOnly</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<HelpText>@SIMSTSize:FieldChangesOnlyHelp</HelpText>
+						<Type>CheckBox</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Label>@SIMSTSize:FieldChangesOnly</Label>
+					</AxFormControl>
+				</Controls>
+				<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+				<FrameType>None</FrameType>
+				<Style>CustomFilter</Style>
+				<ViewEditMode>Edit</ViewEditMode>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGridControl">
+				<Name>Grid</Name>
+				<ElementPosition>1431655764</ElementPosition>
+				<FilterExpression>%1</FilterExpression>
+				<Type>Grid</Type>
+				<VerticalSpacing>-1</VerticalSpacing>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+						<AxFormControl xmlns=""
+							i:type="AxFormStringControl">
+							<Name>Grid_TableName</Name>
+							<Type>String</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>TableName</DataField>
+							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormInt64Control">
+							<Name>Grid_RecordCount</Name>
+							<Type>Int64</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>RecordCount</DataField>
+							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormRealControl">
+							<Name>Grid_DataSize</Name>
+							<Type>Real</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>DataSize</DataField>
+							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormRealControl">
+							<Name>Grid_IndexSize</Name>
+							<Type>Real</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>IndexSize</DataField>
+							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormRealControl">
+							<Name>Grid_TotalSize</Name>
+							<Type>Real</Type>
+							<Width>130</Width>
+							<WidthMode>Manual</WidthMode>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>TotalSize</DataField>
+							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormRealControl">
+							<Name>Grid_PreviousTotalSize</Name>
+							<Type>Real</Type>
+							<Width>190</Width>
+							<WidthMode>Manual</WidthMode>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>PreviousTotalSize</DataField>
+							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormRealControl">
+							<Name>Grid_ChangeSize</Name>
+							<Type>Real</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>ChangeSize</DataField>
+							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormRealControl">
+							<Name>Grid_ChangePercent</Name>
+							<Type>Real</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>ChangePercent</DataField>
+							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormDateTimeControl">
+							<Name>Grid_SnapshotDateTime</Name>
+							<Type>DateTime</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>SnapshotDateTime</DataField>
+							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+						</AxFormControl>
+				</Controls>
+				<AlternateRowShading>No</AlternateRowShading>
+				<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+				<MultiSelect>No</MultiSelect>
+				<ShowRowLabels>No</ShowRowLabels>
+				<Style>Tabular</Style>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

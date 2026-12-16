@@ -1,0 +1,385 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAdvModule</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Registers the table size module with the advisors and runs its evaluation after a capture.
+/// </summary>
+[System.ComponentModel.Composition.ExportAttribute(identifierStr(Dynamics.AX.Application.SIMSAdvIModule)),
+System.ComponentModel.Composition.ExportMetadataAttribute(enumStr(SIMSAdvModuleType), 'Size')]
+public final class SIMSTSizeAdvModule extends SIMSAdvModuleBase
+{
+    private container overage;
+    private boolean overageRead;
+    private str capacitySource;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>module</Name>
+				<Source><![CDATA[
+    public SIMSAdvModuleType module()
+    {
+        return SIMSAdvModuleType::Size;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>advisorMenuItem</Name>
+				<Source><![CDATA[
+    public str advisorMenuItem()
+    {
+        return menuItemDisplayStr(SIMSTSizeAdvisorFindings);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>seedResource</Name>
+				<Source><![CDATA[
+    public str seedResource()
+    {
+        return resourceStr(SIMSTSizeAdvisorRules);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currentMode</Name>
+				<Source><![CDATA[
+    public SIMSAdvModeType currentMode()
+    {
+        return SIMSAdvModeType::A;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hideNames</Name>
+				<Source><![CDATA[
+    public boolean hideNames()
+    {
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isAvailable</Name>
+				<Source><![CDATA[
+    public boolean isAvailable()
+    {
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cardUnit</Name>
+				<Source><![CDATA[
+    public SIMSAdvUnitType cardUnit()
+    {
+        return SIMSAdvUnitType::GB;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>onCardMenuItem</Name>
+				<Source><![CDATA[
+    public str onCardMenuItem()
+    {
+        return menuItemDisplayStr(SIMSTSizeAdvisorFindingsOnCard);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cardMoneyText</Name>
+				<Source><![CDATA[
+    public str cardMoneyText(real _foundGB)
+    {
+        return this.withCapacitySource(SIMSTSizeEntitlementReader::moneyText(_foundGB, this.overage()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>findingMoneyText</Name>
+				<Source><![CDATA[
+    public str findingMoneyText(SIMSAdvFinding _finding)
+    {
+        return this.withCapacitySource(SIMSTSizeEntitlementReader::findingMoneyText(_finding.EffectGB, this.overage()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>moneyBasisText</Name>
+				<Source><![CDATA[
+    public str moneyBasisText()
+    {
+        return SIMSTSizeEntitlementReader::moneyBasisText(this.overage());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>overage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the proven overage of the tenant, read once for the life of this object.
+    /// </summary>
+    /// <returns>The container of <c>SIMSTSizeEntitlementReader::overage</c>.</returns>
+    private container overage()
+    {
+        if (!overageRead)
+        {
+            overage = SIMSTSizeEntitlementReader::overage();
+            overageRead = true;
+        }
+
+        return overage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>withCapacitySource</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds the capacity source and both capacity numbers to a money line.
+    /// </summary>
+    /// <param name = "_money">The money line; may be empty</param>
+    /// <returns>The line with the source; empty without a money line</returns>
+    private str withCapacitySource(str _money)
+    {
+        if (!_money)
+        {
+            return '';
+        }
+
+        if (!capacitySource)
+        {
+            capacitySource = SIMSTSizeEntitlementReader::capacitySourceText(
+                SIMSTSizeParameters::find().TenantCapacityGB,
+                SIMSTSizeEntitlementReader::entitlementGB());
+        }
+
+        return strFmt('%1 %2', _money, capacitySource);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>relatedPage</Name>
+				<Source><![CDATA[
+    public SIMSAdvPageLink relatedPage(SIMSAdvFinding _finding)
+    {
+        return _finding.ObjectType == SIMSAdvObjectType::Table ? SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeTable)) : null;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>relatedRecord</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the registry row of the table of a finding about a table.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The <c>SIMSTSizeTable</c> row; null when the finding is not about a table.</returns>
+    public Common relatedRecord(SIMSAdvFinding _finding)
+    {
+        SIMSTSizeTable sizeTable;
+        TableName tableName = _finding.ObjectKey;
+
+        if (_finding.ObjectType != SIMSAdvObjectType::Table || !tableName)
+        {
+            return null;
+        }
+
+        select firstonly sizeTable
+            where sizeTable.TableName == tableName;
+
+        return sizeTable;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>objectKeyOfCaller</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the object key of a registry row; the evaluators of the module write the table name.
+    /// </summary>
+    /// <param name = "_caller">The record that opened the findings.</param>
+    /// <returns>The table name; empty for a record of another table.</returns>
+    public SIMSAdvObjectKey objectKeyOfCaller(Common _caller)
+    {
+        SIMSTSizeTable sizeTable;
+
+        if (!_caller || _caller.TableId != tableNum(SIMSTSizeTable))
+        {
+            return '';
+        }
+
+        sizeTable = _caller;
+
+        return sizeTable.TableName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>firstStep</Name>
+				<Source><![CDATA[
+    public SIMSAdvPageLink firstStep()
+    {
+        return SIMSAdvPageLink::newAction(menuItemActionStr(SIMSTSizeSnapshotCollectController));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluateAfterCapture</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Withdraws the size findings after a copy refresh, evaluates the size rules and stores the open counts.
+    /// </summary>
+    /// <remarks>
+    /// The caller must not hold a transaction: every rule is written in a transaction of its own.
+    /// </remarks>
+    public static void evaluateAfterCapture()
+    {
+        if (SIMSTSizeAdvModule::isCopyRefreshed())
+        {
+            SIMSAdvFindingWriter::construct().withdrawModule(SIMSAdvModuleType::Size, SIMSAdvWithdrawReasonType::CopyRefreshed);
+        }
+
+        SIMSAdvEvaluationService::runModule(SIMSAdvModuleType::Size);
+        SIMSTSizeAdvModule::refreshOpenFindingCounts();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isCopyRefreshed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the creation date of the database differs between the last two captures.
+    /// </summary>
+    /// <returns>true if the database is a new copy since the capture before; otherwise, false.</returns>
+    public static boolean isCopyRefreshed()
+    {
+        SIMSTSizeSnapshotRun run;
+        utcdatetime latest;
+        int rowNo;
+
+        while select DatabaseCreatedDateTime from run
+            order by SnapshotDateTime desc
+        {
+            rowNo++;
+
+            if (rowNo == 1)
+            {
+                latest = run.DatabaseCreatedDateTime;
+                continue;
+            }
+
+            return latest != utcDateTimeNull()
+                && run.DatabaseCreatedDateTime != utcDateTimeNull()
+                && run.DatabaseCreatedDateTime != latest;
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>databaseCreatedDateTime</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the creation moment of the current database; a copy of another environment has a new one.
+    /// </summary>
+    /// <returns>The moment; empty when it cannot be read.</returns>
+    public static utcdatetime databaseCreatedDateTime()
+    {
+        System.Exception readException;
+        Connection connection;
+        Statement statement;
+        ResultSet resultSet;
+        utcdatetime created;
+
+        try
+        {
+            connection = new Connection();
+            statement = connection.createStatement();
+            resultSet = statement.executeQueryWithParameters(
+                'SELECT DATEDIFF_BIG(SECOND, CAST(\'1900-01-01\' AS DATETIME2), d.create_date) FROM sys.databases d WHERE d.database_id = DB_ID()',
+                SqlParams::create());
+
+            if (resultSet.next())
+            {
+                created = DateTimeUtil::addSeconds(DateTimeUtil::newDateTime(1\1\1900, 0), resultSet.getInt64(1));
+            }
+
+            resultSet.close();
+            statement.close();
+        }
+        catch (Exception::Error)
+        {
+            created = utcDateTimeNull();
+        }
+        catch (readException)
+        {
+            created = utcDateTimeNull();
+        }
+
+        return created;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>refreshOpenFindingCounts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Stores on every registry row the number of open size findings about the table.
+    /// </summary>
+    public static void refreshOpenFindingCounts()
+    {
+        SIMSTSizeTable sizeTable;
+        SIMSAdvFinding finding;
+        int openCount;
+
+        ttsbegin;
+
+        update_recordset sizeTable
+            setting OpenFindingCount = 0
+            where sizeTable.OpenFindingCount != 0;
+
+        while select ObjectKey, count(RecId) from finding
+            group by ObjectKey
+            where finding.Module == SIMSAdvModuleType::Size
+               && finding.State == SIMSAdvFindingStateType::Found
+               && finding.ObjectType == SIMSAdvObjectType::Table
+        {
+            openCount = any2int(finding.RecId);
+
+            update_recordset sizeTable
+                setting OpenFindingCount = openCount
+                where sizeTable.TableName == finding.ObjectKey;
+        }
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

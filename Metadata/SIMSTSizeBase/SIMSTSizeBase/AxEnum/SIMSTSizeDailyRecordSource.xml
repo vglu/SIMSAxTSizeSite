@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeDailyRecordSource</Name>
+	<Help>@SIMSTSize:EnumRecordSourceHelp</Help>
+	<Label>@SIMSTSize:EnumRecordSource</Label>
+	<UseEnumValue>No</UseEnumValue>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Measured</Name>
+			<Label>@SIMSTSize:EnumRecordSourceMeasured</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Interpolated</Name>
+			<Label>@SIMSTSize:EnumRecordSourceInterpolated</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+	</EnumValues>
+	<IsExtensible>true</IsExtensible>
+</AxEnum>

@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeDatabaseSize</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+public class SIMSTSizeDatabaseSize extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>updateData</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Records how large the database files are and how much of them is actually in use.
+    /// </summary>
+    /// <remarks>
+    /// Two distinct numbers, deliberately kept apart. `size` is what SQL Server has
+    /// allocated on disk; `SpaceUsed` is what is filled. Deleting rows moves used space
+    /// down but leaves allocated space untouched until someone runs SHRINK — so a cleanup
+    /// that genuinely freed 40 GB shows no change at all in the allocated figure. Reporting
+    /// only allocated size made successful cleanups look like they did nothing.
+    ///
+    /// Both figures are now summed across every ROWS file. The previous loop assigned
+    /// instead of accumulating, so a database with more than one data file — the normal
+    /// case for a large F&amp;O install — reported only whichever file the query happened to
+    /// return last, understating the database by as much as the other files combined.
+    ///
+    /// The time stored is the moment of the reading. The stamp of the snapshot is the day that
+    /// the reading is filed under and can be a noon of yesterday.
+    /// </remarks>
+    public static void updateData()
+    {
+        #define.rowType('ROWS')
+
+        SIMSTSizeDatabaseSize    sizeTableDB;
+        SIMSTSizeSizeMB   allocatedMb;
+        SIMSTSizeSizeMB   usedMb;
+        SIMSTSizeSizeMB   sizeLimitMb;
+        SIMSTSizeSizeMB   serviceSizeLimitMb;
+        Name              serviceObjective;
+        str                 fileType;
+        str                 sqlTableSize = strFmt(@"
+    SELECT
+        F.file_id AS FileId,
+        F.type_desc AS FileType,
+        F.name AS FileName,
+        F.physical_name AS PhysicalFileName,
+
+        CASE WHEN F.max_size <= 0 THEN -1 ELSE CAST(CAST(F.max_size AS DECIMAL(18, 2)) * 8 / 1024 AS DECIMAL(18, 2)) END AS MaxSizeMb,
+
+        CAST(CAST(F.size AS DECIMAL(18, 2)) * 8 / 1024 AS DECIMAL(18, 2)) AS TotalMb,
+        CAST(CAST(FILEPROPERTY(F.name, 'SpaceUsed') AS DECIMAL(18, 2)) * 8 / 1024 AS DECIMAL(18, 2)) AS UsedMb,
+        CAST(CAST((F.size - FILEPROPERTY(F.name, 'SpaceUsed')) AS DECIMAL(18, 2)) * 8 / 1024 AS DECIMAL(18, 2)) AS UnusedMb
+    FROM sys.database_files AS F
+        ");
+
+        Connection connection = new Connection();
+        Statement statement = connection.createStatement();
+        ResultSet resultSet;
+
+        // Execute table size query
+        resultSet = statement.executeQueryWithParameters(sqlTableSize, SqlParams::create());
+        while (resultSet.next())
+        {
+            fileType = resultSet.getString(2);
+
+            // LOG files are not part of the data footprint the client is trying to reduce.
+            if (fileType != #rowType)
+            {
+                continue;
+            }
+
+            allocatedMb += resultSet.getReal(6);
+            usedMb      += resultSet.getReal(7);
+        }
+        resultSet.close();
+        statement.close();
+
+        [sizeLimitMb, serviceSizeLimitMb, serviceObjective] = SIMSTSizeDatabaseSize::readLimits(connection);
+
+        ttsbegin;
+
+        select firstonly forupdate sizeTableDB;
+        sizeTableDB.AllocatedSize      = decRound(allocatedMb, 2);
+        sizeTableDB.UsedSize  = decRound(usedMb, 2);
+        sizeTableDB.SizeLimit = sizeLimitMb;
+        sizeTableDB.ServiceSizeLimit = serviceSizeLimitMb;
+        sizeTableDB.ServiceObjective = serviceObjective;
+        sizeTableDB.LastUpdateDateTime  = DateTimeUtil::getSystemDateTime();
+        sizeTableDB.write();
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readLimits</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the size limits of the database: its own cap and, in a cloud database, those of its service objective.
+    /// </summary>
+    /// <param name = "_connection">The connection of the reading of the files.</param>
+    /// <returns>The cap in MB, the largest size of the service objective in MB and the name of the service objective; 0 and empty where there is none.</returns>
+    /// <remarks>
+    /// The limits of an elastic pool come from sys.dm_user_db_resource_governance, which a database login can read.
+    /// The views of the pool live in the master database and are not read. Outside the cloud the view does not exist.
+    /// </remarks>
+    private static container readLimits(Connection _connection)
+    {
+        #define.cloudDatabaseEdition(5)
+        #define.bytesOfMb(1048576)
+
+        str capStatement = 'SELECT CAST(SERVERPROPERTY(\'EngineEdition\') AS int) AS engine_edition,'
+            + ' CAST(ISNULL(CAST(DATABASEPROPERTYEX(DB_NAME(), \'MaxSizeInBytes\') AS bigint), 0) / ' + int2Str(#bytesOfMb) + ' AS bigint) AS cap_mb';
+        str governanceStatement = 'SELECT TOP (1) ISNULL(g.slo_name, N\'\') AS slo_name, CAST(ISNULL(g.max_db_max_size_in_mb, 0) AS bigint) AS max_mb'
+            + ' FROM sys.dm_user_db_resource_governance g WHERE g.database_id = DB_ID()';
+        Statement statement = _connection.createStatement();
+        ResultSet resultSet = statement.executeQueryWithParameters(capStatement, SqlParams::create());
+        int engineEdition;
+        int64 capMb;
+        int64 serviceMaxMb;
+        str serviceObjective;
+
+        if (resultSet.next())
+        {
+            engineEdition = resultSet.getInt(1);
+            capMb = resultSet.getInt64(2);
+        }
+
+        resultSet.close();
+        statement.close();
+
+        if (engineEdition != #cloudDatabaseEdition)
+        {
+            return [capMb, 0, ''];
+        }
+
+        statement = _connection.createStatement();
+        resultSet = statement.executeQueryWithParameters(governanceStatement, SqlParams::create());
+
+        if (resultSet.next())
+        {
+            serviceObjective = resultSet.getString(1);
+            serviceMaxMb = resultSet.getInt64(2);
+        }
+
+        resultSet.close();
+        statement.close();
+
+        return [capMb, serviceMaxMb, serviceObjective];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<Label>@SIMSTSize:TableDatabaseSize</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Main</TableGroup>
+	<TitleField1>LastUpdateDateTime</TitleField1>
+	<TitleField2>AllocatedSize</TitleField2>
+	<AllowRowVersionChangeTracking>Yes</AllowRowVersionChangeTracking>
+	<CacheLookup>Found</CacheLookup>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>AllocatedSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldAllocatedSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldAllocatedSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>UsedSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldUsedSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldUsedSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>SizeLimit</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldSizeLimitHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSizeLimit</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>ServiceSizeLimit</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldServiceSizeLimitHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldServiceSizeLimit</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ServiceObjective</Name>
+			<ExtendedDataType>Name</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldServiceObjectiveHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldServiceObjective</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>LastUpdateDateTime</Name>
+			<ExtendedDataType>SysUtcDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldLastUpdateDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldLastUpdateDateTime</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes />
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

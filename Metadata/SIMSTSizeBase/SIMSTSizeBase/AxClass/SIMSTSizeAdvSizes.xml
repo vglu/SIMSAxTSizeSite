@@ -1,0 +1,203 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAdvSizes</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Reads the sizes that the size evaluators need from the registry and the snapshots of the module.
+/// </summary>
+public final class SIMSTSizeAdvSizes
+{
+    private const str DefaultSchemaName = 'dbo';
+    private const str PatternSeparator = ':';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>registry</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds the registry row of a table of the default schema.
+    /// </summary>
+    /// <param name = "_tableName">The name of the table.</param>
+    /// <returns>The row; empty when the table is not tracked.</returns>
+    public static SIMSTSizeTable registry(TableName _tableName)
+    {
+        SIMSTSizeTable sizeTable;
+
+        select firstonly sizeTable
+            where sizeTable.SchemaName == DefaultSchemaName
+               && sizeTable.TableName == _tableName;
+
+        return sizeTable;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>gigabytesOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the current total size of tables of the registry in gigabytes.
+    /// </summary>
+    /// <param name = "_tableNames">A container of table names.</param>
+    /// <returns>The gigabytes; untracked tables count as zero.</returns>
+    public static real gigabytesOf(container _tableNames)
+    {
+        real megabytes;
+        int i;
+
+        for (i = 1; i <= conLen(_tableNames); i++)
+        {
+            megabytes += SIMSTSizeAdvSizes::registry(conPeek(_tableNames, i)).TotalSize;
+        }
+
+        return SIMSAdvConstants::gigabytes(megabytes);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>gigabytesAt</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the total size of tables at a moment from their newest stored snapshot rows up to it.
+    /// </summary>
+    /// <param name = "_tableNames">A container of table names.</param>
+    /// <param name = "_at">The moment.</param>
+    /// <returns>The gigabytes; a table without a stored row up to the moment counts as zero.</returns>
+    public static real gigabytesAt(container _tableNames, utcdatetime _at)
+    {
+        SIMSTSizeSnapshot snapshot;
+        real megabytes;
+        int i;
+
+        for (i = 1; i <= conLen(_tableNames); i++)
+        {
+            select firstonly TotalSize from snapshot
+                order by SnapshotDateTime desc
+                where snapshot.SchemaName == DefaultSchemaName
+                   && snapshot.TableName == conPeek(_tableNames, i)
+                   && snapshot.SnapshotDateTime <= _at;
+
+            megabytes += snapshot.TotalSize;
+        }
+
+        return SIMSAdvConstants::gigabytes(megabytes);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>latestRunRef</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the record ID of the latest measured capture, the reference of a size measurement.
+    /// </summary>
+    /// <returns>The record ID; zero before the first measured capture.</returns>
+    /// <remarks>
+    /// A size measurement reads the registry, which only a measured capture fills, so a placeholder capture is skipped.
+    /// </remarks>
+    public static RecId latestRunRef()
+    {
+        SIMSTSizeSnapshotRun run;
+
+        select firstonly RecId from run
+            order by SnapshotDateTime desc
+            where run.MeasureKind == SIMSTSizeMeasureKind::ActualSnapshot;
+
+        return run.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measuredAt</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the moment of the latest reading of the database, which a capture stores.
+    /// </summary>
+    /// <returns>The moment.</returns>
+    public static utcdatetime measuredAt()
+    {
+        SIMSTSizeDatabaseSize databaseSize;
+
+        select firstonly LastUpdateDateTime from databaseSize;
+
+        return databaseSize.LastUpdateDateTime;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>matchesAny</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a table name fits one of the patterns of a rule, such as Prefix:DTA_.
+    /// </summary>
+    /// <param name = "_patterns">Patterns written as the kind of the match, a colon and the text.</param>
+    /// <param name = "_tableName">The table name.</param>
+    /// <returns>true if a pattern fits; otherwise, false.</returns>
+    public static boolean matchesAny(container _patterns, str _tableName)
+    {
+        str name = SIMSTSizeRecommendationMatcher::normalizedName(_tableName);
+        str pattern;
+        int separator;
+        int i;
+
+        for (i = 1; i <= conLen(_patterns); i++)
+        {
+            pattern = conPeek(_patterns, i);
+            separator = strScan(pattern, PatternSeparator, 1, strLen(pattern));
+
+            if (separator <= 1)
+            {
+                continue;
+            }
+
+            if (SIMSTSizeRecommendationMatcher::patternMatches(
+                    symbol2Enum(enumNum(SIMSTSizeMatchKind), subStr(pattern, 1, separator - 1)),
+                    strLwr(subStr(pattern, separator + 1, strLen(pattern) - separator)),
+                    name))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>gigabytesOfPatterns</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the tables of the registry that fit the patterns and their total size in gigabytes.
+    /// </summary>
+    /// <param name = "_patterns">The patterns.</param>
+    /// <returns>A container of the table names and the gigabytes.</returns>
+    public static container gigabytesOfPatterns(container _patterns)
+    {
+        SIMSTSizeTable sizeTable;
+        container names;
+        real megabytes;
+
+        while select TableName, TotalSize from sizeTable
+            where sizeTable.SchemaName == DefaultSchemaName
+        {
+            if (SIMSTSizeAdvSizes::matchesAny(_patterns, sizeTable.TableName))
+            {
+                names += sizeTable.TableName;
+                megabytes += sizeTable.TotalSize;
+            }
+        }
+
+        return [names, SIMSAdvConstants::gigabytes(megabytes)];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

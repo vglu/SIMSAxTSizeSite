@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAdvisorSnapshotAgeRule</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tells the optimization advisor that no table size snapshot has been captured yet or that the
+/// last one is out of date. It shows one opportunity for all legal entities, and its action only
+/// opens the page of the snapshots: it captures nothing.
+/// </summary>
+[DiagnosticsRule]
+internal final class SIMSTSizeAdvisorSnapshotAgeRule extends SelfHealingRule implements IDiagnosticsRule
+{
+    private const int CapturedPosition = 1;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>opportunityTitle</Name>
+				<Source><![CDATA[
+    [DiagnosticsRuleSubscription(DiagnosticsArea::Foundation, "@SIMSTSize:AdvisorSnapshotAgeRuleName", DiagnosticsRunFrequency::Weekly, "@SIMSTSize:AdvisorSnapshotAgeRuleDescription")]
+    public str opportunityTitle()
+    {
+        return "@SIMSTSize:AdvisorSnapshotAgeTitle";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>opportunityDetails</Name>
+				<Source><![CDATA[
+    public str opportunityDetails(SelfHealingOpportunity _opportunity)
+    {
+        container data = _opportunity.Data;
+        utcdatetime capturedDateTime;
+
+        if (conLen(data) < CapturedPosition)
+        {
+            return "@SIMSTSize:AdvisorSnapshotNoneDetails";
+        }
+
+        capturedDateTime = conPeek(data, CapturedPosition);
+
+        if (capturedDateTime == utcDateTimeNull())
+        {
+            return "@SIMSTSize:AdvisorSnapshotNoneDetails";
+        }
+
+        return strFmt("@SIMSTSize:AdvisorSnapshotAgeDetails", SIMSTSizeWorkspaceFacts::ageDays(capturedDateTime, DateTimeUtil::getSystemDateTime()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>securityMenuItem</Name>
+				<Source><![CDATA[
+    public MenuName securityMenuItem()
+    {
+        return menuItemActionStr(SIMSTSizeSnapshotCollectController);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>providesHealingAction</Name>
+				<Source><![CDATA[
+    public boolean providesHealingAction()
+    {
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>opportunityData</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the data of the opportunity: the moment of the last snapshot, never a text.
+    /// </summary>
+    /// <param name="_facts">The reader of the workspace numbers.</param>
+    /// <returns>The data; an empty container when the last snapshot is recent.</returns>
+    public container opportunityData(SIMSTSizeWorkspaceFacts _facts)
+    {
+        if (!_facts.hasSnapshot())
+        {
+            return [utcDateTimeNull()];
+        }
+
+        if (!_facts.isSnapshotStale())
+        {
+            return conNull();
+        }
+
+        return [_facts.lastSnapshotDateTime()];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasStoredOpportunity</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the opportunity of this rule is stored. The base class creates and later
+    /// inserts a record for a rule that merely asks for its opportunity, so the question is asked
+    /// of the table.
+    /// </summary>
+    /// <returns>true if the opportunity is in the database; otherwise, false.</returns>
+    private boolean hasStoredOpportunity()
+    {
+        SelfHealingOpportunity storedOpportunity;
+        ClassName ruleClassName = this.className();
+
+        select firstonly RecId from storedOpportunity
+            where storedOpportunity.ClassName == ruleClassName
+               && storedOpportunity.Company == SelfHealingRule::emptyCompanyId;
+
+        return storedOpportunity.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Evaluates the opportunity of the rule for all legal entities. An opportunity whose condition
+    /// no longer holds is returned as invalid, which removes it; a rule that never had one returns nothing.
+    /// </summary>
+    /// <returns>The opportunity when it is new, changed or to be removed; otherwise, an empty list.</returns>
+    protected List evaluate()
+    {
+        List opportunities = new List(Types::Record);
+        container data = this.opportunityData(SIMSTSizeWorkspaceFacts::construct());
+        SelfHealingOpportunity opportunity;
+
+        if (conLen(data) > 0)
+        {
+            opportunity = this.getOpportunityAcrossCompanies();
+            opportunity.EvaluationState = SelfHealingEvaluationState::Evaluated;
+            opportunity.Data = data;
+            opportunity.OpportunityDate = DateTimeUtil::utcNow();
+            opportunities.addEnd(opportunity);
+
+            return opportunities;
+        }
+
+        if (!this.hasStoredOpportunity())
+        {
+            return opportunities;
+        }
+
+        opportunity = this.getOpportunityAcrossCompanies();
+        opportunity.EvaluationState = SelfHealingEvaluationState::Invalid;
+        opportunities.addEnd(opportunity);
+
+        return opportunities;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>performAction</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Opens the page of the size snapshots. Nothing is written to the tables of the module.
+    /// </summary>
+    /// <param name="_opportunity">The opportunity that the user acts on.</param>
+    protected void performAction(SelfHealingOpportunity _opportunity)
+    {
+        new MenuFunction(menuItemDisplayStr(SIMSTSizeSnapshot), MenuItemType::Display).run();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

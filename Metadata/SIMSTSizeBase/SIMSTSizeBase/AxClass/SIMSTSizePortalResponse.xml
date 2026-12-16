@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizePortalResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The outcome of one request to the SIMSTSize portal: what came back, or why nothing did.
+/// </summary>
+final class SIMSTSizePortalResponse
+{
+    int     statusCode;
+    str     responseText;
+    str     errorText;
+    int     durationMs;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmStatusCode</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The HTTP status of the answer. Zero when no answer arrived.
+    /// </summary>
+    public int parmStatusCode(int _statusCode = statusCode)
+    {
+        statusCode = _statusCode;
+
+        return statusCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmResponseText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The body of the answer, shortened to what fits in a message.
+    /// </summary>
+    public str parmResponseText(str _responseText = responseText)
+    {
+        responseText = _responseText;
+
+        return responseText;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Why no answer arrived, for example the network could not be reached.
+    /// </summary>
+    public str parmErrorText(str _errorText = errorText)
+    {
+        errorText = _errorText;
+
+        return errorText;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDurationMs</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// How long the request took, in milliseconds.
+    /// </summary>
+    public int parmDurationMs(int _durationMs = durationMs)
+    {
+        durationMs = _durationMs;
+
+        return durationMs;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isSuccess</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the portal accepted the request.
+    /// </summary>
+    public boolean isSuccess()
+    {
+        return statusCode >= 200 && statusCode < 300;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotCollectController</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Starts the size snapshot capture, now or in a batch job as the dialog says.
+/// </summary>
+public final class SIMSTSizeSnapshotCollectController extends SysOperationServiceController
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+        super(classStr(SIMSTSizeSnapshotCollectService), methodStr(SIMSTSizeSnapshotCollectService, collect), SysOperationExecutionMode::Synchronous);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeSnapshotCollectController construct()
+    {
+        return new SIMSTSizeSnapshotCollectController();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newFull</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a controller whose contract asks for the full capture, ready to run or to store.
+    /// </summary>
+    /// <returns>The controller.</returns>
+    public static SIMSTSizeSnapshotCollectController newFull()
+    {
+        SIMSTSizeSnapshotCollectController  controller = SIMSTSizeSnapshotCollectController::construct();
+        SIMSTSizeSnapshotCollectContract    contract;
+
+        controller.parmLoadFromSysLastValue(false);
+        contract = controller.getDataContractObject() as SIMSTSizeSnapshotCollectContract;
+        contract.parmUpdateMode(SIMSTSizeUpdateMode::Full);
+
+        return controller;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>caption</Name>
+				<Source><![CDATA[
+    public ClassDescription caption()
+    {
+        return "@SIMSTSize:TaskSnapshotCollect";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    public static void main(Args _args)
+    {
+        SIMSTSizeSnapshotCollectController controller = SIMSTSizeSnapshotCollectController::construct();
+
+        controller.parmArgs(_args);
+        controller.startOperation();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

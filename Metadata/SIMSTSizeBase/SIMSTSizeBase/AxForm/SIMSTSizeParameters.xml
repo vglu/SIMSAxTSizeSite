@@ -1,0 +1,787 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSTSizeParameters</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+[Form]
+public class SIMSTSizeParameters extends FormRun
+{
+    private int64 capacityWarningId;
+}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+    public void init()
+    {
+        super();
+
+        SIMSTSizeParameters::find();
+        this.showCapacityWarning();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showCapacityWarning</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the capacity warning of the saved parameters in place of the one shown before.
+    /// </summary>
+    public void showCapacityWarning()
+    {
+        if (capacityWarningId)
+        {
+            Message::Remove(capacityWarningId);
+        }
+
+        capacityWarningId = SIMSTSizeEntitlementReader::addCapacityWarning();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>SIMSTSizeParameters</Name>
+				<Methods>
+					<Method>
+						<Name>write</Name>
+						<Source><![CDATA[
+    public void write()
+    {
+        super();
+
+        element.showCapacityWarning();
+    }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>capacityOrigin</Name>
+						<Source><![CDATA[
+    /// <summary>
+    /// Returns where the capacity that the runway and the money use comes from.
+    /// </summary>
+    /// <returns>The origin of the saved capacity</returns>
+    public display SIMSTSizeCapacityOrigin capacityOrigin()
+    {
+        real capacityGB;
+        SIMSTSizeCapacityOrigin origin;
+
+        [capacityGB, origin] = SIMSTSizeEntitlementReader::capacity();
+
+        return origin;
+    }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>enteredCapacityText</Name>
+						<Source><![CDATA[
+    /// <summary>
+    /// Returns the entered capacity of the saved parameters.
+    /// </summary>
+    /// <returns>The gigabytes as text, or unknown</returns>
+    public display str enteredCapacityText()
+    {
+        return SIMSTSizeEntitlementReader::gigabytesText(SIMSTSizeParameters::find().TenantCapacityGB);
+    }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>derivedCapacityText</Name>
+						<Source><![CDATA[
+    /// <summary>
+    /// Returns the capacity computed from the licenses.
+    /// </summary>
+    /// <returns>The gigabytes as text, or unknown</returns>
+    public display str derivedCapacityText()
+    {
+        return SIMSTSizeEntitlementReader::gigabytesText(SIMSTSizeEntitlementReader::entitlementGB());
+    }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+			<DataSource>
+				<Name>SIMSTSizeSendLog</Name>
+				<Methods>
+					<Method>
+						<Name>init</Name>
+						<Source><![CDATA[
+    public void init()
+    {
+        QueryBuildDataSource sendLogQuery;
+
+        super();
+
+        sendLogQuery = SIMSTSizeSendLog_ds.queryBuildDataSource();
+        sendLogQuery.addOrderByField(fieldNum(SIMSTSizeSendLog, CreatedDateTime), SortOrder::Descending);
+        sendLogQuery.addRange(fieldNum(SIMSTSizeSendLog, Kind)).value(
+            strFmt('%1,%2', queryValue(SIMSTSizeSendKind::Snapshot), queryValue(SIMSTSizeSendKind::DailySeries)));
+    }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>lastSendResult</Name>
+						<Source><![CDATA[
+    /// <summary>
+    /// Returns whether the last send to the portal went through.
+    /// </summary>
+    /// <returns>The result as text; empty when nothing was sent yet.</returns>
+    public display str lastSendResult()
+    {
+        if (!SIMSTSizeSendLog.RecId)
+        {
+            return '';
+        }
+
+        return SIMSTSizeSendLog.Success ? "@SIMSTSize:SendResultSucceeded" : "@SIMSTSize:SendResultFailed";
+    }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+			<DataSource>
+				<Name>SIMSTSizeDatabaseSize</Name>
+				<Methods>
+					<Method>
+						<Name>allocatedSizeGb</Name>
+						<Source><![CDATA[
+    /// <summary>
+    /// Returns the allocated size of the database in gigabytes, the unit of the workspace.
+    /// </summary>
+    public display real allocatedSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(SIMSTSizeDatabaseSize.AllocatedSize);
+    }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>usedSizeGb</Name>
+						<Source><![CDATA[
+    /// <summary>
+    /// Returns the used size of the database in gigabytes, the unit of the workspace.
+    /// </summary>
+    public display real usedSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(SIMSTSizeDatabaseSize.UsedSize);
+    }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>sizeLimitGb</Name>
+						<Source><![CDATA[
+    /// <summary>
+    /// Returns the size limit of the database in gigabytes, the unit of the workspace.
+    /// </summary>
+    public display real sizeLimitGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(SIMSTSizeDatabaseSize.SizeLimit);
+    }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>serviceSizeLimitGb</Name>
+						<Source><![CDATA[
+    /// <summary>
+    /// Returns the service size limit of the database in gigabytes, the unit of the workspace.
+    /// </summary>
+    public display real serviceSizeLimitGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(SIMSTSizeDatabaseSize.ServiceSizeLimit);
+    }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
+		<DataControls xmlns="" />
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSTSizeParameters</Name>
+			<Table>SIMSTSizeParameters</Table>
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<InsertIfEmpty>No</InsertIfEmpty>
+			<Fields />
+			<ReferencedDataSources />
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSTSizeSendLog</Name>
+			<Table>SIMSTSizeSendLog</Table>
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<Fields />
+			<ReferencedDataSources />
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSTSizeDatabaseSize</Name>
+			<Table>SIMSTSizeDatabaseSize</Table>
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<Fields />
+			<ReferencedDataSources />
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+	</DataSources>
+	<Design>
+		<Caption xmlns="">@SIMSTSize:MenuTableSizeParameters</Caption>
+		<HideIfEmpty xmlns="">No</HideIfEmpty>
+		<Pattern xmlns="">TableOfContents</Pattern>
+		<PatternVersion xmlns="">1.1</PatternVersion>
+		<Style xmlns="">TableOfContents</Style>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormTabControl">
+				<Name>Tab</Name>
+				<AlignControl>No</AlignControl>
+				<Type>Tab</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>TabPageStatus</Name>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>StatusPageTitle</Name>
+								<Skip>Yes</Skip>
+								<Type>Group</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormStaticTextControl">
+										<Name>StatusPageTitleText</Name>
+										<Skip>Yes</Skip>
+										<Type>StaticText</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<Style>MainInstruction</Style>
+										<Text>@SIMSFoundation:SetupStatusSection</Text>
+									</AxFormControl>
+								</Controls>
+								<AllowUserSetup>No</AllowUserSetup>
+								<FrameType>None</FrameType>
+								<Style>TOCTitleContainer</Style>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>StatusPageBody</Name>
+								<HeightMode>SizeToAvailable</HeightMode>
+								<Pattern>Custom</Pattern>
+								<Type>Group</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormContainerControl">
+										<Name>SetupStatusPart</Name>
+										<HeightMode>SizeToAvailable</HeightMode>
+										<Type>Container</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
+										<FormControlExtension>
+											<Name>FormPartControl</Name>
+											<ExtensionComponents>
+												<AxFormControlExtensionComponent xmlns=""
+													i:type="AxFormControlExtensionComponentComposite">
+													<Name>dataLinks</Name>
+													<ExtensionComponents />
+												</AxFormControlExtensionComponent>
+											</ExtensionComponents>
+											<ExtensionProperties>
+												<AxFormControlExtensionProperty>
+													<Name>targetName</Name>
+													<Type>String</Type>
+													<Value>SIMSTSizeSetupStatusPart</Value>
+												</AxFormControlExtensionProperty>
+												<AxFormControlExtensionProperty>
+													<Name>autoRefreshInterval</Name>
+													<Type>Int32</Type>
+													<Value>0</Value>
+												</AxFormControlExtensionProperty>
+												<AxFormControlExtensionProperty>
+													<Name>parmRunMode</Name>
+													<Type>Enum</Type>
+													<TypeName>FormPartControlRunMode</TypeName>
+													<Value>Local</Value>
+												</AxFormControlExtensionProperty>
+											</ExtensionProperties>
+										</FormControlExtension>
+									</AxFormControl>
+			</Controls>
+								<FrameType>None</FrameType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSFoundation:SetupStatusSection</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>GeneralPage</Name>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>GeneralPageTitle</Name>
+								<Skip>Yes</Skip>
+								<Type>Group</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormStaticTextControl">
+										<Name>GeneralPageTitleText</Name>
+										<Skip>Yes</Skip>
+										<Type>StaticText</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<Style>MainInstruction</Style>
+										<Text>@SIMSTSize:GeneralTitle</Text>
+									</AxFormControl>
+								</Controls>
+								<AllowUserSetup>No</AllowUserSetup>
+								<FrameType>None</FrameType>
+								<Style>TOCTitleContainer</Style>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>GeneralPageBody</Name>
+								<HeightMode>SizeToAvailable</HeightMode>
+								<Pattern>FieldsFieldGroups</Pattern>
+								<PatternVersion>1.1</PatternVersion>
+								<Type>Group</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormGroupControl">
+										<Name>GeneralPageFields</Name>
+										<Type>Group</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<Controls />
+										<DataGroup>General</DataGroup>
+										<DataSource>SIMSTSizeParameters</DataSource>
+									</AxFormControl>
+								</Controls>
+								<ColumnsMode>Fill</ColumnsMode>
+								<FrameType>None</FrameType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SYS2952</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>PortalPage</Name>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>PortalPageTitle</Name>
+								<Skip>Yes</Skip>
+								<Type>Group</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormStaticTextControl">
+										<Name>PortalPageTitleText</Name>
+										<Skip>Yes</Skip>
+										<Type>StaticText</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<Style>MainInstruction</Style>
+										<Text>@SIMSTSize:PortalTitle</Text>
+									</AxFormControl>
+								</Controls>
+								<AllowUserSetup>No</AllowUserSetup>
+								<FrameType>None</FrameType>
+								<Style>TOCTitleContainer</Style>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>PortalPageBody</Name>
+								<HeightMode>SizeToAvailable</HeightMode>
+								<Pattern>Custom</Pattern>
+								<Type>Group</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormGroupControl">
+										<Name>PortalPageFields</Name>
+										<Type>Group</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<Controls>
+											<AxFormControl xmlns=""
+												i:type="AxFormStringControl">
+												<Name>SIMSTSizeParameters_PortalUrl</Name>
+												<Type>String</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataField>PortalUrl</DataField>
+												<DataSource>SIMSTSizeParameters</DataSource>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormStringControl">
+												<Name>SIMSTSizeParameters_PortalApiKey</Name>
+												<HeightMode>SizeToContent</HeightMode>
+												<HelpText>@SIMSTSize:FieldPortalApiKeyHelp</HelpText>
+												<Type>String</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataMethod>editPortalApiKey</DataMethod>
+												<DataSource>SIMSTSizeParameters</DataSource>
+												<Label>@SIMSTSize:FieldPortalApiKey</Label>
+												<PasswordStyle>Yes</PasswordStyle>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormDateTimeControl">
+												<Name>SIMSTSizeParameters_RecommendationsSyncedAt</Name>
+												<Type>DateTime</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataField>RecommendationsSyncedAt</DataField>
+												<DataSource>SIMSTSizeParameters</DataSource>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormDateTimeControl">
+												<Name>SIMSTSizeSendLog_LastSentAt</Name>
+												<Type>DateTime</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataField>CreatedDateTime</DataField>
+												<DataSource>SIMSTSizeSendLog</DataSource>
+												<Label>@SIMSTSize:FieldLastSentAt</Label>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormStringControl">
+												<Name>SIMSTSizeSendLog_lastSendResult</Name>
+												<Type>String</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataMethod>lastSendResult</DataMethod>
+												<DataSource>SIMSTSizeSendLog</DataSource>
+												<Label>@SIMSTSize:FieldLastSendResult</Label>
+											</AxFormControl>
+										</Controls>
+										<DataSource>SIMSTSizeParameters</DataSource>
+										<FrameType>None</FrameType>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormGroupControl">
+										<Name>PortalPageCheck</Name>
+										<Type>Group</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<Controls>
+											<AxFormControl xmlns=""
+												i:type="AxFormMenuFunctionButtonControl">
+												<Name>SIMSTSizeConnectionTest</Name>
+												<Type>MenuFunctionButton</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<MenuItemName>SIMSTSizeConnectionTest</MenuItemName>
+												<MenuItemType>Action</MenuItemType>
+											</AxFormControl>
+										</Controls>
+										<Caption>@SIMSTSize:FormGroupCheck</Caption>
+										<FrameType>None</FrameType>
+									</AxFormControl>
+								</Controls>
+								<ColumnsMode>Fill</ColumnsMode>
+								<FrameType>None</FrameType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSTSize:FormGroupPortal</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>DailySeriesPage</Name>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>DailySeriesPageTitle</Name>
+								<Skip>Yes</Skip>
+								<Type>Group</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormStaticTextControl">
+										<Name>DailySeriesPageTitleText</Name>
+										<Skip>Yes</Skip>
+										<Type>StaticText</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<Style>MainInstruction</Style>
+										<Text>@SIMSTSize:DailySeriesTitle</Text>
+									</AxFormControl>
+								</Controls>
+								<AllowUserSetup>No</AllowUserSetup>
+								<FrameType>None</FrameType>
+								<Style>TOCTitleContainer</Style>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>DailySeriesPageBody</Name>
+								<HeightMode>SizeToAvailable</HeightMode>
+								<Pattern>FieldsFieldGroups</Pattern>
+								<PatternVersion>1.1</PatternVersion>
+								<Type>Group</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormGroupControl">
+										<Name>DailySeriesPageFields</Name>
+										<Type>Group</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<Controls />
+										<DataGroup>DailySeries</DataGroup>
+										<DataSource>SIMSTSizeParameters</DataSource>
+									</AxFormControl>
+								</Controls>
+								<ColumnsMode>Fill</ColumnsMode>
+								<FrameType>None</FrameType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSTSize:FormGroupDailySeries</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>CapacityPage</Name>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>CapacityPageTitle</Name>
+								<Skip>Yes</Skip>
+								<Type>Group</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormStaticTextControl">
+										<Name>CapacityPageTitleText</Name>
+										<Skip>Yes</Skip>
+										<Type>StaticText</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<Style>MainInstruction</Style>
+										<Text>@SIMSTSize:CapacityTitle</Text>
+									</AxFormControl>
+								</Controls>
+								<AllowUserSetup>No</AllowUserSetup>
+								<FrameType>None</FrameType>
+								<Style>TOCTitleContainer</Style>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>CapacityPageBody</Name>
+								<HeightMode>SizeToAvailable</HeightMode>
+								<Pattern>FieldsFieldGroups</Pattern>
+								<PatternVersion>1.1</PatternVersion>
+								<Type>Group</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormGroupControl">
+										<Name>CapacityPageFields</Name>
+										<Type>Group</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<Controls />
+										<DataGroup>Capacity</DataGroup>
+										<DataSource>SIMSTSizeParameters</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormGroupControl">
+										<Name>CapacitySourceFields</Name>
+										<Type>Group</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<Controls>
+											<AxFormControl xmlns=""
+												i:type="AxFormComboBoxControl">
+												<Name>SIMSTSizeParameters_capacityOrigin</Name>
+												<Type>ComboBox</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataMethod>capacityOrigin</DataMethod>
+												<DataSource>SIMSTSizeParameters</DataSource>
+												<Label>@SIMSTSize:FieldCapacitySource</Label>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormStringControl">
+												<Name>SIMSTSizeParameters_enteredCapacityText</Name>
+												<Type>String</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataMethod>enteredCapacityText</DataMethod>
+												<DataSource>SIMSTSizeParameters</DataSource>
+												<Label>@SIMSTSize:FieldEnteredCapacity</Label>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormStringControl">
+												<Name>SIMSTSizeParameters_derivedCapacityText</Name>
+												<Type>String</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataMethod>derivedCapacityText</DataMethod>
+												<DataSource>SIMSTSizeParameters</DataSource>
+												<Label>@SIMSTSize:FieldDerivedCapacity</Label>
+											</AxFormControl>
+										</Controls>
+										<Caption>@SIMSTSize:FormGroupCapacitySource</Caption>
+										<DataSource>SIMSTSizeParameters</DataSource>
+										<FrameType>None</FrameType>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormGroupControl">
+										<Name>DatabaseSizeFields</Name>
+										<Type>Group</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<Controls>
+											<AxFormControl xmlns=""
+												i:type="AxFormRealControl">
+												<Name>SIMSTSizeDatabaseSize_allocatedSizeGb</Name>
+												<HelpText>@SIMSTSize:FieldAllocatedSizeGbHelp</HelpText>
+												<Type>Real</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataMethod>allocatedSizeGb</DataMethod>
+												<DataSource>SIMSTSizeDatabaseSize</DataSource>
+												<Label>@SIMSTSize:FieldAllocatedSizeGb</Label>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormRealControl">
+												<Name>SIMSTSizeDatabaseSize_usedSizeGb</Name>
+												<HelpText>@SIMSTSize:FieldUsedSizeGbHelp</HelpText>
+												<Type>Real</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataMethod>usedSizeGb</DataMethod>
+												<DataSource>SIMSTSizeDatabaseSize</DataSource>
+												<Label>@SIMSTSize:FieldUsedSizeGb</Label>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormRealControl">
+												<Name>SIMSTSizeDatabaseSize_sizeLimitGb</Name>
+												<HelpText>@SIMSTSize:FieldSizeLimitGbHelp</HelpText>
+												<Type>Real</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataMethod>sizeLimitGb</DataMethod>
+												<DataSource>SIMSTSizeDatabaseSize</DataSource>
+												<Label>@SIMSTSize:FieldSizeLimitGb</Label>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormRealControl">
+												<Name>SIMSTSizeDatabaseSize_serviceSizeLimitGb</Name>
+												<HelpText>@SIMSTSize:FieldServiceSizeLimitGbHelp</HelpText>
+												<Type>Real</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataMethod>serviceSizeLimitGb</DataMethod>
+												<DataSource>SIMSTSizeDatabaseSize</DataSource>
+												<Label>@SIMSTSize:FieldServiceSizeLimitGb</Label>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormStringControl">
+												<Name>SIMSTSizeDatabaseSize_ServiceObjective</Name>
+												<Type>String</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataField>ServiceObjective</DataField>
+												<DataSource>SIMSTSizeDatabaseSize</DataSource>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormDateTimeControl">
+												<Name>SIMSTSizeDatabaseSize_LastUpdateDateTime</Name>
+												<Type>DateTime</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<DataField>LastUpdateDateTime</DataField>
+												<DataSource>SIMSTSizeDatabaseSize</DataSource>
+											</AxFormControl>
+										</Controls>
+										<Caption>@SIMSTSize:FormGroupDatabaseSize</Caption>
+										<DataSource>SIMSTSizeDatabaseSize</DataSource>
+										<FrameType>None</FrameType>
+									</AxFormControl>
+								</Controls>
+								<ColumnsMode>Fill</ColumnsMode>
+								<FrameType>None</FrameType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSTSize:FormGroupCapacity</Caption>
+					</AxFormControl>
+				</Controls>
+				<AlignChild>No</AlignChild>
+				<ArrangeMethod>Vertical</ArrangeMethod>
+				<Style>VerticalTabs</Style>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

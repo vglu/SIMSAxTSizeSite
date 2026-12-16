@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotCleanupController</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Starts the clean up of the size snapshots from the menu, with the batch tab of the standard dialog.
+/// </summary>
+public final class SIMSTSizeSnapshotCleanupController extends SysOperationServiceController
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+        super(classStr(SIMSTSizeSnapshotCleanupService), methodStr(SIMSTSizeSnapshotCleanupService, cleanUp), SysOperationExecutionMode::Synchronous);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeSnapshotCleanupController construct()
+    {
+        return new SIMSTSizeSnapshotCleanupController();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>caption</Name>
+				<Source><![CDATA[
+    public ClassDescription caption()
+    {
+        return "@SIMSTSize:TaskSnapshotCleanup";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    public static void main(Args _args)
+    {
+        SIMSTSizeSnapshotCleanupController controller = SIMSTSizeSnapshotCleanupController::construct();
+
+        controller.parmArgs(_args);
+        controller.startOperation();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

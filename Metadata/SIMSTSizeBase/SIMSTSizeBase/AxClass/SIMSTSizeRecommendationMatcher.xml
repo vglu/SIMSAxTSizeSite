@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeRecommendationMatcher</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds the cached recommendations that apply to a table of this system.
+/// </summary>
+/// <remarks>
+/// The match happens here, in D365: the names of the customer's tables are never sent to the portal.
+/// A recommendation applies to a table when it names the table itself, or names a group the table
+/// belongs to - either as a listed member or because the name fits the group's rule.
+/// </remarks>
+public final class SIMSTSizeRecommendationMatcher
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>normalizedName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The table name as compared: lower case, without a schema prefix (dbo.SalesTable becomes salestable).
+    /// </summary>
+    /// <param name = "_tableName">A table name, possibly qualified with its schema.</param>
+    /// <returns>The bare, lower-case name.</returns>
+    public static str normalizedName(str _tableName)
+    {
+        str name = strLwr(strLTrim(strRTrim(_tableName)));
+        int position;
+
+        for (position = strLen(name); position > 0; position--)
+        {
+            if (subStr(name, position, 1) == '.')
+            {
+                return subStr(name, position + 1, strLen(name) - position);
+            }
+        }
+
+        return name;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>matchingRecommendationIds</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The portal ids of the recommendations that apply to a table.
+    /// </summary>
+    /// <param name = "_tableName">The table name, with or without a schema prefix.</param>
+    /// <returns>A set of portal ids (str).</returns>
+    public static Set matchingRecommendationIds(str _tableName)
+    {
+        Set                             ids = new Set(Types::String);
+        str                             name = SIMSTSizeRecommendationMatcher::normalizedName(_tableName);
+        SIMSTSizeRecommendationTarget   recommendationTarget;
+        SIMSTSizeRecommendationGroup    recommendationGroup;
+
+        if (!strLen(name))
+        {
+            return ids;
+        }
+
+        while select RecommendationId from recommendationTarget
+            where recommendationTarget.TargetKind == SIMSTSizeTargetKind::Table
+               && recommendationTarget.TargetName == name
+        {
+            ids.add(recommendationTarget.RecommendationId);
+        }
+
+        while select recommendationGroup
+        {
+            if (!SIMSTSizeRecommendationMatcher::groupMatches(recommendationGroup, name))
+            {
+                continue;
+            }
+
+            while select RecommendationId from recommendationTarget
+                where recommendationTarget.TargetKind == SIMSTSizeTargetKind::Group
+                   && recommendationTarget.GroupSlug == recommendationGroup.Slug
+            {
+                ids.add(recommendationTarget.RecommendationId);
+            }
+        }
+
+        return ids;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>groupMatches</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether a table (already normalized) belongs to a group.
+    /// </summary>
+    /// <param name = "_group">The group.</param>
+    /// <param name = "_name">The normalized table name.</param>
+    /// <returns>True when the table is a listed member or fits the group's rule.</returns>
+    public static boolean groupMatches(SIMSTSizeRecommendationGroup _group, str _name)
+    {
+        str pattern = strLwr(strLTrim(strRTrim(_group.Pattern)));
+
+        if (SIMSTSizeRecommendationMatcher::listContains(_group.Members, _name))
+        {
+            return true;
+        }
+
+        if (_group.MatchKind == SIMSTSizeMatchKind::List)
+        {
+            return SIMSTSizeRecommendationMatcher::listContains(_group.Pattern, _name);
+        }
+
+        return SIMSTSizeRecommendationMatcher::patternMatches(_group.MatchKind, pattern, _name);
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>patternMatches</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether a table name fits the naming rule of a group (prefix, suffix or staging table).
+    /// </summary>
+    /// <param name = "_kind">The kind of the rule.</param>
+    /// <param name = "_pattern">The pattern, lower case and trimmed.</param>
+    /// <param name = "_name">The normalized table name.</param>
+    /// <returns>True when the name fits the rule; false for rules that list names.</returns>
+    public static boolean patternMatches(SIMSTSizeMatchKind _kind, str _pattern, str _name)
+    {
+        int patternLength = strLen(_pattern);
+        int nameLength = strLen(_name);
+
+        switch (_kind)
+        {
+            case SIMSTSizeMatchKind::Prefix:
+                return patternLength > 0
+                    && nameLength >= patternLength
+                    && subStr(_name, 1, patternLength) == _pattern;
+
+            case SIMSTSizeMatchKind::Suffix:
+                return patternLength > 0
+                    && nameLength >= patternLength
+                    && subStr(_name, nameLength - patternLength + 1, patternLength) == _pattern;
+
+            case SIMSTSizeMatchKind::DmfStaging:
+                return nameLength >= 7
+                    && subStr(_name, nameLength - 6, 7) == 'staging';
+
+            default:
+                return false;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>listContains</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether one of the lines of a text is the given name.
+    /// </summary>
+    /// <param name = "_lines">Names, one per line.</param>
+    /// <param name = "_name">The normalized name to look for.</param>
+    /// <returns>True when a line equals the name, ignoring case, spaces and a schema prefix.</returns>
+    public static boolean listContains(str _lines, str _name)
+    {
+        container   lines = str2con(_lines, '\n');
+        int         position;
+
+        for (position = 1; position <= conLen(lines); position++)
+        {
+            if (SIMSTSizeRecommendationMatcher::normalizedName(strRem(conPeek(lines, position), '\r')) == _name)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>refreshTableFlags</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Stores on every registry row how many cached recommendations apply to the table and the title of the first one.
+    /// </summary>
+    /// <remarks>
+    /// Called inside the transaction that replaces the cache and after a capture, so the Table sizes page
+    /// reads the flag from the row and never matches per row. The matching reads the cache once into memory;
+    /// only the rows whose values changed are written.
+    /// </remarks>
+    public static void refreshTableFlags()
+    {
+        Map                             recommendationOrder = new Map(Types::String, Types::Container);
+        Map                             idsByTable = new Map(Types::String, Types::Class);
+        Map                             idsByGroup = new Map(Types::String, Types::Class);
+        Map                             groupNames = new Map(Types::String, Types::Class);
+        Map                             groupRules = new Map(Types::String, Types::Container);
+        Map                             changedRows = new Map(Types::Int64, Types::Container);
+        MapEnumerator                   enumerator;
+        Set                             ids;
+        Set                             names;
+        SIMSTSizeRecommendation         recommendation;
+        SIMSTSizeRecommendationTarget   recommendationTarget;
+        SIMSTSizeRecommendationGroup    recommendationGroup;
+        SIMSTSizeTable                  sizeTable;
+        SIMSTSizeTable                  sizeTableUpdate;
+        str                             name;
+        int                             hintCount;
+        str                             hintText;
+
+        while select PortalId, Title, SortKey from recommendation
+        {
+            recommendationOrder.insert(recommendation.PortalId, [recommendation.SortKey, recommendation.Title]);
+        }
+
+        while select RecommendationId, TargetKind, TargetName, GroupSlug from recommendationTarget
+        {
+            if (recommendationTarget.TargetKind == SIMSTSizeTargetKind::Table)
+            {
+                SIMSTSizeRecommendationMatcher::addId(idsByTable, recommendationTarget.TargetName, recommendationTarget.RecommendationId);
+            }
+            else
+            {
+                SIMSTSizeRecommendationMatcher::addId(idsByGroup, recommendationTarget.GroupSlug, recommendationTarget.RecommendationId);
+            }
+        }
+
+        while select recommendationGroup
+        {
+            if (!idsByGroup.exists(recommendationGroup.Slug))
+            {
+                continue;
+            }
+
+            names = new Set(Types::String);
+            SIMSTSizeRecommendationMatcher::addNames(names, recommendationGroup.Members);
+
+            if (recommendationGroup.MatchKind == SIMSTSizeMatchKind::List)
+            {
+                SIMSTSizeRecommendationMatcher::addNames(names, recommendationGroup.Pattern);
+            }
+
+            groupNames.insert(recommendationGroup.Slug, names);
+            groupRules.insert(recommendationGroup.Slug, [recommendationGroup.MatchKind, strLwr(strLTrim(strRTrim(recommendationGroup.Pattern)))]);
+        }
+
+        while select RecId, TableName, RecommendationCount, RecommendationHint from sizeTable
+        {
+            name = SIMSTSizeRecommendationMatcher::normalizedName(sizeTable.TableName);
+            ids = new Set(Types::String);
+
+            if (idsByTable.exists(name))
+            {
+                ids = Set::union(ids, idsByTable.lookup(name));
+            }
+
+            enumerator = groupRules.getEnumerator();
+
+            while (enumerator.moveNext())
+            {
+                if ((groupNames.lookup(enumerator.currentKey()) as Set).in(name)
+                    || SIMSTSizeRecommendationMatcher::patternMatches(conPeek(enumerator.currentValue(), 1), conPeek(enumerator.currentValue(), 2), name))
+                {
+                    ids = Set::union(ids, idsByGroup.lookup(enumerator.currentKey()));
+                }
+            }
+
+            hintCount = ids.elements();
+            hintText = hintCount ? SIMSTSizeRecommendationMatcher::firstTitle(ids, recommendationOrder) : '';
+
+            if (sizeTable.RecommendationCount != hintCount || sizeTable.RecommendationHint != hintText)
+            {
+                changedRows.insert(sizeTable.RecId, [hintCount, hintText]);
+            }
+        }
+
+        if (!changedRows.elements())
+        {
+            return;
+        }
+
+        ttsbegin;
+
+        enumerator = changedRows.getEnumerator();
+
+        while (enumerator.moveNext())
+        {
+            select forupdate sizeTableUpdate
+                where sizeTableUpdate.RecId == enumerator.currentKey();
+
+            sizeTableUpdate.RecommendationCount = conPeek(enumerator.currentValue(), 1);
+            sizeTableUpdate.RecommendationHint  = conPeek(enumerator.currentValue(), 2);
+            sizeTableUpdate.update();
+        }
+
+        ttscommit;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a recommendation id to the set kept under a key.
+    /// </summary>
+    /// <param name = "_idsByKey">Map from a key to a set of recommendation ids.</param>
+    /// <param name = "_key">The key: a normalized table name or a group slug.</param>
+    /// <param name = "_id">The recommendation id.</param>
+    private static void addId(Map _idsByKey, str _key, str _id)
+    {
+        Set ids;
+
+        if (_idsByKey.exists(_key))
+        {
+            ids = _idsByKey.lookup(_key);
+        }
+        else
+        {
+            ids = new Set(Types::String);
+            _idsByKey.insert(_key, ids);
+        }
+
+        ids.add(_id);
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addNames</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds the normalized names of a text with one name per line to a set.
+    /// </summary>
+    /// <param name = "_names">The set to add to.</param>
+    /// <param name = "_lines">Names, one per line.</param>
+    private static void addNames(Set _names, str _lines)
+    {
+        container   lines = str2con(_lines, '\n');
+        int         position;
+
+        for (position = 1; position <= conLen(lines); position++)
+        {
+            _names.add(SIMSTSizeRecommendationMatcher::normalizedName(strRem(conPeek(lines, position), '\r')));
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>firstTitle</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The title of the recommendation that comes first in the order of the Recommendations page.
+    /// </summary>
+    /// <param name = "_ids">The recommendation ids to choose from.</param>
+    /// <param name = "_recommendationOrder">Map from a recommendation id to its sort key and title.</param>
+    /// <returns>The title; empty when no id is known.</returns>
+    private static str firstTitle(Set _ids, Map _recommendationOrder)
+    {
+        SetEnumerator   enumerator = _ids.getEnumerator();
+        container       entry;
+        int64           bestKey;
+        str             bestTitle;
+        boolean         found;
+
+        while (enumerator.moveNext())
+        {
+            if (!_recommendationOrder.exists(enumerator.current()))
+            {
+                continue;
+            }
+
+            entry = _recommendationOrder.lookup(enumerator.current());
+
+            if (!found || conPeek(entry, 1) < bestKey)
+            {
+                bestKey = conPeek(entry, 1);
+                bestTitle = conPeek(entry, 2);
+                found = true;
+            }
+        }
+
+        return bestTitle;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>idRange</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// A query range value that selects exactly the given portal ids.
+    /// </summary>
+    /// <param name = "_ids">A set of portal ids (str).</param>
+    /// <returns>The range value; a value nothing can match when the set is empty.</returns>
+    public static str idRange(Set _ids)
+    {
+        SetEnumerator   enumerator = _ids.getEnumerator();
+        str             range;
+
+        while (enumerator.moveNext())
+        {
+            if (range)
+            {
+                range += ',';
+            }
+
+            range += queryValue(enumerator.current());
+        }
+
+        if (!range)
+        {
+            return SysQuery::valueEmptyString();
+        }
+
+        return range;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isOpenableUrl</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether an address may be opened in the browser from a page of this model.
+    /// </summary>
+    /// <param name = "_url">The address.</param>
+    /// <returns>True for https addresses, and for http only when the host is this machine.</returns>
+    public static boolean isOpenableUrl(str _url)
+    {
+        return SIMSTSizePortalClient::isAddressAllowed(_url);
+    }
+
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

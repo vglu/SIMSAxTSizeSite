@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeRiskLevel</Name>
+	<Help>@SIMSTSize:EnumRiskLevelHelp</Help>
+	<Label>@SIMSTSize:EnumRiskLevel</Label>
+	<UseEnumValue>No</UseEnumValue>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Low</Name>
+			<Label>@SIMSTSize:RiskLevelLow</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Medium</Name>
+			<Label>@SIMSTSize:RiskLevelMedium</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>High</Name>
+			<Label>@SIMSTSize:RiskLevelHigh</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+	</EnumValues>
+	<IsExtensible>true</IsExtensible>
+</AxEnum>

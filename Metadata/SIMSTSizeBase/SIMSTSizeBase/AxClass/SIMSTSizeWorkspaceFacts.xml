@@ -1,0 +1,411 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeWorkspaceFacts</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Reads the numbers of the table size workspace: the size of the database, the age of the last
+/// snapshot, the counts of the tiles and the rows of the list and of the chart. The workspace, its
+/// parts and the rule of the optimization advisor read them here, so that every place shows the
+/// same number.
+/// </summary>
+public final class SIMSTSizeWorkspaceFacts
+{
+    public const int LargestTableCount = 10;
+    public const int StaleAfterDays = 7;
+
+    private const real MegabytesPerGigabyte = 1024;
+    private const int SecondsPerDay = 86400;
+    private const int GigabyteDecimals = 1;
+    private const int ShareDecimals = 1;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the reader.
+    /// </summary>
+    /// <returns>The reader.</returns>
+    public static SIMSTSizeWorkspaceFacts construct()
+    {
+        return new SIMSTSizeWorkspaceFacts();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>gigabytes</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Converts megabytes to gigabytes with one decimal, the unit and the format of the workspace.
+    /// </summary>
+    /// <param name="_megabytes">The size in megabytes.</param>
+    /// <returns>The size in gigabytes, rounded to one decimal.</returns>
+    public static real gigabytes(real _megabytes)
+    {
+        return decRound(_megabytes / MegabytesPerGigabyte, GigabyteDecimals);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>gigabytesText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes a size in megabytes as gigabytes with one decimal and the unit.
+    /// </summary>
+    /// <param name="_megabytes">The size in megabytes.</param>
+    /// <returns>The text, for example 292.3 GB, in the number format of the user.</returns>
+    public static str gigabytesText(real _megabytes)
+    {
+        return strFmt(
+            "@SIMSTSize:WorkspaceGigabytes",
+            num2Str(SIMSTSizeWorkspaceFacts::gigabytes(_megabytes), 0, GigabyteDecimals, DecimalSeparator::Auto, ThousandSeparator::Auto));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ageDays</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the whole days between a snapshot and a later moment.
+    /// </summary>
+    /// <param name="_capturedDateTime">The time of the snapshot.</param>
+    /// <param name="_now">The later moment.</param>
+    /// <returns>The number of whole days; 0 when the moment is not later than the snapshot.</returns>
+    public static int ageDays(utcdatetime _capturedDateTime, utcdatetime _now)
+    {
+        int64 seconds = DateTimeUtil::getDifference(_now, _capturedDateTime);
+
+        if (seconds <= 0)
+        {
+            return 0;
+        }
+
+        return int642int(seconds div SecondsPerDay);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>databaseUsedMb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the space of the database that is filled, in megabytes.
+    /// </summary>
+    /// <returns>The used size; the allocated size when the used size is not known; 0 when the database was not measured.</returns>
+    public SIMSTSizeSizeMB databaseUsedMb()
+    {
+        return SIMSTSizeTable::dbDenominator();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>databaseAllocatedMb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the space that the database files have reserved on disk, in megabytes.
+    /// </summary>
+    /// <returns>The allocated size; 0 when the database was not measured.</returns>
+    public SIMSTSizeSizeMB databaseAllocatedMb()
+    {
+        SIMSTSizeDatabaseSize databaseSize;
+
+        select firstonly AllocatedSize from databaseSize;
+
+        return databaseSize.AllocatedSize;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lastSnapshotDateTime</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the moment of the latest measured snapshot. A row that is filed under a day that has
+    /// not happened yet, or that is a placeholder, is not a snapshot of the database.
+    /// </summary>
+    /// <returns>The moment; the null value when no snapshot was measured.</returns>
+    public utcdatetime lastSnapshotDateTime()
+    {
+        return SIMSTSizeSnapshotAsOf::latestCapture();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasSnapshot</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether a snapshot was measured.
+    /// </summary>
+    /// <returns>true if there is a measured snapshot; otherwise, false.</returns>
+    public boolean hasSnapshot()
+    {
+        return this.lastSnapshotDateTime() != utcDateTimeNull();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>snapshotAgeDays</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the age of the last snapshot.
+    /// </summary>
+    /// <returns>The number of whole days since the snapshot; 0 when there is none.</returns>
+    public int snapshotAgeDays()
+    {
+        utcdatetime lastDateTime = this.lastSnapshotDateTime();
+
+        if (lastDateTime == utcDateTimeNull())
+        {
+            return 0;
+        }
+
+        return SIMSTSizeWorkspaceFacts::ageDays(lastDateTime, DateTimeUtil::getSystemDateTime());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isSnapshotStale</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether the last snapshot is older than the module wants it to be.
+    /// </summary>
+    /// <returns>true if a snapshot exists and is older than the limit; otherwise, false.</returns>
+    public boolean isSnapshotStale()
+    {
+        return this.hasSnapshot() && this.snapshotAgeDays() > StaleAfterDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>registeredTableCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the tables of the registry. A table is in the registry when it has more rows than
+    /// the minimum record count of the parameters.
+    /// </summary>
+    /// <returns>The number of tables.</returns>
+    public int64 registeredTableCount()
+    {
+        SIMSTSizeTable sizeTable;
+
+        select count(RecId) from sizeTable;
+
+        return sizeTable.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>copyKeeps</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the size of the registry tables that a copy without transactions keeps.
+    /// </summary>
+    /// <returns>The data size, the total size and the count of the tables.</returns>
+    public SIMSTSizeCopyKeeps copyKeeps()
+    {
+        return SIMSTSizeCopyKeeps::construct();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>recommendationCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the recommendations that were downloaded from the portal.
+    /// </summary>
+    /// <returns>The number of recommendations.</returns>
+    public int64 recommendationCount()
+    {
+        SIMSTSizeRecommendation recommendation;
+
+        select count(RecId) from recommendation;
+
+        return recommendation.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>countText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the number of rows that a query lists, for a count card. The query is the one of the
+    /// page behind the card, so the number is the number of the rows of the page.
+    /// </summary>
+    /// <param name="_queryName">The name of the query of the page.</param>
+    /// <returns>The text of the number.</returns>
+    public static str countText(str _queryName)
+    {
+        return num2Str(SysQuery::countTotal(new QueryRun(_queryName)), 0, 0, DecimalSeparator::Auto, ThousandSeparator::Auto);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>snapshotNoteText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Names the day of the last snapshot, for the note line that every card of the workspace has, so
+    /// that all cards have the same lines and the same height.
+    /// </summary>
+    /// <returns>The text; empty when no snapshot was measured.</returns>
+    public str snapshotNoteText()
+    {
+        utcdatetime lastDateTime = this.lastSnapshotDateTime();
+
+        if (lastDateTime == utcDateTimeNull())
+        {
+            return '';
+        }
+
+        return strFmt(
+            "@SIMSTSize:WorkspaceSnapshotOf",
+            date2StrUsr(DateTimeUtil::date(DateTimeUtil::applyTimeZoneOffset(lastDateTime, DateTimeUtil::getUserPreferredTimeZone())), DateFlags::FormatAll));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tablesTrackedText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells how many tables the registry tracks, for the note line of the card of the snapshot.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public str tablesTrackedText()
+    {
+        return strFmt("@SIMSTSize:WorkspaceTablesTracked", this.registeredTableCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fillLargestTables</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the largest tables of the registry to the buffer, the largest first.
+    /// </summary>
+    /// <param name="_tmp">The buffer that receives the rows.</param>
+    /// <returns>The space that the written tables take together, in megabytes.</returns>
+    private SIMSTSizeSizeMB fillLargestTables(SIMSTSizeWorkspaceTmp _tmp)
+    {
+        SIMSTSizeTable sizeTable;
+        SIMSTSizeSizeMB denominator = this.databaseUsedMb();
+        SIMSTSizeSizeMB listed;
+        int position;
+
+        while select TableName, TotalSize, RecordCount from sizeTable
+            order by sizeTable.TotalSize desc
+        {
+            position++;
+
+            _tmp.clear();
+            _tmp.SortOrder = position;
+            _tmp.Category = sizeTable.TableName;
+            _tmp.DrillValue = sizeTable.TableName;
+            _tmp.SizeGb = SIMSTSizeWorkspaceFacts::gigabytes(sizeTable.TotalSize);
+            _tmp.SharePercent = decRound(SIMSTSizeTable::sharePercent(sizeTable.TotalSize, denominator), ShareDecimals);
+            _tmp.RecordCount = sizeTable.RecordCount;
+            _tmp.insert();
+
+            listed += sizeTable.TotalSize;
+
+            if (position >= LargestTableCount)
+            {
+                break;
+            }
+        }
+
+        return listed;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>largestTables</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the largest tables of the registry with their size and their share of the database.
+    /// </summary>
+    /// <returns>The rows, the largest first; empty when the registry is empty.</returns>
+    public SIMSTSizeWorkspaceTmp largestTables()
+    {
+        SIMSTSizeWorkspaceTmp tmp;
+
+        this.fillLargestTables(tmp);
+
+        return tmp;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>databaseShares</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the series of the chart of the shares of the database. The legend of the chart is the
+    /// only place that names a sector, so the name of a sector carries its share.
+    /// </summary>
+    /// <returns>The rows; empty when the registry is empty.</returns>
+    public SIMSTSizeWorkspaceTmp databaseShares()
+    {
+        SIMSTSizeWorkspaceTmp tmp = this.databaseShareRows();
+
+        while select forupdate tmp
+        {
+            tmp.Category = strFmt("@SIMSTSize:WorkspaceCategoryShare", tmp.Category, num2Str(tmp.SharePercent, 0, ShareDecimals, DecimalSeparator::Auto, ThousandSeparator::Auto));
+            tmp.update();
+        }
+
+        return tmp;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>databaseShareRows</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the series of the chart of the shares of the database: the largest tables and, as one
+    /// more row, the rest of the database, so that the rows add up to the size of the database.
+    /// </summary>
+    /// <returns>The rows; empty when the registry is empty.</returns>
+    private SIMSTSizeWorkspaceTmp databaseShareRows()
+    {
+        SIMSTSizeWorkspaceTmp tmp;
+        SIMSTSizeSizeMB denominator = this.databaseUsedMb();
+        SIMSTSizeSizeMB listed = this.fillLargestTables(tmp);
+        SIMSTSizeSizeMB rest = denominator - listed;
+
+        if (!listed || rest <= 0)
+        {
+            return tmp;
+        }
+
+        tmp.clear();
+        tmp.SortOrder = LargestTableCount + 1;
+        tmp.Category = "@SIMSTSize:WorkspaceOtherTables";
+        tmp.SizeGb = SIMSTSizeWorkspaceFacts::gigabytes(rest);
+        tmp.SharePercent = decRound(SIMSTSizeTable::sharePercent(rest, denominator), ShareDecimals);
+        tmp.insert();
+
+        return tmp;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

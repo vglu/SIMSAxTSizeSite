@@ -1,0 +1,148 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAdvCopyKeepsTableEvaluator</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds large tables of other vendors whose table group a copy without transactions does not empty.
+/// </summary>
+[SIMSAdvEvaluatorAttribute('CopyKeepsTable')]
+public final class SIMSTSizeAdvCopyKeepsTableEvaluator extends SIMSAdvEvaluator
+{
+    private const str SettingMinGB = 'MinGB';
+    private const str SettingMinRows = 'MinRows';
+    private const str DedupPrefix = 'COPY';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isApplicable</Name>
+				<Source><![CDATA[
+    public boolean isApplicable(SIMSAdvRuleContext _ctx)
+    {
+        return conLen(_ctx.settingList(SIMSTSizeCopyRule::SettingTruncatedGroups)) > 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a draft for each large table whose group is kept by the copy and whose model is not Microsoft.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <param name = "_sink">The collector of the drafts.</param>
+    public void evaluate(SIMSAdvRuleContext _ctx, SIMSAdvFindingSink _sink)
+    {
+        SIMSTSizeTable sizeTable;
+        SIMSAdvFindingDraft draft;
+        Set truncatedGroups = SIMSTSizeCopyRule::truncatedGroups(_ctx.settingList(SIMSTSizeCopyRule::SettingTruncatedGroups));
+        SIMSAdvElementOwnerType owner;
+        real minMegabytes = _ctx.setting(SettingMinGB) * SIMSAdvConstants::MegabytesPerGigabyte;
+        int64 minRows = real2int(_ctx.setting(SettingMinRows));
+        real gigabytes;
+        real totalGB;
+        int found;
+
+        while select TableName, TotalSize, RecordCount from sizeTable
+            where sizeTable.TotalSize >= minMegabytes
+               && sizeTable.RecordCount >= minRows
+        {
+            owner = this.keptOwner(sizeTable.TableName, truncatedGroups);
+
+            if (owner == SIMSAdvElementOwnerType::Unknown)
+            {
+                continue;
+            }
+
+            found++;
+            gigabytes = SIMSAdvConstants::gigabytes(sizeTable.TotalSize);
+            totalGB += gigabytes;
+            draft = SIMSAdvFindingDraft::newFor(SIMSAdvObjectType::Table, sizeTable.TableName);
+            draft.parmMeasuredValue(gigabytes);
+            draft.parmThresholdValue(_ctx.setting(SettingMinGB));
+            draft.parmEffectGB(gigabytes);
+            draft.parmDedupKey(DedupPrefix + SIMSAdvConstants::KeySeparator + SIMSTSizeRecommendationMatcher::normalizedName(sizeTable.TableName));
+            draft.parmEvidenceData([sizeTable.RecordCount, enum2int(new DictTable(tableName2Id(sizeTable.TableName)).tableGroup())]);
+            draft.setOwnerRole(owner == SIMSAdvElementOwnerType::Sis ? SIMSAdvOwnerRoleType::SisProduct : SIMSAdvOwnerRoleType::Partner);
+            _sink.add(draft);
+        }
+
+        this.setMeasures(found, totalGB);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>remeasure</Name>
+				<Source><![CDATA[
+    public SIMSAdvMeasureResult remeasure(SIMSAdvRuleContext _ctx, SIMSAdvFinding _finding)
+    {
+        SIMSTSizeTable sizeTable = SIMSTSizeAdvSizes::registry(_finding.ObjectKey);
+
+        if (!sizeTable.RecId || !tableName2Id(_finding.ObjectKey))
+        {
+            return SIMSAdvMeasureResult::gone();
+        }
+
+        return SIMSAdvMeasureResult::newValue(
+            this.keptOwner(_finding.ObjectKey, SIMSTSizeCopyRule::truncatedGroups(_ctx.settingList(SIMSTSizeCopyRule::SettingTruncatedGroups))) != SIMSAdvElementOwnerType::Unknown,
+            SIMSAdvConstants::gigabytes(sizeTable.TotalSize),
+            0,
+            0,
+            SIMSTSizeAdvSizes::latestRunRef(),
+            SIMSTSizeAdvSizes::measuredAt());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>keptOwner</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the publisher kind of a table that a copy without transactions keeps.
+    /// </summary>
+    /// <param name = "_tableName">The name of the table.</param>
+    /// <param name = "_truncatedGroups">The table groups that the copy empties.</param>
+    /// <returns>Sis or Other for a kept table of another vendor; Unknown when the table is emptied, of Microsoft, or unknown.</returns>
+    private SIMSAdvElementOwnerType keptOwner(TableName _tableName, Set _truncatedGroups)
+    {
+        TableId tableId = tableName2Id(_tableName);
+        SIMSAdvElementOwnerType owner;
+
+        if (!tableId || SIMSTSizeCopyRule::classOf(tableId, _truncatedGroups) != SIMSTSizeCopyClass::Kept)
+        {
+            return SIMSAdvElementOwnerType::Unknown;
+        }
+
+        owner = SIMSAdvElementOwner::ownerOfTable(_tableName);
+
+        return owner == SIMSAdvElementOwnerType::Microsoft ? SIMSAdvElementOwnerType::Unknown : owner;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evidenceText</Name>
+				<Source><![CDATA[
+    public str evidenceText(SIMSAdvFinding _finding)
+    {
+        return strFmt("@SIMSTSize:AdvEvidenceCopyKeeps", _finding.ObjectCaption, _finding.MeasuredValue, conPeek(_finding.EvidenceData, 1));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measureLabels</Name>
+				<Source><![CDATA[
+    public container measureLabels()
+    {
+        return ["@SIMSTSize:AdvMeasureTablesKept", "@SIMSTSize:AdvMeasureTablesGB", ''];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

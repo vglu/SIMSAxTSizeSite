@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotCollectService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Measures the tracked tables and files the reading as a size snapshot.
+/// </summary>
+public class SIMSTSizeSnapshotCollectService extends SysOperationServiceBase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>collect</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Captures the sizes in the mode of the contract, then evaluates the advisor rules.
+    /// </summary>
+    /// <param name = "_contract">The contract.</param>
+    public void collect(SIMSTSizeSnapshotCollectContract _contract)
+    {
+        #OCCRetryCount
+
+        SIMSTSizeTable  seedProbe;
+        str             doneMessage;
+        str             totalsMessage;
+
+        select firstonly seedProbe;
+
+        if (!seedProbe.RecId
+            && _contract.parmUpdateMode() == SIMSTSizeUpdateMode::Soft)
+        {
+            SIMSTSizeRegistryCapture::construct().run();
+        }
+
+        try
+        {
+            doneMessage = this.update(_contract.parmUpdateMode());
+        }
+        catch (Exception::Deadlock)
+        {
+            if (xSession::currentRetryCount() >= #RetryNum)
+            {
+                throw Exception::Deadlock;
+            }
+
+            retry;
+        }
+        catch (Exception::UpdateConflict)
+        {
+            if (appl.ttsLevel() != 0)
+            {
+                throw Exception::UpdateConflict;
+            }
+
+            if (xSession::currentRetryCount() >= #RetryNum)
+            {
+                throw Exception::UpdateConflictNotRecovered;
+            }
+
+            retry;
+        }
+
+        SIMSTSizeAdvModule::evaluateAfterCapture();
+
+        if (doneMessage)
+        {
+            info(doneMessage);
+        }
+
+        totalsMessage = SIMSTSizeSnapshotCollectService::captureTotalsMessage();
+
+        if (totalsMessage)
+        {
+            info(totalsMessage);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>captureTotalsMessage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Builds the message with the totals of the latest capture: objects measured, tables tracked and their size.
+    /// </summary>
+    /// <returns>The message; empty when no capture is stored.</returns>
+    public static str captureTotalsMessage()
+    {
+        SIMSTSizeSnapshotRun        run;
+        SIMSTSizeSnapshotAsOfTmp    tables;
+        int                         tableCount;
+        SIMSTSizeSizeMB             totalSize;
+
+        select firstonly run
+            order by SnapshotDateTime desc;
+
+        if (!run.RecId)
+        {
+            return '';
+        }
+
+        SIMSTSizeSnapshotAsOf::fillTables(tables, run.SnapshotDateTime, false);
+
+        while select TotalSize from tables
+        {
+            tableCount++;
+            totalSize += tables.TotalSize;
+        }
+
+        return strFmt("@SIMSTSize:InfoCaptureTotals", run.MeasuredObjectCount, tableCount, totalSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>update</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs the capture of the mode.
+    /// </summary>
+    /// <param name = "_updateMode">The mode.</param>
+    /// <returns>The message that tells what was done; empty when there is nothing to tell.</returns>
+    protected str update(SIMSTSizeUpdateMode _updateMode)
+    {
+        if (_updateMode == SIMSTSizeUpdateMode::Full)
+        {
+            return this.collectFull();
+        }
+
+        return this.collectLatestDay();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collectFull</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Re-measures every tracked table as the database stands right now.
+    /// </summary>
+    /// <returns>The message that tells the capture is done.</returns>
+    private str collectFull()
+    {
+        SIMSTSizeRegistryCapture::construct().run();
+
+        return "@SIMSTSize:InfoFullDone";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collectLatestDay</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Measures the database now and files the reading under the day it stands for.
+    /// That day is yesterday before the cutoff hour of the parameters and today after it.
+    /// </summary>
+    /// <remarks>
+    /// A reading describes the database at the moment it was taken. A run at 15:00 must not be
+    /// filed as yesterday, or the series would show a day that never had that size. Past days that
+    /// were not measured are not written here; Build daily size series fills them by interpolation.
+    /// </remarks>
+    /// <returns>The message that tells the day of the moment the capture is stored under, or that there is no data.</returns>
+    private str collectLatestDay()
+    {
+        SIMSTSizeTable              registryRow;
+        SIMSTSizeRegistryCapture    registryUpdate = SIMSTSizeRegistryCapture::construct();
+        Timezone                    calendarTz = SIMSTSizeDailyInterpolation::calendarTimeZone();
+        TransDate                   day;
+        utcdatetime                 stamp;
+
+        select firstfast firstonly registryRow;
+
+        if (!registryRow.RecId)
+        {
+            return "@SIMSTSize:InfoNoData";
+        }
+
+        day = SIMSTSizeDailyInterpolation::calendarSoftDay(
+            DateTimeUtil::getSystemDateTime(),
+            calendarTz,
+            SIMSTSizeParameters::find().SoftCutoffHour);
+
+        stamp = registryUpdate.collectSnapshot(SIMSTSizeDailyInterpolation::calendarStampForDay(day, calendarTz));
+
+        return strFmt("@SIMSTSize:InfoLatestDayDone", SIMSTSizeDailyInterpolation::calendarDateFromUtc(stamp, calendarTz));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

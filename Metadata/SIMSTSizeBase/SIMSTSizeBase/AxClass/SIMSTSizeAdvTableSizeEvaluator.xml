@@ -1,0 +1,184 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAdvTableSizeEvaluator</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds tracked tables that fit the patterns of a rule and exceed its size or row thresholds.
+/// </summary>
+[SIMSAdvEvaluatorAttribute('TableSize')]
+public final class SIMSTSizeAdvTableSizeEvaluator extends SIMSAdvEvaluator
+{
+    private const str SettingPattern = 'Pattern';
+    private const str SettingMinGB = 'MinGB';
+    private const str SettingMinRows = 'MinRows';
+    private const str SettingEffectIsUpTo = 'EffectIsUpTo';
+    private const str DedupPrefix = 'TABLE';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isApplicable</Name>
+				<Source><![CDATA[
+    public boolean isApplicable(SIMSAdvRuleContext _ctx)
+    {
+        SIMSTSizeTable sizeTable;
+
+        select firstonly RecId from sizeTable;
+
+        return sizeTable.RecId != 0 && (conLen(_ctx.settingList(SettingPattern)) > 0 || _ctx.rule().RecommendationPortalId != '');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a draft for each tracked table that fits the patterns, or the portal recommendation, and a threshold.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <param name = "_sink">The collector of the drafts.</param>
+    public void evaluate(SIMSAdvRuleContext _ctx, SIMSAdvFindingSink _sink)
+    {
+        SIMSTSizeTable sizeTable;
+        SIMSAdvFindingDraft draft;
+        container patterns = _ctx.settingList(SettingPattern);
+        SIMSAdvRecommendationId portalId = _ctx.rule().RecommendationPortalId;
+        real gigabytes;
+        real totalGB;
+        int found;
+        int matched;
+
+        while select TableName, TotalSize, RecordCount, RecommendationCount from sizeTable
+            where sizeTable.SkipFromStatistics == NoYes::No
+        {
+            if (!this.isTarget(sizeTable, patterns, portalId))
+            {
+                continue;
+            }
+
+            matched++;
+            gigabytes = SIMSAdvConstants::gigabytes(sizeTable.TotalSize);
+
+            if (!this.meetsThreshold(_ctx, gigabytes, sizeTable.RecordCount))
+            {
+                continue;
+            }
+
+            found++;
+            totalGB += gigabytes;
+            draft = SIMSAdvFindingDraft::newFor(SIMSAdvObjectType::Table, sizeTable.TableName);
+            draft.parmMeasuredValue(gigabytes);
+            draft.parmThresholdValue(_ctx.setting(SettingMinGB));
+            draft.parmEffectGB(gigabytes);
+            draft.parmEffectIsUpTo(_ctx.setting(SettingEffectIsUpTo) != 0);
+            draft.parmDedupKey(DedupPrefix + SIMSAdvConstants::KeySeparator + SIMSTSizeRecommendationMatcher::normalizedName(sizeTable.TableName));
+            draft.parmEvidenceData([sizeTable.RecordCount, sizeTable.TotalSize]);
+            _sink.add(draft);
+        }
+
+        this.setMeasures(found, totalGB, matched);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>remeasure</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Measures a table of a finding again from the registry and the snapshot at the moment it was found.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The measurement; gone when the table is no longer tracked.</returns>
+    public SIMSAdvMeasureResult remeasure(SIMSAdvRuleContext _ctx, SIMSAdvFinding _finding)
+    {
+        SIMSTSizeTable sizeTable = SIMSTSizeAdvSizes::registry(_finding.ObjectKey);
+        real gigabytes;
+
+        if (!sizeTable.RecId)
+        {
+            return SIMSAdvMeasureResult::gone();
+        }
+
+        gigabytes = SIMSAdvConstants::gigabytes(sizeTable.TotalSize);
+
+        return SIMSAdvMeasureResult::newValue(
+            this.meetsThreshold(_ctx, gigabytes, sizeTable.RecordCount),
+            gigabytes,
+            SIMSTSizeAdvSizes::gigabytesAt([_finding.ObjectKey], _finding.FirstFoundDateTime) - gigabytes,
+            0,
+            SIMSTSizeAdvSizes::latestRunRef(),
+            SIMSTSizeAdvSizes::measuredAt());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isTarget</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a table is a target of the rule: it fits a pattern, or the portal recommendation names it.
+    /// </summary>
+    /// <param name = "_sizeTable">The registry row.</param>
+    /// <param name = "_patterns">The patterns of the rule.</param>
+    /// <param name = "_portalId">The portal recommendation of the rule.</param>
+    /// <returns>true if the table is a target; otherwise, false.</returns>
+    private boolean isTarget(SIMSTSizeTable _sizeTable, container _patterns, SIMSAdvRecommendationId _portalId)
+    {
+        if (conLen(_patterns))
+        {
+            return SIMSTSizeAdvSizes::matchesAny(_patterns, _sizeTable.TableName);
+        }
+
+        return _portalId
+            && _sizeTable.RecommendationCount > 0
+            && SIMSTSizeRecommendationMatcher::matchingRecommendationIds(_sizeTable.TableName).in(_portalId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>meetsThreshold</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks the size and row thresholds of the rule; a threshold of zero is not checked.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <param name = "_gigabytes">The size of the table.</param>
+    /// <param name = "_rows">The rows of the table.</param>
+    /// <returns>true if a threshold is reached; otherwise, false.</returns>
+    private boolean meetsThreshold(SIMSAdvRuleContext _ctx, real _gigabytes, int64 _rows)
+    {
+        real minGB = _ctx.setting(SettingMinGB);
+        real minRows = _ctx.setting(SettingMinRows);
+
+        return (minGB > 0 && _gigabytes >= minGB) || (minRows > 0 && _rows >= minRows);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evidenceText</Name>
+				<Source><![CDATA[
+    public str evidenceText(SIMSAdvFinding _finding)
+    {
+        return strFmt("@SIMSTSize:AdvEvidenceTableSize", _finding.ObjectCaption, _finding.MeasuredValue, conPeek(_finding.EvidenceData, 1));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measureLabels</Name>
+				<Source><![CDATA[
+    public container measureLabels()
+    {
+        return ["@SIMSTSize:AdvMeasureTablesAboveThreshold", "@SIMSTSize:AdvMeasureTablesGB", "@SIMSTSize:AdvMeasureTablesMatched"];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

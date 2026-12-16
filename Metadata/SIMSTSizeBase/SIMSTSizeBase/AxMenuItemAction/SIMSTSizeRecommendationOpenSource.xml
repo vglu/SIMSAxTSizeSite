@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxMenuItemAction xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V1">
+	<Name>SIMSTSizeRecommendationOpenSource</Name>
+	<HelpText>@SIMSTSize:MenuRecommendationOpenSourceHelp</HelpText>
+	<Label>@SIMSTSize:MenuRecommendationOpenSource</Label>
+	<NeedsRecord>Yes</NeedsRecord>
+	<Object>SIMSTSizeRecommendationOpenSource</Object>
+	<ObjectType>Class</ObjectType>
+	<SubscriberAccessLevel>
+		<Read xmlns="">Allow</Read>
+	</SubscriberAccessLevel>
+</AxMenuItemAction>

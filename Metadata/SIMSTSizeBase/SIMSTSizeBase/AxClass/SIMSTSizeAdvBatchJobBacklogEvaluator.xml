@@ -1,0 +1,183 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAdvBatchJobBacklogEvaluator</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds old finished, failed and canceled batch jobs and the space their tables take.
+/// </summary>
+[SIMSAdvEvaluatorAttribute('BatchJobBacklog')]
+public final class SIMSTSizeAdvBatchJobBacklogEvaluator extends SIMSAdvEvaluator
+{
+    private const str SettingRetainDays = 'RetainDays';
+    private const str SettingMinRows = 'MinRows';
+    private const str SettingMinGB = 'MinGB';
+    private const str SettingTables = 'Tables';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isApplicable</Name>
+				<Source><![CDATA[
+    public boolean isApplicable(SIMSAdvRuleContext _ctx)
+    {
+        return conLen(_ctx.settingList(SettingTables)) > 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds one draft when the old jobs or the batch tables reach a threshold; jobs on hold are only counted.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <param name = "_sink">The collector of the drafts.</param>
+    public void evaluate(SIMSAdvRuleContext _ctx, SIMSAdvFindingSink _sink)
+    {
+        container tables = _ctx.settingList(SettingTables);
+        int64 oldJobs = this.oldJobCount(_ctx);
+        int64 allJobs = this.jobCount(BatchStatus::Finished, true);
+        int64 heldJobs = this.jobCount(BatchStatus::Hold, false);
+        real gigabytes = SIMSTSizeAdvSizes::gigabytesOf(tables);
+        SIMSAdvFindingDraft draft;
+
+        this.setMeasures(oldJobs, heldJobs, gigabytes);
+
+        if (!this.meetsThreshold(_ctx, oldJobs, gigabytes))
+        {
+            return;
+        }
+
+        draft = SIMSAdvFindingDraft::newFor(SIMSAdvObjectType::Table, conPeek(tables, 1));
+        draft.parmMeasuredValue(oldJobs);
+        draft.parmThresholdValue(_ctx.setting(SettingMinRows));
+        draft.parmEffectGB(allJobs ? gigabytes * oldJobs / allJobs : 0);
+        draft.parmEffectIsUpTo(true);
+        draft.parmDedupKey(_ctx.rule().AliasRuleId ? _ctx.rule().AliasRuleId : _ctx.rule().RuleId);
+        draft.parmEvidenceData([oldJobs, allJobs, heldJobs, gigabytes]);
+        _sink.add(draft);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>remeasure</Name>
+				<Source><![CDATA[
+    public SIMSAdvMeasureResult remeasure(SIMSAdvRuleContext _ctx, SIMSAdvFinding _finding)
+    {
+        container tables = _ctx.settingList(SettingTables);
+        int64 oldJobs = this.oldJobCount(_ctx);
+        real gigabytes = SIMSTSizeAdvSizes::gigabytesOf(tables);
+
+        return SIMSAdvMeasureResult::newValue(
+            this.meetsThreshold(_ctx, oldJobs, gigabytes),
+            oldJobs,
+            SIMSTSizeAdvSizes::gigabytesAt(tables, _finding.FirstFoundDateTime) - gigabytes,
+            0,
+            SIMSTSizeAdvSizes::latestRunRef(),
+            SIMSTSizeAdvSizes::measuredAt());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>meetsThreshold</Name>
+				<Source><![CDATA[
+    private boolean meetsThreshold(SIMSAdvRuleContext _ctx, int64 _oldJobs, real _gigabytes)
+    {
+        real minRows = _ctx.setting(SettingMinRows);
+        real minGB = _ctx.setting(SettingMinGB);
+
+        return (minRows > 0 && _oldJobs >= minRows) || (_oldJobs > 0 && minGB > 0 && _gigabytes >= minGB);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>oldJobCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the finished, failed and canceled jobs that started before the retention, with one seek per status.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <returns>The number of jobs.</returns>
+    private int64 oldJobCount(SIMSAdvRuleContext _ctx)
+    {
+        utcdatetime cutoff = DateTimeUtil::addDays(_ctx.evaluatedAt(), -real2int(_ctx.setting(SettingRetainDays)));
+
+        return this.jobCountBefore(BatchStatus::Finished, cutoff)
+            + this.jobCountBefore(BatchStatus::Error, cutoff)
+            + this.jobCountBefore(BatchStatus::Canceled, cutoff);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>jobCountBefore</Name>
+				<Source><![CDATA[
+    private int64 jobCountBefore(BatchStatus _status, utcdatetime _cutoff)
+    {
+        BatchJob batchJob;
+
+        select count(RecId) from batchJob
+            where batchJob.Status == _status
+               && batchJob.StartDateTime < _cutoff;
+
+        return batchJob.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>jobCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the batch jobs of one status, or all jobs.
+    /// </summary>
+    /// <param name = "_status">The status.</param>
+    /// <param name = "_allStatuses">true to count the jobs of every status.</param>
+    /// <returns>The number of jobs.</returns>
+    private int64 jobCount(BatchStatus _status, boolean _allStatuses)
+    {
+        BatchJob batchJob;
+
+        if (_allStatuses)
+        {
+            select count(RecId) from batchJob;
+        }
+        else
+        {
+            select count(RecId) from batchJob
+                where batchJob.Status == _status;
+        }
+
+        return batchJob.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evidenceText</Name>
+				<Source><![CDATA[
+    public str evidenceText(SIMSAdvFinding _finding)
+    {
+        return strFmt("@SIMSTSize:AdvEvidenceBatchJobs", conPeek(_finding.EvidenceData, 1), conPeek(_finding.EvidenceData, 3), _finding.EffectGB);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measureLabels</Name>
+				<Source><![CDATA[
+    public container measureLabels()
+    {
+        return ["@SIMSTSize:AdvMeasureOldJobs", "@SIMSTSize:AdvMeasureHeldJobs", "@SIMSTSize:AdvMeasureBatchTablesGB"];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

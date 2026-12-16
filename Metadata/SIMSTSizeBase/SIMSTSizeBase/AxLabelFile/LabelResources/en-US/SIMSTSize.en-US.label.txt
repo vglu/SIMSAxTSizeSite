@@ -1,0 +1,1264 @@
+AdvEvidenceBatchJobs=Will delete %1 finished, failed and canceled jobs older than the retention; jobs on hold are kept: %2. Up to %3 GB.
+AdvEvidenceCopyKeeps=%1: %2 GB and %3 rows stay in every copy without transactions.
+AdvEvidenceDmf=%1 projects, of them single-use %2 (-1 means not known); data management tables %3 GB; single-use clean up parameter rows %4.
+AdvEvidenceGrowth=Growth %1 GB a month; in 12 months %2 GB; %3 days of series; runway %4 months (-1 means the capacity is not known).
+AdvEvidenceTableSize=%1: %2 GB, %3 rows.
+AdvMoneyPerMonth=Up to %1 %2 a month at the price per GB of the parameters; the capacity is exceeded by %3 GB.
+AdvSz01Action=Plan the capacity: compare the growth with the capacity of the tenant and act on the largest growing tables.
+AdvSz01Cause=The database grows; the slope is measured over the daily size series.
+AdvSz01Risk=None: the finding only measures.
+AdvSz01Title=The database grows
+AdvSz01Verify=The next daily series shows the slope again.
+AdvSz01Where=Capacity page of the Power Platform admin center; table size parameters for the capacity entered here.
+AdvSz05Action=Ask Microsoft support to remove the tuning advisor tables; on a development box the developer drops them.
+AdvSz05Cause=Tables of the database tuning advisor were left in the database.
+AdvSz05Risk=The client must not change indexes or write to the database of a managed environment.
+AdvSz05Title=Tuning advisor tables take space
+AdvSz05Verify=The next size snapshot shows the tables gone.
+AdvSz05Where=A support request in Lifecycle Services or the Power Platform admin center.
+AdvSz06Action=Run the standard batch job clean up for finished, failed and canceled jobs older than the retention. Never tick Withhold and never delete jobs on hold.
+AdvSz06Cause=Finished, failed and canceled batch jobs are kept with their tasks and constraints.
+AdvSz06Risk=Jobs on hold of the client are not touched; the clean up removes history the client may still want to read.
+AdvSz06Title=Old batch jobs take space
+AdvSz06Verify=The next size snapshot after the clean up shows the batch tables smaller.
+AdvSz06Where=System administration, batch job clean up.
+AdvSz08Action=Make the integration reuse its project, then run the clean up of single-use projects.
+AdvSz08Cause=An integration creates a data management project for every message.
+AdvSz08Risk=A project that a recurring job uses must not be removed.
+AdvSz08Title=Data management projects pile up
+AdvSz08Verify=The next size snapshot shows fewer projects and smaller data management tables.
+AdvSz08Where=Data management, clean up of single-use projects; the integration of the partner.
+AdvSz12Action=Run the purchase and sales update history clean up for executed updates.
+AdvSz12Cause=The history of purchase and sales updates is kept.
+AdvSz12Risk=Only executed updates are removed; open updates stay.
+AdvSz12Title=Update history of orders takes space
+AdvSz12Verify=The next size snapshot shows the update history tables smaller.
+AdvSz12Where=Procurement and sourcing, and Sales and marketing: update history clean up.
+AdvSz23Action=The vendor of the model changes the table group so that a copy without transactions empties the table.
+AdvSz23Cause=The table group of a large table of another vendor is kept by a copy without transactions.
+AdvSz23Risk=Only the vendor can change the table group; the client cannot in a managed environment.
+AdvSz23Title=A copy without transactions keeps a large table
+AdvSz23Verify=The table group changes in the next release of the vendor; the next copy shows the table empty.
+AdvSz23Where=The vendor of the model of the table.
+ButtonGroupMeasure=Measure
+ ;Caption of the button group that starts a measurement.
+ButtonGroupOpen=Open
+ ;Caption of the button group that opens addresses of the selected record.
+ButtonGroupRelated=Related information
+ ;Caption of the button group that opens related pages.
+ButtonGroupSetup=Set up
+ ;Caption of the button group that opens setup pages and creates setup data.
+ButtonSnapshotHistory=Table history
+ ;Button that opens the stored measurements of the selected table.
+CapacityBelowEntitlementWarning=The entered capacity (%1) is below the capacity computed from licenses (%2). The entered value is used, which raises the overage amounts. Check Tenant capacity on the Capacity page of the table size parameters.
+CapacityOriginDerived=Derived from licenses
+ ;Value of the SIMSTSizeCapacityOrigin enum: the capacity is the entitlement of the full user licenses.
+CapacityOriginManual=Entered
+ ;Value of the SIMSTSizeCapacityOrigin enum: the capacity is entered in the parameters.
+CapacityOriginNone=Unknown
+ ;Value of the SIMSTSizeCapacityOrigin enum: no capacity is known.
+CapacitySourceLine=Capacity source: %1. Entered: %2. Computed from licenses: %3.
+CapacityTitle=Enter the capacity you license so the page can show how full it is.
+ ;Title line of the capacity page of the table size parameters.
+CapacityValueGB=%1 GB
+CapacityValueUnknown=unknown
+CleanupJobCaption=Table size snapshot clean up
+DailySeriesTitle=Choose whether the daily size series is sent and for how many days.
+ ;Title line of the daily series page of the table size parameters.
+DutyAnalysisInquire=View table size analysis
+ ;Label of the duty that views the table size data.
+DutyAnalysisInquireDescription=View the tracked tables, the size snapshots, the daily size series, the recommendations, the advisor findings and the parameters. Nothing can be changed or started
+ ;Description of the duty that views the table size data.
+DutyAnalysisMaintain=Run table size analysis
+ ;Label of the duty that runs the analysis tasks.
+DutyAnalysisMaintainDescription=Capture size snapshots, rebuild the daily size series and refresh the data age. Nothing is sent to the portal
+ ;Description of the duty that runs the analysis tasks.
+DutySetupMaintain=Maintain table size setup
+ ;Label of the duty that maintains the setup and sends to the portal.
+DutySetupMaintainDescription=Maintain the parameters, the tracked tables and the table groups, view the send log, refresh the recommendations, send to the portal and clean up the snapshots
+ ;Description of the duty that maintains the setup and sends to the portal.
+EdtPricePerGB=Price per GB a month
+EdtPricePerGBHelp=The list price of one gigabyte of additional database capacity a month, from secondary sources; with a price of zero no money is shown.
+EdtRetentionDays=Retention days
+ ;Label of the SIMSTSizeRetentionDays EDT.
+EdtRetentionDaysHelp=Number of days that stored data is kept.
+ ;Help text of the SIMSTSizeRetentionDays EDT.
+EdtUserCount=Users
+EdtUserCountHelp=A number of user licenses.
+EnumCapacityOrigin=Capacity origin
+ ;Label of the SIMSTSizeCapacityOrigin enum.
+EnumCapacityOriginHelp=Where the capacity of the tenant comes from: entered in the parameters or derived from the licenses.
+ ;Help text of an enumeration or of one of its values.
+ErrorChangeThreshold=The change threshold cannot be negative.
+ ;Error when the change threshold of the parameters is negative.
+ErrorPortalKeyUnreadable=The stored portal API key cannot be read in this environment. Enter the API key again in Table size parameters.
+ ;Error when the stored portal key cannot be decrypted, for example after a database copy.
+ErrorSnapshotRetentionDays=The retention cannot be negative. 0 keeps the snapshots without limit.
+ ;Error when the retention of the parameters is negative.
+FieldAllocatedSizeGb=Allocated, GB
+ ;Label of the FieldAllocatedSizeGb field.
+FieldAllocatedSizeGbHelp=Space the database has reserved on disk, in gigabytes. It does not fall when rows are deleted.
+ ;Help text of the FieldAllocatedSizeGb field.
+FieldCapacitySource=Capacity source
+FieldCaptureDate=Capture date
+ ;Label of the day filter of the size snapshots page.
+FieldCaptureDateHelp=The day whose capture the page shows: the newest capture taken up to the end of this day.
+ ;Help text of the day filter.
+FieldCapturedAt=Captured
+ ;Label of the field that shows when the capture of the page was taken.
+FieldCapturedAtHelp=When the capture that the page shows was taken.
+ ;Help text of the captured field.
+FieldChangePercent=Change, %
+ ;Label of the change in percent of the previous total size.
+FieldChangePercentHelp=Change of the total size in percent of the previous total size.
+ ;Help text of the change in percent.
+FieldChangeSize=Change, MB
+ ;Label of the change of the total size, in megabytes.
+FieldChangeSizeHelp=Total size minus the total size of the previous stored measurement, in megabytes.
+ ;Help text of the change of the total size.
+FieldChangeThresholdMb=Store a table when it changed by more than, MB
+ ;Label of the change threshold of the parameters.
+FieldChangeThresholdMbHelp=A capture stores a row for a table only when its total size differs from the stored size by more than this. 0 stores every change.
+ ;Help text of the change threshold.
+FieldChanged=Changed
+ ;Label of the flag that a table changed in the capture.
+FieldChangedHelp=Whether the table is new or changed by more than the threshold since the previous capture.
+ ;Help text of the changed flag.
+FieldDatabaseCreatedDateTime=Database created
+FieldDatabaseCreatedDateTimeHelp=When the database of the capture was created; a new date means that a copy replaced it.
+FieldDerivedCapacity=Computed from licenses
+FieldEnteredCapacity=Entered capacity
+FieldLastSendResult=Last send result
+ ;Label of the result of the last send to the portal.
+FieldLastSentAt=Last sent
+ ;Label of the date and time of the last send to the portal.
+FieldManualFullUserCount=Full user licenses
+FieldManualFullUserCountHelp=The number of full user licenses, used when the license module is not installed.
+FieldOpenFindingCount=Open findings
+FieldOpenFindingCountHelp=The number of open advisor findings about the table.
+FieldPricePerGBMonth=Price per GB a month
+FieldPricePerGBMonthHelp=The list price of one gigabyte of additional capacity a month; money is shown only when the used capacity exceeds the capacity.
+FieldServiceSizeLimitGb=Service size limit, GB
+ ;Label of the FieldServiceSizeLimitGb field.
+FieldServiceSizeLimitGbHelp=The largest size that the service objective of the cloud database allows, in gigabytes. 0 outside the cloud.
+ ;Help text of the FieldServiceSizeLimitGb field.
+FieldSizeLimitGb=Size limit, GB
+ ;Label of the FieldSizeLimitGb field.
+FieldSizeLimitGbHelp=The largest size that this database may grow to, in gigabytes. 0 when the database has no cap.
+ ;Help text of the FieldSizeLimitGb field.
+FieldTenantCapacityGB=Tenant capacity, GB
+FieldTenantCapacityGBHelp=Needed for the overage cost: the database capacity of the tenant with add-ons, as the Power Platform admin center shows; zero means not known.
+FieldTenantUsedAsOf=Used as of
+FieldTenantUsedAsOfHelp=Needed for the overage cost: the date of the used capacity entered.
+FieldTenantUsedGB=Tenant used, GB
+FieldTenantUsedGBHelp=Needed for the overage cost: the database capacity used by the tenant, from the capacity page of the Power Platform admin center; zero means not known.
+FieldTotalSizeGb=Total size, GB
+ ;Label of the FieldTotalSizeGb field.
+FieldTotalSizeGbHelp=Data, indexes and unused space together, in gigabytes.
+ ;Help text of the FieldTotalSizeGb field.
+FieldUsedSizeGb=Used, GB
+ ;Label of the FieldUsedSizeGb field.
+FieldUsedSizeGbHelp=Space actually filled inside the database files, in gigabytes. It falls when a cleanup succeeds.
+ ;Help text of the FieldUsedSizeGb field.
+FieldWithRecommendations=With recommendations
+ ;Label of the filter that lists only the tables that have recommendations.
+FieldWithRecommendationsHelp=List only the tables that have at least one recommendation.
+ ;Help text of the with recommendations filter.
+FieldChangesOnly=Show changes only
+ ;Label of the filter that lists only the tables that changed.
+FieldChangesOnlyHelp=List only the tables that are new or changed by more than the threshold in the last capture of the day, compared with the capture before it.
+ ;Help text of the changes only filter.
+FieldPreviousTotalSize=Previous total size, MB
+ ;Label of the total size of the previous stored measurement.
+FieldPreviousTotalSizeHelp=Total size in the stored measurement before this one, in megabytes.
+ ;Help text of the previous total size.
+FieldRunMeasuredObjectCount=Measured objects
+ ;Label of the number of objects that the database reported at a capture.
+FieldRunMeasuredObjectCountHelp=Number of tables and other objects that the database reported at the capture.
+ ;Help text of the measured objects.
+FieldRunStoredRowCount=Stored rows
+ ;Label of the number of rows that a capture stored.
+FieldRunStoredRowCountHelp=Number of rows that the capture stored: the tables that are new or changed.
+ ;Help text of the stored rows.
+FieldSnapshotRetentionDays=Keep snapshots for, days
+ ;Label of the retention of the parameters.
+FieldSnapshotRetentionDaysHelp=Stored sizes older than this are removed after each capture and by Clean up size snapshots. The newest stored size of each table stays. 0 keeps everything.
+ ;Help text of the retention.
+FieldValueMeasured=Measured
+ ;Label of the moment the size on a row was measured.
+FieldValueMeasuredHelp=When the size on this row was measured. A table that did not change keeps the time of its last stored measurement.
+ ;Help text of the measured moment.
+FormGroupCapacity=Capacity
+FormGroupCapacitySource=Capacity used for runway and money
+FormGroupCheck=Check
+ ;Caption of the group with the connection test.
+FormGroupDatabaseSize=Database size
+ ;Caption of the read-only group with the size of the database.
+FormSnapshotHistoryFor=Size history of %1
+ ;Caption of the size snapshots page opened for one table. %1 is the table name.
+FormTabWhy=Why
+ ;Tab of the recommendation details: what it does, the risk and where it applies.
+GeneralTitle=Choose which tables are measured and how long the sizes are kept.
+ ;Title line of the General page of the table size parameters.
+InfoGrowthAfterTwoSnapshots=Growth is available after two snapshots. The database keeps no history of sizes, so the change columns count from the first capture.
+ ;Shown on the size snapshots page while fewer than two captures are stored.
+InfoNoCaptureOnDate=No capture was taken on or before this day. Pick a later day.
+ ;Shown on the size snapshots page when the day has no capture before it.
+InfoNoHistoryRows=No size was stored for this table yet. Run Capture size snapshot.
+ ;Shown when the history of a table is empty.
+InfoNoSnapshotChanges=No table changed in this capture. Clear Show changes only to see all tables.
+ ;Shown when the changes only filter leaves no row.
+InfoSnapshotCleanedUp=Removed %1 stored sizes older than %2 days.
+ ;Result of Clean up size snapshots. %1 is the number of rows, %2 the retention.
+InfoSnapshotRetentionNotSet=The retention is not set. Enter the days to keep in the table size parameters.
+ ;Shown by Clean up size snapshots when the retention is 0.
+MenuAdvisorFindings=Table size advisor findings
+MenuAdvisorFindingsHelp=The findings of the table size advisor.
+MenuGroupSetup=Table size setup
+MenuRecommendationOpenPortal=Open on portal
+ ;Action menu item that opens the selected recommendation on the table size portal.
+MenuRecommendationOpenPortalHelp=Open the selected recommendation on the table size portal.
+ ;Help text for Open on portal.
+MenuRecommendationOpenSource=Open source
+ ;Action menu item that opens the strongest source of the selected recommendation.
+MenuRecommendationOpenSourceHelp=Open the strongest source of the selected recommendation.
+ ;Help text for Open source.
+MenuSnapshotCleanup=Clean up size snapshots
+ ;Action menu item that removes the expired stored sizes.
+MenuSnapshotCleanupHelp=Remove the stored sizes that are older than the retention of the parameters. The newest stored size of each table stays. A capture does the same after it wrote its rows.
+ ;Help text for Clean up size snapshots.
+MenuTableDetailsPart=Table details
+ ;Caption of the FactBox with the facts of the selected table.
+MenuTableDetailsPartHelp=Facts of the selected table: group, oldest record, creation date and the first recommendation.
+ ;Help text for the Table details FactBox.
+MenuTableGroupCreateDefault=Create default groups
+ ;Action menu item that creates the default table groups.
+MenuTableGroupCreateDefaultHelp=Create the default table groups that do not exist yet. Existing groups are not changed.
+ ;Help text for Create default groups.
+MenuTrackedTables=Tracked tables
+ ;Display menu item and caption of the page where the group and the statistics flag of a table are set.
+MenuTrackedTablesHelp=Set the table group of each tracked table and keep a table out of the statistics that are sent to the portal.
+ ;Help text for Tracked tables.
+PortalTitle=Choose where the sizes and recommendations go.
+ ;Title line of the portal page of the table size parameters.
+PrivilegeAdvisorFindingsView=View table size advisor findings
+ ;Label of the privilege SIMSTSizeAdvisorFindingsView.
+PrivilegeAdvisorFindingsViewDescription=View the advisor findings about the size of the database
+ ;Description of the privilege SIMSTSizeAdvisorFindingsView.
+PrivilegeConnectionTestProcess=Test table size portal connection
+ ;Label of the privilege SIMSTSizeConnectionTestProcess.
+PrivilegeConnectionTestProcessDescription=Test whether the table size portal can be reached
+ ;Description of the privilege SIMSTSizeConnectionTestProcess.
+PrivilegeDailySeriesBuildProcess=Build daily size series
+ ;Label of the privilege SIMSTSizeDailySeriesBuildProcess.
+PrivilegeDailySeriesBuildProcessDescription=Rebuild the daily size series from the snapshots
+ ;Description of the privilege SIMSTSizeDailySeriesBuildProcess.
+PrivilegeDailySeriesSendProcess=Send daily series to portal
+ ;Label of the privilege SIMSTSizeDailySeriesSendProcess.
+PrivilegeDailySeriesSendProcessDescription=Send the daily size series to the table size portal
+ ;Description of the privilege SIMSTSizeDailySeriesSendProcess.
+PrivilegeDailySeriesView=View daily size series
+ ;Label of the privilege SIMSTSizeDailySeriesView.
+PrivilegeDailySeriesViewDescription=View the daily size series of the tracked tables
+ ;Description of the privilege SIMSTSizeDailySeriesView.
+PrivilegeDataAgeRefreshProcess=Refresh data age
+ ;Label of the privilege SIMSTSizeDataAgeRefreshProcess.
+PrivilegeDataAgeRefreshProcessDescription=Refresh the age of the data that the table size rules use
+ ;Description of the privilege SIMSTSizeDataAgeRefreshProcess.
+PrivilegeParametersMaintain=Maintain table size parameters
+ ;Label of the privilege SIMSTSizeParametersMaintain.
+PrivilegeParametersMaintainDescription=Change the capture settings, the portal address and key and the capacity
+ ;Description of the privilege SIMSTSizeParametersMaintain.
+PrivilegeParametersView=View table size parameters
+ ;Label of the privilege SIMSTSizeParametersView.
+PrivilegeParametersViewDescription=View the table size parameters; the portal key is never shown
+ ;Description of the privilege SIMSTSizeParametersView.
+PrivilegeRecommendationSyncProcess=Refresh recommendations from portal
+ ;Label of the privilege SIMSTSizeRecommendationSyncProcess.
+PrivilegeRecommendationSyncProcessDescription=Download the recommendations from the table size portal
+ ;Description of the privilege SIMSTSizeRecommendationSyncProcess.
+PrivilegeRecommendationView=View table size recommendations
+ ;Label of the privilege SIMSTSizeRecommendationView.
+PrivilegeRecommendationViewDescription=View the recommendations and open their portal page and their source
+ ;Description of the privilege SIMSTSizeRecommendationView.
+PrivilegeSendLogView=View table size send log
+ ;Label of the privilege SIMSTSizeSendLogView.
+PrivilegeSendLogViewDescription=View the log of the sends to the table size portal
+ ;Description of the privilege SIMSTSizeSendLogView.
+PrivilegeSnapshotCleanupProcess=Clean up size snapshots
+ ;Label of the privilege SIMSTSizeSnapshotCleanupProcess.
+PrivilegeSnapshotCleanupProcessDescription=Delete the size snapshots that are older than the retention
+ ;Description of the privilege SIMSTSizeSnapshotCleanupProcess.
+PrivilegeSnapshotCollectProcess=Capture size snapshot
+ ;Label of the privilege SIMSTSizeSnapshotCollectProcess.
+PrivilegeSnapshotCollectProcessDescription=Capture the sizes of the tracked tables
+ ;Description of the privilege SIMSTSizeSnapshotCollectProcess.
+PrivilegeSnapshotSendProcess=Send size snapshot to portal
+ ;Label of the privilege SIMSTSizeSnapshotSendProcess.
+PrivilegeSnapshotSendProcessDescription=Send the statistics of the tracked tables to the table size portal
+ ;Description of the privilege SIMSTSizeSnapshotSendProcess.
+PrivilegeSnapshotView=View size snapshots
+ ;Label of the privilege SIMSTSizeSnapshotView.
+PrivilegeSnapshotViewDescription=View the size snapshots of the tracked tables
+ ;Description of the privilege SIMSTSizeSnapshotView.
+PrivilegeTableGroupCreateDefaultProcess=Create default table groups
+ ;Label of the privilege SIMSTSizeTableGroupCreateDefaultProcess.
+PrivilegeTableGroupCreateDefaultProcessDescription=Create the default table groups that do not exist yet
+ ;Description of the privilege SIMSTSizeTableGroupCreateDefaultProcess.
+PrivilegeTableGroupMaintain=Maintain table groups
+ ;Label of the privilege SIMSTSizeTableGroupMaintain.
+PrivilegeTableGroupMaintainDescription=Create, change and delete table groups
+ ;Description of the privilege SIMSTSizeTableGroupMaintain.
+PrivilegeTableSetupMaintain=Maintain tracked tables
+ ;Label of the privilege SIMSTSizeTableSetupMaintain.
+PrivilegeTableSetupMaintainDescription=Set the table group of a tracked table and keep it out of the statistics that are sent
+ ;Description of the privilege SIMSTSizeTableSetupMaintain.
+PrivilegeTableView=View table sizes
+ ;Label of the privilege SIMSTSizeTableView.
+PrivilegeTableViewDescription=View the tracked tables, their sizes and the facts of a table
+ ;Description of the privilege SIMSTSizeTableView.
+RecommendationLinkMissing=The selected recommendation has no web address to open.
+ ;Warning when the address of a recommendation is missing or is not a web address.
+RoleAnalyst=Table size analyst
+ ;Label of the role that views and runs the table size analysis.
+RoleAnalystHelp=Views the table size data and runs the capture, the daily series rebuild and the recommendations refresh. Cannot change the setup, see the send log or send anything to the portal
+ ;Description of the table size analyst role.
+SendResultFailed=Failed
+ ;Result of a send that was refused or did not reach the portal.
+SendResultSucceeded=Succeeded
+ ;Result of a send that went through.
+TableGroupsEmptyStep=There are no table groups yet. Create the default groups to start.
+ ;Message of the Table groups page while it has no group.
+TableSizesEmptyStep=No table is tracked yet. Capture a size snapshot to list the tables and their sizes.
+ ;Message of the Table sizes page while it has no table.
+TableSnapshotAsOfTmp=Size at a capture
+ ;Label of the in-memory table with the size of a table at a capture.
+TableSnapshotRun=Snapshot captures
+ ;Label of the table with one row for each capture.
+TableTracked=Tracked tables
+ ;Label of the tile and the page that count the tracked tables.
+TableTrackedHelp=The tables that the registry tracks: those that had more rows than the minimum record count of the parameters when sizes were last captured. After you raise the minimum, capture sizes again to refresh the number.
+ ;Help text of the tracked tables tile.
+TaskSnapshotCleanup=Clean up size snapshots
+ ;Description shown in the batch job list.
+AdvisorFindingsRuleDescription=Counts the open findings of the table size advisor once a week and links to them. It evaluates nothing itself.
+ ;Description of the advisor rule.
+AdvisorFindingsRuleName=SIMS Table Size advisor findings
+ ;Name of the advisor rule.
+AdvisorFindingsTitle=SIMS Table Size: open advisor findings
+ ;Title of the opportunity of the advisor rule.
+AdvisorSnapshotAgeDetails=The last size snapshot is out of date. Days since it was captured: %1. The sizes of the tables and the recommendations describe that day. Take action to open the size snapshots, then capture a new one.
+ ;Details of the opportunity of the advisor rule when the last snapshot is old.
+AdvisorSnapshotAgeRuleDescription=Checks whether a table size snapshot exists and whether the last one is older than 7 days.
+ ;Description of the advisor rule.
+AdvisorSnapshotAgeRuleName=Age of the table size snapshot
+ ;Name of the advisor rule.
+AdvisorSnapshotAgeTitle=Capture a table size snapshot
+ ;Title of the opportunity of the advisor rule.
+AdvisorSnapshotNoneDetails=No table size snapshot has been captured yet. Without one the module cannot show which tables take the space of the database. Take action to open the size snapshots, then capture the first one.
+ ;Details of the opportunity of the advisor rule when there is no snapshot.
+AppliesToEnvAny=Any
+ ;Environment - Any.
+AppliesToEnvCloudProd=Cloud production
+ ;Environment - Cloud production.
+AppliesToEnvOnPrem=On-premises
+ ;Environment - On-premises.
+AppliesToEnvSandbox=Sandbox
+ ;Environment - Sandbox.
+BlockingStateDeprecated=Deprecated
+ ;Blocking status - Deprecated.
+BlockingStateNone=None
+ ;Blocking status - None.
+BlockingStatePlanned=Not available yet
+ ;Blocking status - Not available yet.
+BlockingStatePreview=Preview
+ ;Blocking status - Preview.
+BlockingStateSuperseded=Replaced by a newer recommendation
+ ;Blocking status - Replaced by a newer recommendation.
+BlockingStateUnverified=Unverified
+ ;Blocking status - Unverified.
+ButtonGroupActions=Actions
+ ;Caption of the button group that starts a task.
+ButtonGroupGoTo=Go to
+ ;Caption of the button group that opens related pages.
+DialogLimitFrom=Rebuild from
+ ;Dialog field: first day to rebuild. Empty rebuilds the whole series.
+DialogLimitTo=Rebuild until
+ ;Dialog field: last day to rebuild. Empty rebuilds the whole series.
+DialogSendAfterBuild=Send to portal when finished
+ ;Dialog field on Build daily size series.
+DialogSendAfterBuildHelp=Send the rebuilt series to the table size portal as soon as the rebuild succeeds.
+ ;Help text for the send-after-build dialog field.
+DutyAdminister=Administer table size (obsolete)
+ ;Label of the obsolete administration duty.
+DutyAdministerDescription=Obsolete: replaced by the duties View, Run and Maintain table size analysis and setup. Kept so that roles built on it keep working
+ ;Description of the obsolete administration duty.
+DutyView=View table size data (obsolete)
+ ;Label of the obsolete view duty.
+DutyViewDescription=Obsolete: replaced by the duty View table size analysis. Kept so that roles built on it keep working. It also holds the send log
+ ;Description of the obsolete view duty.
+EdtChartCategory=Category
+ ;Label of the SIMSTSizeChartCategory extended data type.
+EdtChartCategoryHelp=Name of a table, or of the rest of the database, in a list or a chart of the workspace.
+ ;Help text of the SIMSTSizeChartCategory extended data type.
+EdtCutoffHour=Cutoff hour
+ ;Label of the SIMSTSizeCutoffHour extended data type.
+EdtCutoffHourHelp=Hour of the day, from 0 to 23, in the company time zone.
+ ;Help text of the SIMSTSizeCutoffHour extended data type.
+EdtInterpolationMethod=Interpolation method
+ ;Label of the SIMSTSizeInterpolationMethod extended data type.
+EdtInterpolationMethodHelp=How a calculated point was derived from the measurements around it.
+ ;Help text of the SIMSTSizeInterpolationMethod extended data type.
+EdtMinRecordCount=Minimum records
+ ;Label of the SIMSTSizeMinRecordCount extended data type.
+EdtMinRecordCountHelp=Row count below which a table is not worth measuring.
+ ;Help text of the SIMSTSizeMinRecordCount extended data type.
+EdtPortalApiKey=API key
+ ;Label of the SIMSTSizePortalApiKey extended data type.
+EdtPortalApiKeyHelp=Key that identifies a D365 project on the table size portal.
+ ;Help text of the SIMSTSizePortalApiKey extended data type.
+EdtPortalUrl=Portal URL
+ ;Label of the SIMSTSizePortalUrl extended data type.
+EdtPortalUrlHelp=Base address of the table size portal.
+ ;Help text of the SIMSTSizePortalUrl extended data type.
+EdtRecordCount=Records
+ ;Label of the SIMSTSizeRecordCount extended data type.
+EdtRecordCountHelp=Number of rows in the table. Stored as a 64-bit value because a logging table in a large installation can hold more rows than a 32-bit counter can address, and that overflow would be silent.
+EdtRecordCountDisplayHelp=Number of rows in the table, shown as a whole number with the thousands separator.
+ ;Help text of the SIMSTSizeRecordCount extended data type.
+EdtSharePercent=Share of database
+ ;Label of the SIMSTSizeSharePercent extended data type.
+EdtSharePercentHelp=Part of the used space of the database that the table takes, in percent.
+ ;Help text of the SIMSTSizeSharePercent extended data type.
+EdtSizeGb=Size (GB)
+ ;Label of the SIMSTSizeSizeGb extended data type.
+EdtSizeGbHelp=Size in gigabytes, shown with one decimal.
+ ;Help text of the SIMSTSizeSizeGb extended data type.
+EdtSizeMB=Size (MB)
+ ;Label of the SIMSTSizeSizeMB extended data type.
+EdtTableGroupId=Table group
+ ;Label of the SIMSTSizeTableGroupId extended data type.
+EdtTableGroupIdHelp=Group that classifies the table.
+ ;Help text of the SIMSTSizeTableGroupId extended data type.
+EdtWindowDays=Days
+ ;Label of the SIMSTSizeWindowDays extended data type.
+EdtWindowDaysHelp=Length of a rolling window, counted in calendar days.
+ ;Help text of the SIMSTSizeWindowDays extended data type.
+EnumAppliesToEnv=Environment
+ ;Label of the SIMSTSizeAppliesToEnv enum.
+EnumAppliesToEnvHelp=Environment a recommendation applies to.
+ ;Help text of an enumeration or of one of its values.
+EnumBlockingState=Blocking status
+ ;Label of the SIMSTSizeBlockingState enum.
+EnumBlockingStateHelp=A state that must not be overlooked and puts a recommendation last.
+ ;Help text of an enumeration or of one of its values.
+EnumFeatureStatus=Feature status
+ ;Label of the SIMSTSizeFeatureStatus enum.
+EnumFeatureStatusHelp=Availability of the feature behind a recommendation.
+ ;Help text of an enumeration or of one of its values.
+EnumMatchKind=Rule
+ ;Label of the SIMSTSizeMatchKind enum.
+EnumMatchKindHelp=How tables are recognised as members of a group.
+ ;Help text of an enumeration or of one of its values.
+EnumMeasureKind=Measure kind
+ ;Label of the SIMSTSizeMeasureKind enum.
+EnumMeasureKindHelp=Whether the row is a real measurement or a placeholder that does not stand for a measured day.
+ ;Help text of an enumeration or of one of its values.
+EnumMeasureKindMeasured=Measured
+ ;SIMSTSizeMeasureKind::ActualSnapshot.
+EnumMeasureKindPlaceholder=Placeholder
+ ;SIMSTSizeMeasureKind::NonHistoricalPlaceholder.
+EnumRecommendationMethod=Method
+ ;Label of the SIMSTSizeRecommendationMethod enum.
+EnumRecommendationMethodHelp=How a recommendation is carried out.
+ ;Help text of an enumeration or of one of its values.
+EnumRecordSource=Record source
+ ;Label of the SIMSTSizeDailyRecordSource enum.
+EnumRecordSourceHelp=Whether the point comes from a real measurement or was interpolated between two measurements.
+ ;Help text of an enumeration or of one of its values.
+EnumRecordSourceInterpolated=Interpolated
+ ;SIMSTSizeDailyRecordSource::Interpolated.
+EnumRecordSourceMeasured=Measured
+ ;SIMSTSizeDailyRecordSource::Measured.
+EnumRiskLevel=Risk
+ ;Label of the SIMSTSizeRiskLevel enum.
+EnumRiskLevelHelp=The portal's own assessment of the risk of an action.
+ ;Help text of an enumeration or of one of its values.
+EnumSendKind=Sent
+ ;Enum label: what a send to the portal carried.
+EnumSendKindHelp=What a row of the send log describes: a snapshot, the daily series, a refresh of the recommendations or a connection test.
+ ;Help text of an enumeration or of one of its values.
+EnumSizeEffect=Effect on size
+ ;Label of the SIMSTSizeSizeEffect enum.
+EnumSizeEffectHelp=How an action changes the size of a table.
+ ;Help text of an enumeration or of one of its values.
+EnumSnapshotLabel=Snapshot label
+ ;Label of the SIMSTSizeSnapshotLabel enum.
+EnumSnapshotLabelHelp=Why a snapshot was taken, so that the portal can pair a before with an after.
+ ;Help text of an enumeration or of one of its values.
+EnumSourceTier=Source tier
+ ;Label of the SIMSTSizeSourceTier enum.
+EnumSourceTierHelp=Trust tier of one source.
+ ;Help text of an enumeration or of one of its values.
+EnumTargetKind=Applies to
+ ;Label of the SIMSTSizeTargetKind enum.
+EnumTargetKindHelp=What a recommendation is about.
+ ;Help text of an enumeration or of one of its values.
+EnumTrustTier=Source trust
+ ;Label of the SIMSTSizeTrustTier enum.
+EnumTrustTierHelp=How far to trust the sources of a recommendation.
+ ;Help text of an enumeration or of one of its values.
+EnumUpdateMode=Update mode
+ ;Label of the SIMSTSizeUpdateMode enum.
+EnumUpdateModeHelp=Latest day measures the database now and files the reading under yesterday before the cutoff hour of the parameters, and under today after it. Full capture re-measures every tracked table now. If a later capture is already stored, the reading is filed at the moment it was taken.
+ ;Help text of an enumeration or of one of its values.
+ErrorDateOrder=The From date must be on or before the To date.
+ ;Validation message for an inverted date range.
+ErrorDateRangeIncomplete=Enter both a From date and a To date, or leave both empty to rebuild the whole series.
+ ;Validation message for a half-filled optional date range.
+ErrorFeedFailed=Refreshing recommendations failed with HTTP %1.
+ ;Raised when the portal rejects the request; %1 is the HTTP status.
+ErrorFeedInvalid=The portal answered with data that is not a valid recommendations feed.
+ ;Raised when the feed cannot be read.
+ErrorFeedNetwork=The portal could not be reached: %1
+ ;Raised when the request to the portal fails; %1 is the reason reported by the network layer.
+ErrorFeedSchemaTooNew=The portal sends a newer recommendations format (version %1) than this module understands. Update the table size module.
+ ;Raised when the feed format is newer than supported.
+ErrorFeedTooLarge=The recommendations feed is larger than %1 MB and was not read. The recommendations already cached were left unchanged.
+ ;Raised when the answer exceeds the size limit; %1 is the limit in megabytes.
+ErrorFeedUrlNotSecure=The portal address must start with https://. Recommendations are not downloaded over an unencrypted connection.
+ ;Raised when the portal URL uses plain http and is not this machine.
+ErrorPortalKeyWithoutUrl=Enter the portal URL together with the API key.
+ ;Raised when an API key is saved without a portal address.
+ErrorPortalNetwork=The portal could not be reached: %1
+ ;Raised when no answer arrived from the portal. %1 is the reason.
+ErrorPortalNotConfigured=Enter the portal URL and the API key in Table size parameters before sending.
+ ;Raised when the portal connection has not been set up.
+ErrorPortalRedirect=The portal answered with a redirect (HTTP %1). The redirect was not followed and the send is treated as failed. Enter the final portal address in Table size parameters.
+ ;Raised when the portal answers a send with any 3xx status. %1 is the HTTP status.
+ErrorPortalUnauthorized=The portal did not accept the API key (HTTP 401). Check the API key in Table size parameters, or issue a new one on the portal.
+ ;Raised when the portal answers HTTP 401 to a send.
+ErrorPortalUrlMissing=Enter the portal URL in Table size parameters before refreshing recommendations.
+ ;Raised when the portal address is not set up.
+ErrorPortalUrlMissingForTest=Enter the portal URL in Table size parameters before testing the connection.
+ ;Raised when the connection test is started without a portal address.
+ErrorPortalUrlNotSecure=The portal address must start with https://. The API key and the recommendations are not sent over an unencrypted connection.
+ ;Raised when the portal URL uses plain http and is not this machine.
+ErrorPostFailedBody=The portal rejected the request with HTTP %1. Response: %2
+ ;Raised when the portal refuses a send. %1 is the HTTP status, %2 the start of its answer.
+ErrorSoftCutoffHour=The cutoff hour must be a whole number from 0 to 23.
+ ;Error of the cutoff hour validation.
+FeatureStatusDeprecated=Deprecated
+ ;Feature status - Deprecated.
+FeatureStatusGa=Generally available
+ ;Feature status - Generally available.
+FeatureStatusPlanned=Planned
+ ;Feature status - Planned.
+FeatureStatusPreview=Preview
+ ;Feature status - Preview.
+FeatureStatusUnverified=Unverified
+ ;Feature status - Unverified.
+FieldAllocatedSize=Allocated, MB
+ ;Label for the space the database reserves on disk.
+FieldAllocatedSizeHelp=Space the database has reserved on disk. It does not fall when rows are deleted; only a shrink returns space to the operating system.
+ ;Help text for allocated database space.
+FieldAppliesToEnv=Applies to environment
+ ;Environment the recommendation applies to.
+FieldAppliesToEnvHelp=Direct SQL access is not available on Microsoft-managed production, so this matters for unofficial recipes.
+ ;Help text for the environment.
+FieldAppliesToVersions=Applies to versions
+ ;Versions the recommendation applies to.
+FieldArchiveScenario=Archive scenario
+ ;Scenario of Microsoft's archive feature.
+FieldAuthorName=Author
+ ;Author of the source, shown only when the attribution was checked.
+FieldBlockingState=Blocking status
+ ;A state that must not be overlooked.
+FieldBlockingStateHelp=Preview, deprecated, replaced or not yet available. Such recommendations are listed last and are never hidden by likes.
+ ;Help text for the blocking status.
+FieldCalendarDate=Date
+ ;Label for the calendar day of a daily series point.
+FieldCalendarDateHelp=Calendar day of this series point, in the company time zone.
+ ;Help text for the daily series date.
+FieldContradictionNote=Difference explained
+ ;How it differs from official guidance.
+FieldContradictsOfficial=Differs from official guidance
+ ;The source disagrees with Microsoft.
+FieldDailySeriesWindowDays=Send window (days)
+ ;Label for how many recent days of the series are sent.
+FieldDailySeriesWindowDaysHelp=How many recent days of the daily series to send. Empty or 0 sends the whole series, which holds one row per table per day and grows without bound. 90 is a sensible default.
+ ;Help text for the send window.
+FieldDatabaseShare=Share of database
+ ;Label for the share of total database size, in percent.
+FieldDatabaseShareHelp=How much of the whole database this table occupies, in percent.
+ ;Help text for the database share.
+FieldDataSize=Data size, MB
+ ;Shared label for the data size column, in megabytes.
+FieldDataSizeHelp=Space used by the rows of the table, in megabytes.
+ ;Help text for the data size column.
+FieldDisplayOrder=Display order
+ ;Label for the order in which groups are shown.
+FieldDurationMs=Duration (ms)
+ ;Field: how long the last request took.
+FieldDurationMsHelp=How long the last request took, in milliseconds.
+ ;Help text of the duration field.
+FieldErrorText=Error
+ ;Field: why the run failed.
+FieldErrorTextHelp=Why the run failed, for example the portal could not be reached.
+ ;Help text of the error field.
+FieldFeatureStatus=Feature status
+ ;Availability of the feature.
+FieldFirstRecordDateTime=Oldest record (exact)
+ ;Label for the exact timestamp of the oldest row.
+FieldFirstRecordDateTimeHelp=Exact creation timestamp of the oldest row.
+ ;Help text for the exact oldest record timestamp.
+FieldGroupDescription=Description
+ ;Label for the table group description.
+FieldGroupName=Group name
+ ;Name of the table group.
+FieldGroupSlug=Group
+ ;Short name of the group.
+FieldHasCreatedDateTime=Has creation date
+ ;Label for the CreatedDateTime presence flag.
+FieldHasCreatedDateTimeHelp=The table carries a CreatedDateTime field, so the age of its data can be measured.
+ ;Help text for the CreatedDateTime presence flag.
+FieldHttpStatus=HTTP status
+ ;Field: HTTP status of the last request.
+FieldHttpStatusHelp=HTTP status of the last request. Zero means no answer arrived.
+ ;Help text of the HTTP status field.
+FieldIndexSize=Index size, MB
+ ;Shared label for the index size column, in megabytes.
+FieldIndexSizeHelp=Space used by the indexes of the table, in megabytes.
+ ;Help text for the index size column.
+FieldInterpolationMethod=Interpolation method
+ ;Label for how an interpolated point was calculated.
+FieldInterpolationMethodHelp=How an interpolated point was calculated. Empty for measured points.
+ ;Help text for the interpolation method.
+FieldIsIrreversible=Irreversible
+ ;Whether the action can be undone.
+FieldIsIrreversibleHelp=Data removed by this action cannot be brought back from within the application.
+ ;Help text for irreversible.
+FieldLastUpdateDateTime=Last updated
+ ;Label for the moment the database figures were refreshed.
+FieldLastUpdateDateTimeHelp=When these figures were last refreshed.
+ ;Help text for the database refresh timestamp.
+FieldMatchKind=Rule
+ ;How tables are recognised as members of a group.
+FieldMatchKindHelp=Tables can be listed, or recognised by their name.
+ ;Help text for the group rule.
+FieldMembers=Members
+ ;Tables listed as members of the group.
+FieldMethodType=Method
+ ;Kind of action.
+FieldMethodTypeHelp=How the recommendation is carried out: a standard job, a setting, Microsoft's optional archive, or an unofficial recipe.
+ ;Help text for the method.
+FieldMinBuild=Minimum build
+ ;Lowest platform build that has the feature.
+FieldMinRecordCount=Minimum records
+ ;Label for the row count threshold.
+FieldMinRecordCountHelp=Tables with fewer rows than this are not measured.
+ ;Help text for the row count threshold.
+FieldPageUrl=Portal page
+ ;Address of the recommendation on the portal.
+FieldParametersText=Parameters
+ ;Parameters of the job or setting.
+FieldParametersTextHelp=Each parameter with its meaning and the value the source suggests.
+ ;Help text for the parameters.
+FieldPattern=Pattern
+ ;Text used by the group rule.
+FieldPortalApiKey=API key
+ ;Label for the portal API key.
+FieldPortalApiKeyHelp=Key of your D365 project on the table size portal.
+ ;Help text for the portal API key.
+FieldPortalId=Portal ID
+ ;Identifier of the recommendation on the portal.
+FieldPortalIdHelp=Identifier of the recommendation on the table size portal.
+ ;Help text for the portal id.
+FieldPortalUrl=Portal URL
+ ;Label for the SIMSTSize portal address.
+FieldPortalUrlHelp=Base address of the table size portal, for example https://portal.example.com. The service path is appended automatically.
+ ;Help text for the portal address.
+FieldPrerequisites=Before you start
+ ;Prerequisites.
+FieldPublishedDate=Published
+ ;Date the source was published.
+FieldPublisher=Publisher
+ ;Site or organisation that published the source.
+FieldRecommendationId=Recommendation
+ ;Portal id of the recommendation a row belongs to.
+FieldRecommendationsETag=Recommendations feed tag
+ ;Version tag of the last downloaded feed.
+FieldRecommendationsSyncedAt=Recommendations refreshed
+ ;When the recommendations were last downloaded.
+FieldRecordCount=Records
+ ;Shared label for the row count column.
+FieldRecordCountHelp=Number of rows in the table at the last capture.
+ ;Help text for the row count column.
+FieldRecSummary=Summary
+ ;Short description of what to do.
+FieldRecSummaryHelp=What to do and why, in a few sentences.
+ ;Help text for the summary.
+FieldRecTitle=Title
+ ;Title of a recommendation or source.
+FieldRequestCount=Requests
+ ;Field: requests made to the portal.
+FieldRequestCountHelp=Requests made to the portal. Large sends are split into several.
+ ;Help text of the requests field.
+FieldResponseText=Portal response
+ ;Field: start of the portal answer when it refused.
+FieldResponseTextHelp=The start of the portal answer when it refused the request.
+ ;Help text of the portal response field.
+FieldRevision=Revision
+ ;Version of the meaning of the text.
+FieldRiskLevel=Risk
+ ;Risk of the action.
+FieldRiskLevelHelp=The portal's own assessment of what can go wrong. It is not a rating by Microsoft.
+ ;Help text for the risk.
+FieldRiskReason=Why this risk
+ ;Reason for the risk rating.
+FieldScheduleHint=When to run it
+ ;When and how often.
+FieldSchemaName=SQL schema
+ ;Shared label for the SQL schema column.
+FieldSchemaNameHelp=Name of the SQL schema that holds the table.
+ ;Help text for the SQL schema column.
+FieldSendDailySeries=Send daily series
+ ;Label for the daily series send switch.
+FieldSendDailySeriesHelp=Send the daily series to the portal after it has been rebuilt.
+ ;Help text for the daily series send switch.
+FieldSendKindHelp=What the run sent to the portal or fetched from it.
+ ;Help text of the send type field.
+FieldSendRowCount=Rows
+ ;Field: rows the portal accepted.
+FieldSendRowCountHelp=Rows the portal accepted before the run ended.
+ ;Help text of the rows field.
+FieldSendSuccess=Succeeded
+ ;Field: whether the run went through.
+FieldSendSuccessHelp=Whether the run went through. A failed run stops at the first request the portal refused.
+ ;Help text of the succeeded field.
+FieldSizeEffectDataverse=Effect on Dataverse storage
+ ;How the external archive storage changes.
+FieldSizeEffectHelp=Archiving moves data, it does not delete it: the live table shrinks, the history table grows until purged, and the external store uses its own capacity.
+ ;Help text for the size effects.
+FieldSizeEffectHistory=Effect on the history table
+ ;How the size of the history table changes.
+FieldSizeEffectLive=Effect on the live table
+ ;How the size of the live table changes.
+FieldSkipFromStatistics=Exclude from capture
+ ;Label for the skip flag on the registry.
+FieldSkipFromStatisticsHelp=Leave this table out when snapshots are captured.
+ ;Help text for the skip flag.
+FieldSnapshotDateTime=Captured
+ ;Label for the moment a snapshot was measured.
+FieldSnapshotDateTimeHelp=When this snapshot was captured.
+ ;Help text for the collection timestamp.
+FieldSoftCutoffHour=Yesterday until hour
+ ;Label of the cutoff hour field of the parameters.
+FieldSoftCutoffHourHelp=A capture of the latest day that starts before this hour is filed under yesterday, and one that starts at or after it under today. 0 files every capture under today.
+ ;Help text of the cutoff hour field.
+FieldSortKey=Sort key
+ ;Position in the recommended order.
+FieldSourceTier=Source tier
+ ;Tier of a single source.
+FieldSourceUrl=Link
+ ;Address of the source page.
+FieldSteps=Steps
+ ;Step-by-step instructions.
+FieldStepsHelp=The steps in order, in the portal's own words.
+ ;Help text for the steps.
+FieldTableGroup=Table group
+ ;Label for the table group reference.
+FieldTableName=Table name
+ ;Shared label for the table name column.
+FieldTableNameHelp=Name of the table in AOT terms.
+ ;Help text for the table name column.
+FieldTableNameRange=Table name pattern
+ ;Label for the pattern that assigns tables to a group.
+FieldTableNameRangeHelp=Pattern that assigns tables to this group automatically, for example *Staging*.
+ ;Help text for the group pattern.
+FieldTableRecommendationCount=Recommendations
+ ;Column on the table size page: how many recommendations apply to the table.
+FieldTableRecommendationCountHelp=Number of cached recommendations that apply to the table. Select the number to open them.
+ ;Help text of the recommendations count column.
+FieldTableRecommendationHint=First recommendation
+ ;Column on the table size page: the title of the strongest recommendation that applies to the table.
+FieldTableRecommendationHintHelp=Title of the first recommendation that applies to the table, in the order of the Recommendations page.
+ ;Help text of the first recommendation column.
+FieldTargetKind=Applies to
+ ;Whether the target is a table or a group.
+FieldTargetName=Table or group
+ ;Name of the table or group.
+FieldTargets=Applies to
+ ;Tables and groups the recommendation is about.
+FieldTechnicalName=Technical name
+ ;Menu item or class in the platform.
+FieldTechnicalNameHelp=What the platform calls it: the menu item or class, taken from the platform code.
+ ;Help text for the technical name.
+FieldTotalSize=Total size, MB
+ ;Shared label for the total size column, in megabytes.
+FieldTotalSizeHelp=Data, indexes and unused space together, in megabytes.
+ ;Help text for the total size column.
+FieldTrustTier=Source trust
+ ;Trust in the source.
+FieldTrustTierHelp=How far to trust the source: A official Microsoft, B practitioner with a real case, C vendor or single blog. Popularity never changes it.
+ ;Help text for the trust tier.
+FieldUiPath=Where to start it
+ ;Menu path in D365.
+FieldUiPathHelp=The menu path in D365 where the action is started.
+ ;Help text for the menu path.
+FieldUnusedSize=Unused space, MB
+ ;Shared label for the unused space column, in megabytes.
+FieldUnusedSizeHelp=Space reserved for the table but not currently filled, in megabytes.
+ ;Help text for the unused space column.
+FieldServiceObjective=Service objective
+ ;Label for the service objective of a cloud database.
+FieldServiceObjectiveHelp=The service objective of the cloud database, for example its elastic pool. Empty outside the cloud.
+ ;Help text for the service objective.
+FieldServiceSizeLimit=Service size limit, MB
+ ;Label for the largest size that the service objective allows.
+FieldServiceSizeLimitHelp=The largest size that the service objective of the cloud database allows. 0 outside the cloud.
+ ;Help text for the size limit of the service objective.
+FieldSizeLimit=Size limit, MB
+ ;Label for the cap of the database size.
+FieldSizeLimitHelp=The largest size that this database may grow to. 0 when the database has no cap.
+ ;Help text for the cap of the database size.
+FieldUsedSize=Used, MB
+ ;Label for the space actually filled in the database files.
+FieldUsedSizeHelp=Space actually filled inside the database files. This is the figure that falls when a cleanup succeeds, so it is the honest measure of freed space.
+ ;Help text for used database space.
+FieldUsefulCount=Useful
+ ;How many users found it useful.
+FieldUsefulCountHelp=Signed-in portal users who marked this recommendation useful. Useful does not mean safe.
+ ;Help text for the useful count.
+FieldVerificationHint=How to check it worked
+ ;How to verify the result.
+FieldVerifiedByHuman=Checked by a person
+ ;A person compared the summary with the source.
+FormatParameterLine=%1: %2
+ ;One parameter line: name, then meaning.
+FormatParameterNote= Note: %1.
+ ;Appended to a parameter line when there is a note.
+FormatParameterSuggested= Suggested value: %1.
+ ;Appended to a parameter line when the source states a value.
+FormFilteredForTable=Recommendations for table %1
+ ;Caption when the page was opened for one table; %1 is the table name.
+FormGroupDailySeries=Daily series
+ ;Caption of the daily series group on the parameters page.
+FormGroupPortal=Table size portal
+ ;Caption of the portal connection group on the parameters page.
+FormTabSources=Sources
+ ;Tab: where the recommendation comes from.
+FormTabSteps=Steps
+ ;Tab: step-by-step instructions.
+InfoCaptureTotals=Capture totals: %1 objects measured, %2 tables tracked, %3 MB in the tracked tables.
+ ;Message after a capture; the totals are those of the latest stored capture.
+InfoDailyPostProgress=Daily series chunk %1 of %2 sent, HTTP %3.
+ ;Progress message while sending the daily series.
+InfoDailySendDisabled=Sending the daily series is switched off. Turn on Send daily series in Table size parameters.
+ ;Shown when the daily send is disabled in the parameters.
+InfoDailySeriesSent=Daily series sent: %1 rows in %2 requests.
+ ;Summary after the daily series was sent.
+InfoDataAgeRefreshed=Data age refreshed for %1 tables; %2 tables could not be read.
+ ;Closing message of Refresh data age.
+InfoFullDone=Full capture finished.
+ ;Result message after a full recollection.
+InfoGroupsCreated=%1 default groups created.
+ ;Shown after Create default groups. %1 is the number of groups created.
+InfoGroupsExist=The default groups already exist.
+ ;Shown after Create default groups when nothing was missing.
+InfoLatestDayDone=Snapshot refreshed for the day: %1. Days that were not measured are filled in by Build daily size series.
+ ;Message after the latest day was captured; the day is the date that the reading is filed under.
+InfoNoDailySeries=The daily series is empty. Run Build daily size series first.
+ ;Shown when the daily series table is empty.
+InfoNoData=Nothing to capture yet. The table registry has just been filled for the first time.
+ ;Result message when the registry was empty at the start of the run.
+InfoNoRowsForSlice=The latest snapshot has no rows. Run Capture size snapshot first.
+ ;Shown when the most recent snapshot timestamp carries no rows.
+InfoNoRowsInWindow=No daily series rows on or after %1. Widen the send window in Table size parameters, or run Build daily size series first.
+ ;Shown when the send window excludes every row.
+InfoNoSnapshots=No snapshots yet. Run Capture size snapshot.
+ ;Shown when the snapshot table is empty.
+InfoPortalKeyCheckedOnSend=The API key is checked by the portal on the first send.
+ ;Shown after a successful connection test when an API key is set.
+InfoPortalReachable=The portal answered: HTTP %1 in %2 ms.
+ ;Result of the connection test. %1 is the HTTP status, %2 the time in milliseconds.
+InfoPostProgress=Snapshot chunk %1 of %2 sent, HTTP %3.
+ ;Progress message while sending a snapshot.
+InfoRecommendationsReceived=Received %1 recommendations and %2 groups from the portal.
+ ;Result after downloading; %1 recommendations, %2 groups.
+InfoRecommendationsUnchanged=The recommendations are already up to date.
+ ;Shown when the portal answers that nothing changed.
+InfoRegistryDone=Table registry updated: %1 tables processed.
+ ;Summary after the table registry was updated.
+InfoRegistryProcessed=%1 registry table(s) processed for the daily series.
+ ;Result message after the daily series rebuild.
+InfoSeeSendLog=See the send log for details.
+ ;Appended to an error about a send to the portal.
+InfoSnapshotSent=Snapshot sent: %1 tables in %2 requests.
+ ;Summary after a size snapshot was sent.
+InfoThrottled=The portal is throttling (HTTP 429). Waiting %1 s, then attempt %2 of %3.
+ ;Shown when the portal asks the client to slow down.
+MatchKindDmfStaging=Data import staging table
+ ;Group rule - Data import staging table.
+MatchKindList=Named list
+ ;Group rule - Named list.
+MatchKindNone=Listed tables only
+ ;Group rule - Listed tables only.
+MatchKindPrefix=Name starts with
+ ;Group rule - Name starts with.
+MatchKindSuffix=Name ends with
+ ;Group rule - Name ends with.
+MenuConnectionTest=Test connection
+ ;Menu item and button that check the portal address.
+MenuConnectionTestHelp=Check that the portal address answers. The API key is checked by the first send.
+ ;Help text of the Test connection menu item.
+MenuDailySeriesBuild=Build daily size series
+ ;Action menu item, step 3 of the periodic pipeline.
+MenuDailySeriesBuildHelp=Rebuild the daily series from the measured snapshots, interpolating the days between them.
+ ;Help text for Build daily size series.
+MenuDailySeriesSend=Send daily series to portal
+ ;Action menu item, step 5 of the periodic pipeline.
+MenuDailySeriesSendHelp=Send the daily size series to the table size portal. Requires Send daily series and the portal settings.
+ ;Help text for Send daily series to portal.
+MenuDailySizeSeries=Daily size series
+ ;Display menu item for the calculated daily series.
+MenuDailySizeSeriesHelp=One row per table per calendar day, measured where a snapshot exists and interpolated between them.
+ ;Help text for the Daily size series menu item.
+MenuDataAgeRefresh=Refresh data age
+ ;Action menu item that reads the oldest record of the tracked tables.
+MenuDataAgeRefreshHelp=Read the creation time of the oldest record of every tracked table over all companies. The age of the data sent to the portal comes from it. Run it once a week.
+ ;Help text for Refresh data age.
+MenuGroupMeasure=Measure
+ ;Menu group with the tasks that measure the tables of this system.
+MenuGroupPortal=Portal
+ ;Menu group with the tasks that talk to the SIMSTSize portal.
+MenuRecommendations=Table size recommendations
+ ;Display menu item and caption of the recommendations page.
+MenuRecommendationsHelp=Practical cleanup guidance from the table size portal, matched to the tables of this system.
+ ;Help text for the Recommendations menu item.
+MenuRecommendationSync=Refresh recommendations from portal
+ ;Action menu item that downloads the recommendations.
+MenuRecommendationSyncHelp=Download the current recommendations and table groups from the table size portal. Run once or on a batch recurrence.
+ ;Help text for Refresh recommendations from portal.
+MenuSendLog=Table size send log
+ ;Menu item that opens the log of sends to the portal.
+MenuSendLogHelp=Every send to the portal: what was sent, whether it went through, and what the portal answered.
+ ;Help text of the Send log menu item.
+MenuSizeSnapshots=Size snapshots
+ ;Display menu item for the measured snapshots.
+MenuSizeSnapshotsHelp=Table sizes at one capture: the latest size of each table, the size before it and the change. Pick another day, or open the history of a table.
+ ;Help text for the Size snapshots menu item.
+MenuSnapshotCollect=Capture size snapshot
+ ;Action menu item, step 2 of the periodic pipeline.
+MenuSnapshotCollectHelp=Refresh the list of tracked tables and the database size, and store one snapshot row per table. Mode Latest day files the reading under the day it stands for; mode Full capture files it under the present moment.
+ ;Help text for Collect size snapshot.
+MenuSnapshotSend=Send size snapshot to portal
+ ;Action menu item, step 4 of the periodic pipeline.
+MenuSnapshotSendHelp=Send the most recent size snapshot to the table size portal. Run once or on a batch recurrence.
+ ;Help text for Send size snapshot to portal.
+MenuTableGroups=Table groups
+ ;Display menu item for the table groups.
+MenuTableGroupsHelp=Groups that classify tracked tables by name pattern.
+ ;Help text for the Table groups menu item.
+MenuTableSizeParameters=Table size parameters
+ ;Display menu item for the parameters page.
+MenuTableSizeParametersHelp=Capture settings and the connection to the table size portal.
+ ;Help text for the Table size parameters menu item.
+MenuTableSizes=Table sizes
+ ;Display menu item for the tracked table registry.
+MenuTableSizesHelp=Tracked tables with their current row count and size.
+ ;Help text for the Table sizes menu item.
+PrivilegeWorkspaceView=View table size workspace
+ ;Label of the privilege that gives the workspace.
+PrivilegeWorkspaceViewDescription=Open the table size workspace and its lists, cards and charts
+ ;Description of the privilege that gives the workspace.
+ProgressMeasuringTables=Measuring tables
+ ;Caption of the progress bar while table sizes are measured.
+RecommendationCached=Recommendations
+ ;Label of the tile and the page that count the recommendations.
+RecommendationCachedHelp=Recommendations that were downloaded from the portal and are kept in this system.
+ ;Help text of the recommendations tile.
+RecommendationMethodArchiveLtr=Archive (Microsoft, optional)
+ ;Method - Archive (Microsoft, optional).
+RecommendationMethodConfiguration=Setting
+ ;Method - Setting.
+RecommendationMethodConsolidation=Consolidation
+ ;Method - Consolidation.
+RecommendationMethodCustomSqlOrXpp=Custom SQL or X++ (unofficial)
+ ;Method - Custom SQL or X++ (unofficial).
+RecommendationMethodOther=Other
+ ;Method - Other.
+RecommendationMethodPurgeHistory=Purge history
+ ;Method - Purge history.
+RecommendationMethodRetentionSetting=Retention setting
+ ;Method - Retention setting.
+RecommendationMethodStandardJob=Standard cleanup job
+ ;Method - Standard cleanup job.
+RecommendationMethodTruncateStaging=Truncate staging table
+ ;Method - Truncate staging table.
+RecommendationsEmptyStep=There are no recommendations yet. They appear after a size snapshot is captured and the recommendations are synchronized with the portal.
+ ;Message of the page of the recommendations while the cache is empty; it leads to the synchronization.
+RiskLevelHigh=High
+ ;Risk - High.
+RiskLevelLow=Low
+ ;Risk - Low.
+RiskLevelMedium=Medium
+ ;Risk - Medium.
+RoleAdministrator=Table size administrator
+ ;Label of the administrator role.
+RoleAdministratorHelp=Maintains the table size setup, runs the analysis, sends the results to the table size portal and sees the send log
+ ;Description of the table size administrator role.
+RoleViewer=Table size viewer
+ ;Label of the viewer role.
+RoleViewerHelp=Views the table size data, the recommendations and the parameters. Cannot change the setup, see the send log or start any process
+ ;Description of the table size viewer role.
+SendKindConnectionTest=Connection test
+ ;Send type - connection test.
+SendKindDailySeries=Daily series
+ ;Send type - daily size series.
+SendKindRecommendations=Recommendations refresh
+ ;Send type - recommendations downloaded from the portal.
+SendKindSnapshot=Size snapshot
+ ;Send type - size snapshot.
+SizeEffectDown=Shrinks
+ ;Size effect - Shrinks.
+SizeEffectNone=No change
+ ;Size effect - No change.
+SizeEffectUnknown=Unknown
+ ;Size effect - Unknown.
+SizeEffectUp=Grows
+ ;Size effect - Grows.
+SnapshotLabelAfter=After cleanup
+ ;SIMSTSizeSnapshotLabel::After.
+SnapshotLabelBefore=Before cleanup
+ ;SIMSTSizeSnapshotLabel::Before.
+SnapshotLabelPeriodic=Periodic
+ ;SIMSTSizeSnapshotLabel::Periodic - routine measurement.
+SourceTierA=A - Official Microsoft
+ ;Source tier - A - Official Microsoft.
+SourceTierB=B - Practitioner with a real case
+ ;Source tier - B - Practitioner with a real case.
+SourceTierC=C - Vendor or single blog
+ ;Source tier - C - Vendor or single blog.
+SourceTierD=D - Unverified or outdated
+ ;Source tier - D - Unverified or outdated.
+TableDailySeries=Daily size series
+ ;Label of the SIMSTSizeDailySeries table.
+TableDatabaseSize=Database size
+ ;Label of the SIMSTSizeDatabaseSize table.
+TableGroupDescMain=Group for main tables
+ ;Description of the default Main table group.
+TableGroupDescStaging=Group for staging tables
+ ;Description of the default Staging table group.
+TableGroupDescTrans=Group for transaction tables
+ ;Description of the default Trans table group.
+TableParameters=Table size parameters
+ ;Label of the SIMSTSizeParameters table.
+TableRecommendation=Recommendations
+ ;Label of the SIMSTSizeRecommendation table.
+TableRecommendationGroup=Recommendation groups
+ ;Label of the SIMSTSizeRecommendationGroup table.
+TableRecommendationSource=Recommendation sources
+ ;Label of the SIMSTSizeRecommendationSource table.
+TableRecommendationTarget=Recommendation targets
+ ;Label of the SIMSTSizeRecommendationTarget table.
+TableRegistry=Table sizes
+ ;Label of the SIMSTSizeTable registry.
+TableSendLog=Portal send log
+ ;Name of the send log table.
+TableSize=Table size
+ ;Name of the feature. Used for the menu group under System administration.
+TableSnapshot=Size snapshots
+ ;Label of the SIMSTSizeSnapshot fact table.
+TableTableGroup=Table groups
+ ;Label of the SIMSTSizeTableGroup table.
+TableTmpSnapshot=Size snapshot buffer
+ ;Label of the SIMSTSizeTmpSnapshot TempDB buffer.
+TableWorkspaceTmp=Size by table
+ ;Label of the buffer of the list and the chart of the workspace.
+TargetKindGroup=Group
+ ;Target - Group.
+TargetKindTable=Table
+ ;Target - Table.
+TaskDailySeriesBuild=Build daily size series
+ ;RunBase description shown in the batch job list.
+TaskDailySeriesSend=Send daily series to portal
+ ;RunBase description shown in the batch job list.
+TaskDataAgeRefresh=Refresh data age
+ ;Description shown in the batch job list.
+TaskRecommendationSync=Refresh recommendations from portal
+ ;RunBase description shown in the batch job list.
+TaskRegistryUpdate=Update table registry
+ ;RunBase description shown in the batch job list.
+TaskSnapshotCollect=Capture size snapshot
+ ;RunBase description shown in the batch job list.
+TaskSnapshotSend=Send size snapshot to portal
+ ;RunBase description shown in the batch job list.
+TrustTierA=A - Official
+ ;Trust tier - A - Official.
+TrustTierB=B - Practitioner with a real case
+ ;Trust tier - B - Practitioner with a real case.
+TrustTierC=C - Vendor or single blog
+ ;Trust tier - C - Vendor or single blog.
+UpdateModeFull=Full capture
+ ;SIMSTSizeUpdateMode::Full.
+UpdateModeSoft=Latest day
+ ;SIMSTSizeUpdateMode::Soft - the recommended daily run.
+InfoPortalSendingOff=Sending is off until an API key is entered in Table size parameters. Recommendations need no key.
+ ;Shown after a successful connection test when no API key is set.
+WorkspaceAllocatedBasis=Allocated: %1
+ ;Basis of the database size card: the space that the files have reserved.
+WorkspaceCaptureNext=Capture a snapshot first
+ ;Basis of a card that has nothing to show yet.
+WorkspaceCardBasis=Basis
+ ;Label of the basis line of a card.
+WorkspaceCardCaption=Caption
+ ;Label of the caption line of a card.
+WorkspaceCardNote=Note
+ ;Label of the note line of a card.
+WorkspaceCardOpen=Open list
+ ;Button of a count card of the workspace that opens the page behind the number.
+WorkspaceCardTitleRecommendations=Recommendations
+ ;Title of the count card of the recommendations.
+WorkspaceCardTitleTrackedTables=Tracked tables
+ ;Title of the count card of the tracked tables.
+WorkspaceCardUnitRecommendations=in the cache
+ ;Unit under the number of the card of the recommendations.
+WorkspaceCardUnitTables=tables
+ ;Unit under the number of a count card of tables.
+WorkspaceCardValue=Value
+ ;Label of the large text of a card.
+WorkspaceCategoryShare=%1 (%2%)
+ ;Name of a sector of the chart of the shares: the table and its share in percent.
+WorkspaceCharts=Charts
+ ;Section of the charts of the workspace.
+WorkspaceDatabaseShareChart=Share of the database
+ ;Title of the chart of the shares of the database.
+WorkspaceDatabaseShareChartHelp=The largest tables and the rest of the database as parts of the space that the database uses.
+ ;Help text of the chart of the shares of the database.
+WorkspaceDatabaseSize=Database size
+ ;Caption of the database size card.
+WorkspaceDatabaseSizeHelp=The space of the database files that is filled with data and indexes. The line below shows the space that the files have reserved on disk.
+ ;Help text of the database size card.
+WorkspaceDrillTable=Open table size
+ ;Menu item that opens the page of a table from the chart.
+WorkspaceDrillTableHelp=Open the sizes of the table of the selected sector of the chart.
+ ;Help text of the menu item that opens the page of a table from the chart.
+WorkspaceFirstStep=No table size snapshot has been captured yet. Capture one to see the size of the database and the largest tables.
+ ;Message of the workspace before the first snapshot.
+WorkspaceGigabytes=%1 GB
+ ;A size in gigabytes with the unit.
+WorkspaceHelp=See the size of the database, the largest tables and what needs attention.
+ ;Help text of the workspace.
+WorkspaceLargestTables=Largest tables
+ ;Caption of the list of the largest tables.
+WorkspaceLargestTablesHelp=The ten largest tracked tables with their size and their share of the database.
+ ;Help text of the list of the largest tables.
+WorkspaceLastSnapshot=Last snapshot
+ ;Caption of the last snapshot card.
+WorkspaceLastSnapshotHelp=The day of the last measured size snapshot. A snapshot that is older than a week is out of date.
+ ;Help text of the last snapshot card.
+WorkspaceLinks=Related links
+ ;Last section of the workspace.
+WorkspaceLinksAnalysis=Analysis
+ ;Group of related links.
+WorkspaceLinksInquiries=Inquiries
+ ;Group of related links.
+WorkspaceLinksSetup=Setup
+ ;Group of related links.
+WorkspaceLinksSystem=System
+ ;Group of related links.
+WorkspaceNoSnapshot=None yet
+ ;Large text of the last snapshot card before the first snapshot.
+WorkspaceNotMeasured=Not measured yet
+ ;Large text of the database size card before the first measurement.
+WorkspaceOtherTables=Other tables
+ ;Sector of the chart that holds the rest of the database.
+WorkspaceOverview=Overview
+ ;Page of the workspace.
+WorkspaceShowAll=Show all
+ ;Button of the list of the workspace that opens the whole page.
+WorkspaceSnapshotAge=Days since capture: %1
+ ;Basis of the last snapshot card.
+WorkspaceSnapshotOf=Snapshot of %1
+ ;Note line of a card: the day of the snapshot the numbers come from.
+WorkspaceStaleStep=The last table size snapshot is out of date. Days since it was captured: %1. Capture a new one.
+ ;Message of the workspace when the last snapshot is old.
+WorkspaceSummary=Summary
+ ;First section of the workspace.
+WorkspaceTablesTracked=Tables tracked: %1
+ ;Note line of the card of the snapshot: the number of the tables of the registry.
+AdvFindingMoneyPerMonth=Cost of the overage: about %1 %2 a month
+AdvMoneyBasis=Price %1 %2 per GB a month from the table size parameters; overage %3 GB on %4.
+AdvMeasureTablesAboveThreshold=Tables above the threshold
+AdvMeasureTablesGB=Their size, GB
+AdvMeasureTablesMatched=Tables matched by the pattern
+AdvMeasureOldJobs=Old finished jobs
+AdvMeasureHeldJobs=Jobs on hold, kept
+AdvMeasureBatchTablesGB=Batch tables, GB
+AdvMeasureDmfProjects=Data projects
+AdvMeasureDmfTablesGB=Data project tables, GB
+AdvMeasureSingleUseProjects=Single-use projects
+AdvMeasureHistoryDays=Days of size history
+AdvMeasureGrowthGBMonth=Growth, GB a month
+AdvMeasureDatabaseGB=Database size, GB
+AdvMeasureTablesKept=Tables kept by a slim copy
+FieldPriceCurrencyCode=Currency of the price
+FieldPriceCurrencyCodeHelp=The currency of the price per GB a month; a new record starts with the accounting currency of the company. Money is shown only when it is filled.
+MenuAdvisorFindingsOnCard=Table size findings on the card
+MenuAdvisorFindingsOnCardHelp=The table size findings that the advisor card adds up.
+SetupStatusTitle=Table size setup status
+MenuSetupStatus=Table size setup status
+MenuSetupStatusHelp=Shows the setup issues of table size.
+MenuSetupStatusPart=Table size setup status part
+MenuSetupStatusPartHelp=Shows the setup issues of table size on its parameters page.
+MenuSetupStatusCard=Table size setup card
+MenuSetupStatusCardHelp=Shows the number of setup issues of table size.
+PrivilegeSetupStatusView=View table size setup status
+PrivilegeSetupStatusViewDescription=Shows the setup issues of table size and where to fix them.
+PrivilegeEnvironmentConfirm=Confirm this environment for the table size portal
+PrivilegeEnvironmentConfirmDescription=Allows table size to send data from this environment to its portal.
+OutboundChannelName=Table size portal
+ErrorOutboundBlocked=Not sent: %1. Open the setup status of table size.
+ConfirmNoteConnectionTest=The connection to the portal is tested in the same step.
+GridSharePercentShort=Share, %
+EnumCopyClass=Copy class
+ ;Label of the SIMSTSizeCopyClass enum.
+EnumCopyClassHelp=What a copy without transactions does to the table, by Table Group, per Microsoft documentation.
+ ;Help text of the SIMSTSizeCopyClass enum.
+EnumCopyClassUnknown=Unknown
+ ;SIMSTSizeCopyClass::Unknown.
+EnumCopyClassCleared=Cleared
+ ;SIMSTSizeCopyClass::Cleared.
+EnumCopyClassKept=Kept
+ ;SIMSTSizeCopyClass::Kept.
+FieldPublisherHelp=Who publishes the model that defines the table: Microsoft, SIS, another vendor or the customer.
+ ;Help text of the Publisher field.
+FieldAxTableGroup=Application table group
+ ;Label of the AxTableGroup field of the registry.
+FieldAxTableGroupHelp=The table group of the table in the application.
+ ;Help text of the AxTableGroup field.
+FieldCopyClass=Copy class
+ ;Label of the CopyClass field of the registry.
+FieldCopyClassHelp=Whether a copy without transactions empties the table or keeps it, by Table Group, per Microsoft documentation. Unknown until the next snapshot.
+ ;Help text of the CopyClass field.
+FieldDataSizeGb=Data size, GB
+ ;Column of the data size in gigabytes.
+MenuCopyReadiness=Copy readiness
+ ;Menu item and caption of the page of the copy readiness.
+MenuCopyReadinessHelp=Tracked tables with their publisher, table group and what a copy without transactions does to each, by Table Group, per Microsoft documentation.
+ ;Help text of the Copy readiness menu items.
+PrivilegeCopyReadinessView=View copy readiness
+ ;Label of the privilege that opens the Copy readiness page and its card.
+PrivilegeCopyReadinessViewDescription=View the tracked tables that a copy without transactions keeps or empties
+ ;Description of the privilege SIMSTSizeCopyReadinessView.
+WorkspaceKeepsCardTitle=Lean copy keeps
+ ;Title of the workspace card of the copy readiness.
+WorkspaceKeepsCardHelp=Size of the tracked tables that a copy without transactions keeps, by Table Group, per Microsoft documentation. Covers the registry tables above the minimum record count.
+ ;Help text of the Lean copy keeps card.
+WorkspaceKeepsTotal=%1 total
+ ;Large text of the Lean copy keeps card; %1 is the size with the unit.
+WorkspaceKeepsData=%1 data
+ ;Basis line of the Lean copy keeps card; %1 is the size with the unit.
+WorkspaceKeepsScope=Registry tables above the minimum record count: %1 kept
+ ;Note line of the Lean copy keeps card; %1 is the number of kept tables.

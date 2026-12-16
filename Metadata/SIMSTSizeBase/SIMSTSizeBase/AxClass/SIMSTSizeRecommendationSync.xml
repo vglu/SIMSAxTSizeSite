@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeRecommendationSync</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Keeps batch jobs that were saved with the old recommendation sync class loadable.
+/// </summary>
+/// <remarks>
+/// The refresh logic lives in SIMSTSizeRecommendationSyncService. Remove this class when no saved
+/// batch job names it any more.
+/// </remarks>
+[SysObsolete('Use SIMSTSizeRecommendationSyncController', false)]
+class SIMSTSizeRecommendationSync extends RunBaseBatch implements BatchRetryable
+{
+    #define.CurrentVersion(1)
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>pack</Name>
+				<Source><![CDATA[
+    public container pack()
+    {
+        return [#CurrentVersion];
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unpack</Name>
+				<Source><![CDATA[
+    public boolean unpack(container _packedClass)
+    {
+        Version version = RunBase::getVersion(_packedClass);
+
+        switch (version)
+        {
+            case #CurrentVersion:
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    public void run()
+    {
+        new SIMSTSizeRecommendationSyncService().refresh();
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>runsImpersonated</Name>
+				<Source><![CDATA[
+    public boolean runsImpersonated()
+    {
+        return true;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isRetryable</Name>
+				<Source><![CDATA[
+    [Hookable(false)]
+    public final boolean isRetryable()
+    {
+        return false;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canRunInNewSession</Name>
+				<Source><![CDATA[
+    protected boolean canRunInNewSession()
+    {
+        return false;
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    static SIMSTSizeRecommendationSync construct()
+    {
+        return new SIMSTSizeRecommendationSync();
+    }
+
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>description</Name>
+				<Source><![CDATA[
+    static ClassDescription description()
+    {
+        return "@SIMSTSize:TaskRecommendationSync";
+    }
+
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

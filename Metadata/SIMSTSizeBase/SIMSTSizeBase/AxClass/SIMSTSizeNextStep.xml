@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeNextStep</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Leads the user to the next step of the work with table sizes: a message of a page carries a link
+/// to the operation that comes next.
+/// </summary>
+internal final class SIMSTSizeNextStep
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>showWithActionLink</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows an informational message with a link that starts an operation. The link is offered
+    /// only to a user who has access to the menu item of the operation.
+    /// </summary>
+    /// <param name="_text">The text of the message.</param>
+    /// <param name="_menuItemName">The action menu item of the operation.</param>
+    /// <returns>The identifier of the message.</returns>
+    public static int64 showWithActionLink(str _text, MenuItemNameAction _menuItemName)
+    {
+        MenuFunction menuFunction;
+
+        if (!hasMenuItemAccess(_menuItemName, MenuItemType::Action))
+        {
+            return Message::Add(MessageSeverity::Informational, _text);
+        }
+
+        menuFunction = new MenuFunction(_menuItemName, MenuItemType::Action);
+
+        return Message::AddAction(
+            MessageSeverity::Informational,
+            _text,
+            menuFunction.label(),
+            MessageActionType::ActionMenuItem,
+            MenuItemMessageActionProvider::createMenuItemActionData(MenuItemType::Action, _menuItemName));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showSnapshotStep</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the message that the state of the snapshots asks for: none yet, or the last one is out
+    /// of date. Nothing is shown when the last snapshot is recent.
+    /// </summary>
+    /// <param name="_facts">The reader of the workspace numbers.</param>
+    /// <returns>The identifier of the message; 0 when nothing is shown.</returns>
+    public static int64 showSnapshotStep(SIMSTSizeWorkspaceFacts _facts)
+    {
+        if (!_facts.hasSnapshot())
+        {
+            return SIMSTSizeNextStep::showWithActionLink("@SIMSTSize:WorkspaceFirstStep", menuItemActionStr(SIMSTSizeSnapshotCollectController));
+        }
+
+        if (_facts.isSnapshotStale())
+        {
+            return SIMSTSizeNextStep::showWithActionLink(
+                strFmt("@SIMSTSize:WorkspaceStaleStep", _facts.snapshotAgeDays()),
+                menuItemActionStr(SIMSTSizeSnapshotCollectController));
+        }
+
+        return 0;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

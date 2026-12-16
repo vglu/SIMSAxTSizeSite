@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotSendContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Holds the label that tells the portal why a size snapshot is sent.
+/// </summary>
+[DataContractAttribute]
+public final class SIMSTSizeSnapshotSendContract
+{
+    private SIMSTSizeSnapshotLabel snapshotLabel;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+        snapshotLabel = SIMSTSizeSnapshotLabel::Periodic;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeSnapshotSendContract construct()
+    {
+        return new SIMSTSizeSnapshotSendContract();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSnapshotLabel</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute,
+     SysOperationLabelAttribute(literalStr("@SIMSTSize:EnumSnapshotLabel")),
+     SysOperationHelpTextAttribute(literalStr("@SIMSTSize:EnumSnapshotLabelHelp"))]
+    public SIMSTSizeSnapshotLabel parmSnapshotLabel(SIMSTSizeSnapshotLabel _snapshotLabel = snapshotLabel)
+    {
+        snapshotLabel = _snapshotLabel;
+        return snapshotLabel;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotCleanupSetup</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Keeps the daily batch job of the size snapshot clean up at database synchronization; it is created Waiting.
+/// </summary>
+[SysSetupTableAttribute(tableStr(SIMSTSizeSnapshot))]
+[SysSetupConfig(true, 300, 0.0)]
+internal final class SIMSTSizeSnapshotCleanupSetup implements SysSetup
+{
+    private const int StartSecondOfDay = 12600;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>loadData</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Keeps one job through <c>SIMSFndSetupJob</c>; it only works on service tables of this environment.
+    /// </summary>
+    public void loadData()
+    {
+        SIMSFndSetupJob::ensure(SIMSTSizeSnapshotCleanupController::construct(), SIMSTSizeParameters::find(), SIMSFndJobReachType::Local,
+            SIMSFndSetupJob::dailyRecurrence(StartSecondOfDay), "@SIMSTSize:CleanupJobCaption");
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

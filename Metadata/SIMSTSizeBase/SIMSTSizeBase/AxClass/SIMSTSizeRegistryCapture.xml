@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeRegistryCapture</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+using Microsoft.Dynamics.AX.Metadata.MetaModel;
+using System.Collections;
+
+/// <summary>
+/// Measures the tables of this system and refreshes the registry, the snapshot and the database size.
+/// </summary>
+public final class SIMSTSizeRegistryCapture
+{
+    private RunbaseProgress progress;
+
+    // Not packed: how many tables the current run has written, for the closing message.
+    int     processedTables;
+
+    private const str DefaultSchemaName = 'dbo';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>groupCheck</Name>
+				<Source><![CDATA[
+    private void groupCheck()
+    {
+        SIMSTSizeTableGroup          tableGroup;
+
+        select firstfast firstonly tableGroup;
+        if (tableGroup)
+        {
+            return;
+        }
+
+        ttsbegin;
+        SIMSTSizeTableGroup::initData();
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>update</Name>
+				<Source><![CDATA[
+    public void update()
+    {
+        this.collectSnapshot(DateTimeUtil::getSystemDateTime());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collectSnapshot</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// One logical slice: current SQL/metrics snapshot stamped with _transDate into SIMSTSizeTmpSnapshot,
+    /// SIMSTSizeTable rows, and SIMSTSizeSnapshot (same pipeline as interactive fill).
+    /// </summary>
+    /// <param name = "_transDate">The requested moment of the capture</param>
+    /// <returns>The moment the capture is stored under, from SIMSTSizeRegistryCapture::captureStamp</returns>
+    /// <remarks>
+    /// Every call is a capture of its own; no stored capture is replaced, also on the same day.
+    /// The method opens its own short transactions: one for the database size, one for each registry
+    /// row and one for the capture. The caller must not hold a transaction.
+    /// </remarks>
+    public utcdatetime collectSnapshot(utcdatetime _transDate)
+    {
+        System.Collections.IEnumerable  axTablesEnumerable;
+        System.Collections.IEnumerator  axTableEnumerator;
+        AxTable                         axTable;
+        Map                             aotTables;
+        RecId                           measuredRecId;
+
+        axTablesEnumerable = Microsoft.Dynamics.Ax.Xpp.MetadataSupport::GetAllTables();
+        axTableEnumerator = axTablesEnumerable.GetEnumerator();
+
+        SIMSTSizeTmpSnapshot   tmpSnapshot;
+        SqlDictionary           sqlDictionary;
+        SIMSTSizeSizeMB       dbDenominator;
+        int                     minRecordCount = SIMSTSizeParameters::find().MinRecordCount;
+        Set                     copyGroups = SIMSTSizeCopyRule::currentGroups();
+        utcdatetime             stamp;
+
+        this.groupCheck();
+
+        SIMSTSizeDatabaseSize::updateData();
+
+        // Read once, after updateData, so every share is measured against the database size of this pass.
+        dbDenominator = SIMSTSizeTable::dbDenominator();
+
+        delete_from tmpSnapshot;
+
+        SIMSTSizeTmpSnapshot::fillFromDatabase(tmpSnapshot, _transDate);
+
+        // The bar counts the tables that will be written: those above the record threshold.
+        select count(RecId) from tmpSnapshot
+            where tmpSnapshot.RecordCount > minRecordCount;
+
+        progress = RunbaseProgress::construct(1);
+        progress.setCaption("@SIMSTSize:ProgressMeasuringTables");
+        progress.setTotal(tmpSnapshot.RecId);
+
+        aotTables = this.aotTablesAboveThreshold(tmpSnapshot, minRecordCount);
+
+        while (axTableEnumerator.MoveNext())
+        {
+            axTable = axTableEnumerator.Current;
+            if (axTable.TableType != Microsoft.Dynamics.AX.Metadata.Core.MetaModel.TableType::Regular
+                || !aotTables.exists(axTable.Name))
+            {
+                continue;
+            }
+
+            measuredRecId = aotTables.lookup(axTable.Name);
+
+            select firstonly tmpSnapshot
+                where tmpSnapshot.RecId == measuredRecId;
+
+            if (this.writeRegistryRow(tmpSnapshot, axTable.Name, dbDenominator, copyGroups, axTable))
+            {
+                processedTables++;
+                progress.incCount();
+            }
+        }
+
+        while select tmpSnapshot
+            where tmpSnapshot.RecordCount > minRecordCount
+            notexists join sqlDictionary
+            where sqlDictionary.sqlName == tmpSnapshot.TableName
+               && sqlDictionary.fieldId == 0
+        {
+            if (this.writeRegistryRow(tmpSnapshot, tmpSnapshot.TableName, dbDenominator, copyGroups))
+            {
+                processedTables++;
+                progress.incCount();
+            }
+        }
+
+        // Captures stored before the table of the captures existed get their row first, so the newest capture is known.
+        SIMSTSizeSnapshotRun::backfillFromSnapshot();
+
+        stamp = SIMSTSizeRegistryCapture::captureStamp(_transDate, SIMSTSizeSnapshotAsOf::latestCapture(), DateTimeUtil::getSystemDateTime());
+
+        this.updateDataTable(tmpSnapshot, stamp);
+
+        SIMSTSizeRecommendationMatcher::refreshTableFlags();
+
+        SIMSTSizeSnapshotCleanupService::purgeExpired();
+
+        return stamp;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>aotTablesAboveThreshold</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Maps the AOT name of every table above the row threshold to the id of its measured row.
+    /// The SQL name is matched to the AOT name in one joined select.
+    /// </summary>
+    private Map aotTablesAboveThreshold(SIMSTSizeTmpSnapshot _tmpSnapshot, int _minRecordCount)
+    {
+        SqlDictionary   sqlDictionary;
+        Map             aotTables = new Map(Types::String, Types::Int64);
+
+        while select RecId from _tmpSnapshot
+            where _tmpSnapshot.SchemaName == DefaultSchemaName
+               && _tmpSnapshot.RecordCount > _minRecordCount
+            join name from sqlDictionary
+            where sqlDictionary.sqlName == _tmpSnapshot.TableName
+               && sqlDictionary.fieldId == 0
+        {
+            aotTables.insert(sqlDictionary.name, _tmpSnapshot.RecId);
+        }
+
+        return aotTables;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>writeRegistryRow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes one registry row from a measured row in a transaction of its own.
+    /// </summary>
+    /// <returns>True when the row was written; false when the table is excluded from statistics.</returns>
+    private boolean writeRegistryRow(SIMSTSizeTmpSnapshot _tmpSnapshot, TableName _tableName, SIMSTSizeSizeMB _dbDenominator, Set _copyGroups, AxTable _axTable = null)
+    {
+        SIMSTSizeTable sizeTable;
+
+        ttsbegin;
+
+        sizeTable = SIMSTSizeTable::find(_tmpSnapshot.SchemaName, _tableName, true);
+
+        if (sizeTable.RecId && sizeTable.SkipFromStatistics)
+        {
+            ttscommit;
+            return false;
+        }
+
+        sizeTable.TableName = _tableName;
+
+        if (_axTable != null)
+        {
+            sizeTable.initFromAxTable(_axTable);
+        }
+
+        sizeTable.initFromBuffer(_tmpSnapshot);
+        sizeTable.initCopyReadiness(_copyGroups);
+        sizeTable.DatabaseShare = SIMSTSizeTable::sharePercent(sizeTable.TotalSize, _dbDenominator);
+
+        if (_axTable != null && !sizeTable.TableGroupId)
+        {
+            sizeTable.TableGroupId = SIMSTSizeTableGroup::getInitialGroupId(sizeTable.TableName);
+        }
+
+        sizeTable.write();
+
+        ttscommit;
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measureKindForStamp</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Decides whether the rows about to be written are facts or placeholders.
+    /// </summary>
+    /// <param name = "_transDate">The moment of the capture</param>
+    /// <param name = "_tz">The calendar time zone of the customer</param>
+    /// <param name = "_now">The moment that decides which day is today; the system time by default</param>
+    /// <returns>The measure kind of the rows</returns>
+    /// <remarks>
+    /// A reading stamped today or yesterday on the calendar of the customer is a fact.
+    /// A stamp on an earlier or a later day is a placeholder, so it never counts as a measurement.
+    /// The rule lives at the single write site; callers that report the kind use this method.
+    /// </remarks>
+    public static SIMSTSizeMeasureKind measureKindForStamp(utcdatetime _transDate, Timezone _tz, utcdatetime _now = DateTimeUtil::getSystemDateTime())
+    {
+        TransDate today = SIMSTSizeDailyInterpolation::calendarToday(_tz, _now);
+        TransDate stampDay = SIMSTSizeDailyInterpolation::calendarDateFromUtc(_transDate, _tz);
+
+        if (stampDay >= today - 1 && stampDay <= today)
+        {
+            return SIMSTSizeMeasureKind::ActualSnapshot;
+        }
+
+        return SIMSTSizeMeasureKind::NonHistoricalPlaceholder;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>captureStamp</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the moment a new capture is stored under, always later than the newest stored capture.
+    /// </summary>
+    /// <param name = "_requested">The moment the caller asks for</param>
+    /// <param name = "_newest">The moment of the newest stored capture; empty when there is none</param>
+    /// <param name = "_now">The moment of the reading</param>
+    /// <returns>The requested moment when later than the newest capture; else the reading moment, or one second after the newest</returns>
+    /// <remarks>
+    /// A capture filed before a later stored one would change the size that later capture shows.
+    /// </remarks>
+    public static utcdatetime captureStamp(utcdatetime _requested, utcdatetime _newest, utcdatetime _now)
+    {
+        if (_newest == utcDateTimeNull() || _requested > _newest)
+        {
+            return _requested;
+        }
+
+        if (_now > _newest)
+        {
+            return _now;
+        }
+
+        return DateTimeUtil::addSeconds(_newest, 1);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>updateDataTable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Stores the tracked tables of the capture that are new or changed, and the row of the capture.
+    /// </summary>
+    /// <param name = "_tmpSnapshot">The measured sizes</param>
+    /// <param name = "_stamp">The moment of the capture, later than every stored capture</param>
+    /// <param name = "_now">The moment that decides which day is today; the system time by default</param>
+    /// <remarks>
+    /// A table is stored when it has no stored row up to the capture or when its total size differs
+    /// from its newest stored row by more than the threshold of the parameters. Nothing stored is
+    /// deleted: each capture of a day stays readable. A table that the client excluded from the
+    /// statistics, or that is not in the registry, is not stored.
+    /// </remarks>
+    public void updateDataTable(SIMSTSizeTmpSnapshot _tmpSnapshot, utcdatetime _stamp, utcdatetime _now = DateTimeUtil::getSystemDateTime())
+    {
+        SIMSTSizeSnapshot           snapshot;
+        SIMSTSizeSnapshotRun        run;
+        SIMSTSizeSnapshotAsOfTmp    baseline;
+        SIMSTSizeTable              registry;
+        RecordInsertList            insertList = new RecordInsertList(tableNum(SIMSTSizeSnapshot));
+        Timezone                    calendarTz = SIMSTSizeDailyInterpolation::calendarTimeZone();
+        SIMSTSizeMeasureKind        measureKind = SIMSTSizeRegistryCapture::measureKindForStamp(_stamp, calendarTz, _now);
+        real                        threshold = SIMSTSizeParameters::find().ChangeThresholdMb;
+        utcdatetime                 databaseCreated = SIMSTSizeAdvModule::databaseCreatedDateTime();
+        int                         measuredObjects;
+        int                         storedRows;
+
+        select count(RecId) from _tmpSnapshot;
+        measuredObjects = any2int(_tmpSnapshot.RecId);
+
+        // The baseline is every capture stored up to this one, including the earlier captures of the same day.
+        SIMSTSizeSnapshotAsOf::fillTables(baseline, _stamp, false);
+
+        ttsbegin;
+
+        // Registry membership is the filter: only tracked tables above the record threshold are stored,
+        // and a table the client marked SkipFromStatistics stays out of the statistics entirely.
+        while select _tmpSnapshot
+            exists join registry
+            where registry.SchemaName == _tmpSnapshot.SchemaName
+               && registry.TableName == _tmpSnapshot.TableName
+               && registry.SkipFromStatistics == NoYes::No
+        {
+            if (!SIMSTSizeSnapshotAsOf::isStoredRowNeeded(baseline, _tmpSnapshot.SchemaName, _tmpSnapshot.TableName, _tmpSnapshot.TotalSize, threshold))
+            {
+                continue;
+            }
+
+            snapshot.clear();
+            snapshot.initFromBuffer(_tmpSnapshot);
+            snapshot.SnapshotDateTime = _stamp;
+            snapshot.MeasureKind = measureKind;
+            insertList.add(snapshot);
+            storedRows++;
+        }
+
+        insertList.insertDatabase();
+
+        run.SnapshotDateTime = _stamp;
+        run.MeasureKind = measureKind;
+        run.MeasuredObjectCount = measuredObjects;
+        run.StoredRowCount = storedRows;
+        run.DatabaseCreatedDateTime = databaseCreated;
+        run.insert();
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    public void run()
+    {
+        #OCCRetryCount
+
+        try
+        {
+            processedTables = 0;
+
+            this.update();
+
+            info(strFmt("@SIMSTSize:InfoRegistryDone", processedTables));
+        }
+        catch (Exception::Deadlock)
+        {
+            if (xSession::currentRetryCount() >= #RetryNum)
+            {
+                throw Exception::Deadlock;
+            }
+
+            retry;
+        }
+        catch (Exception::UpdateConflict)
+        {
+            if (appl.ttsLevel() == 0)
+            {
+                if (xSession::currentRetryCount() >= #RetryNum)
+                {
+                    throw Exception::UpdateConflictNotRecovered;
+                }
+                else
+                {
+                    retry;
+                }
+            }
+            else
+            {
+                throw Exception::UpdateConflict;
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeRegistryCapture construct()
+    {
+        return new SIMSTSizeRegistryCapture();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

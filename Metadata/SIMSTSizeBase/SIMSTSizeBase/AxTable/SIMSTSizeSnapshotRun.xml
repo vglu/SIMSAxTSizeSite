@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotRun</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One row for each capture of the table sizes, with the number of rows it stored.
+/// A capture that stored nothing is still a capture: the page of the snapshots and the age of the
+/// last snapshot read it from here.
+/// </summary>
+public class SIMSTSizeSnapshotRun extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>backfillFromSnapshot</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes a capture row for every capture that SIMSTSizeSnapshot already holds, when the table of
+    /// the captures is empty. Captures that were stored before this table existed get their row once.
+    /// </summary>
+    public static void backfillFromSnapshot()
+    {
+        SIMSTSizeSnapshotRun    run;
+        SIMSTSizeSnapshot       snapshot;
+
+        select firstonly RecId from run;
+
+        if (run.RecId)
+        {
+            return;
+        }
+
+        ttsbegin;
+
+        while select SnapshotDateTime, MeasureKind, count(RecId) from snapshot
+            group by SnapshotDateTime, MeasureKind
+        {
+            run.clear();
+            run.SnapshotDateTime = snapshot.SnapshotDateTime;
+            run.MeasureKind = snapshot.MeasureKind;
+            run.MeasuredObjectCount = any2int(snapshot.RecId);
+            run.StoredRowCount = any2int(snapshot.RecId);
+            run.insert();
+        }
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>One row for each capture of the table sizes, written by SIMSTSizeRegistryCapture with the rows of the capture. About 365 rows a year with a daily capture; DatabaseCreatedDateTime tells a copy refresh apart, so a refreshed copy withdraws the size findings instead of confirming them; removed with the snapshot rows by the retention of the parameters.</DeveloperDocumentation>
+	<Label>@SIMSTSize:TableSnapshotRun</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Transaction</TableGroup>
+	<TitleField1>SnapshotDateTime</TitleField1>
+	<TitleField2>StoredRowCount</TitleField2>
+	<AllowRowVersionChangeTracking>Yes</AllowRowVersionChangeTracking>
+	<ReplacementKey>SnapshotDateTimeIdx</ReplacementKey>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>SnapshotDateTime</Name>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldSnapshotDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSnapshotDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>MeasureKind</Name>
+			<HelpText>@SIMSTSize:EnumMeasureKindHelp</HelpText>
+			<Label>@SIMSTSize:EnumMeasureKind</Label>
+			<EnumType>SIMSTSizeMeasureKind</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>MeasuredObjectCount</Name>
+			<HelpText>@SIMSTSize:FieldRunMeasuredObjectCountHelp</HelpText>
+			<Label>@SIMSTSize:FieldRunMeasuredObjectCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>StoredRowCount</Name>
+			<HelpText>@SIMSTSize:FieldRunStoredRowCountHelp</HelpText>
+			<Label>@SIMSTSize:FieldRunStoredRowCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>DatabaseCreatedDateTime</Name>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldDatabaseCreatedDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldDatabaseCreatedDateTime</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>SnapshotDateTimeIdx</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>SnapshotDateTime</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

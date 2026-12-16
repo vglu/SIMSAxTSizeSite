@@ -1,0 +1,379 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeEntitlementReader</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Reads the storage entitlement from the purchased licenses by name, and shows money only for a proven overage.
+/// </summary>
+/// <remarks>
+/// The license module is read by table, field and enumeration names, so the size module needs no reference to it.
+/// The entitlement is 60 GB plus 4 GB for each full user license, as published for the database capacity.
+/// </remarks>
+public final class SIMSTSizeEntitlementReader
+{
+    private const str LicenseTableName = 'SIMSLicPurchasedLicense';
+    private const str QuantityFieldName = 'Quantity';
+    private const str ClassFieldName = 'LicenseClass';
+    private const str SkuTypeFieldName = 'SkuType';
+    private const str SkuNameFieldName = 'SkuName';
+    private const str ValidFromFieldName = 'ValidFrom';
+    private const str ClassEnumName = 'SIMSLicLicenseClassType';
+    private const str SkuTypeEnumName = 'SIMSLicSkuType';
+    private const str FullSymbol = 'Full';
+    private const str BaseSymbol = 'Base';
+    private const real BaseEntitlementGB = 60;
+    private const real EntitlementPerFullUserGB = 4;
+    private const int NotAvailable = -1;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>fullLicenses</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the purchased full user licenses valid today, or the manual count of the parameters.
+    /// </summary>
+    /// <returns>The number of full licenses; -1 when neither source has one.</returns>
+    public static int fullLicenses()
+    {
+        int licenses = SIMSTSizeEntitlementReader::licensesFromLicenseModule();
+
+        if (licenses != NotAvailable)
+        {
+            return licenses;
+        }
+
+        return SIMSTSizeParameters::find().ManualFullUserCount > 0 ? SIMSTSizeParameters::find().ManualFullUserCount : NotAvailable;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>licensesFromLicenseModule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sums the quantity of the newest valid line of each full base license; a whole-class line wins when it exists.
+    /// </summary>
+    /// <returns>The number of licenses; -1 when the license module or its data is not there.</returns>
+    public static int licensesFromLicenseModule()
+    {
+        TableId tableId = tableName2Id(LicenseTableName);
+        FieldId quantityField = fieldName2Id(tableId, QuantityFieldName);
+        FieldId classField = fieldName2Id(tableId, ClassFieldName);
+        FieldId skuTypeField = fieldName2Id(tableId, SkuTypeFieldName);
+        FieldId skuNameField = fieldName2Id(tableId, SkuNameFieldName);
+        FieldId validFromField = fieldName2Id(tableId, ValidFromFieldName);
+        EnumId classEnum = enumName2Id(ClassEnumName);
+        EnumId skuTypeEnum = enumName2Id(SkuTypeEnumName);
+        Query query;
+        QueryBuildDataSource dataSource;
+        QueryRun queryRun;
+        Common line;
+        Set seenSkus = new Set(Types::String);
+        str skuName;
+        int licenses;
+        boolean anyLine;
+
+        if (!tableId || !quantityField || !classField || !skuTypeField || !skuNameField || !validFromField || !classEnum || !skuTypeEnum)
+        {
+            return NotAvailable;
+        }
+
+        query = new Query();
+        dataSource = query.addDataSource(tableId);
+        dataSource.addRange(classField).value(SysQuery::value(new DictEnum(classEnum).symbol2Value(FullSymbol)));
+        dataSource.addRange(skuTypeField).value(SysQuery::value(new DictEnum(skuTypeEnum).symbol2Value(BaseSymbol)));
+        dataSource.addRange(validFromField).value(SysQuery::range(dateNull(), DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone())));
+        dataSource.addSortField(skuNameField, SortOrder::Ascending);
+        dataSource.addSortField(validFromField, SortOrder::Descending);
+        queryRun = new QueryRun(query);
+
+        while (queryRun.next())
+        {
+            line = queryRun.get(tableId);
+            skuName = line.(skuNameField);
+            anyLine = true;
+
+            if (seenSkus.in(skuName))
+            {
+                continue;
+            }
+
+            seenSkus.add(skuName);
+
+            if (!skuName)
+            {
+                return line.(quantityField);
+            }
+
+            licenses += line.(quantityField);
+        }
+
+        return anyLine ? licenses : NotAvailable;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>entitlementGB</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the database capacity of the full licenses.
+    /// </summary>
+    /// <returns>The gigabytes; zero when the number of licenses is not known.</returns>
+    public static real entitlementGB()
+    {
+        int licenses = SIMSTSizeEntitlementReader::fullLicenses();
+
+        return licenses == NotAvailable ? 0 : BaseEntitlementGB + EntitlementPerFullUserGB * licenses;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>capacity</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the capacity of the tenant and its origin: the entered capacity, otherwise the entitlement of the licenses.
+    /// </summary>
+    /// <returns>The gigabytes and the <c>SIMSTSizeCapacityOrigin</c>; zero and None when unknown</returns>
+    public static container capacity()
+    {
+        SIMSTSizeParameters parameters = SIMSTSizeParameters::find();
+        real derivedGB = parameters.TenantCapacityGB > 0 ? 0 : SIMSTSizeEntitlementReader::entitlementGB();
+        SIMSTSizeCapacityOrigin origin = SIMSTSizeEntitlementReader::originOf(parameters.TenantCapacityGB, derivedGB);
+
+        return [origin == SIMSTSizeCapacityOrigin::Manual ? parameters.TenantCapacityGB : derivedGB, origin];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>capacityGB</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the gigabytes of the capacity that the runway and the money both measure against.
+    /// </summary>
+    /// <returns>The gigabytes; zero when unknown</returns>
+    public static real capacityGB()
+    {
+        real capacityGB;
+
+        [capacityGB] = SIMSTSizeEntitlementReader::capacity();
+
+        return capacityGB;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>originOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Names the capacity that is used: an entered value above zero wins over the computed one.
+    /// </summary>
+    /// <param name = "_enteredGB">The entered capacity; zero for none</param>
+    /// <param name = "_derivedGB">The capacity computed from the licenses; zero when unknown</param>
+    /// <returns>The origin; None when neither is known</returns>
+    private static SIMSTSizeCapacityOrigin originOf(real _enteredGB, real _derivedGB)
+    {
+        if (_enteredGB > 0)
+        {
+            return SIMSTSizeCapacityOrigin::Manual;
+        }
+
+        return _derivedGB > 0 ? SIMSTSizeCapacityOrigin::Derived : SIMSTSizeCapacityOrigin::None;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>gigabytesText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes a capacity for a page, and says unknown instead of zero.
+    /// </summary>
+    /// <param name = "_gigabytes">The gigabytes; zero when unknown</param>
+    /// <returns>The text</returns>
+    public static str gigabytesText(real _gigabytes)
+    {
+        if (_gigabytes <= 0)
+        {
+            return "@SIMSTSize:CapacityValueUnknown";
+        }
+
+        return strFmt("@SIMSTSize:CapacityValueGB", num2Str(_gigabytes, 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>capacitySourceText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Says which capacity is used and shows the entered and the computed number.
+    /// </summary>
+    /// <param name = "_enteredGB">The entered capacity; zero for none</param>
+    /// <param name = "_derivedGB">The capacity computed from the licenses; zero when unknown</param>
+    /// <returns>The sentence</returns>
+    public static str capacitySourceText(real _enteredGB, real _derivedGB)
+    {
+        return strFmt("@SIMSTSize:CapacitySourceLine",
+            enum2Str(SIMSTSizeEntitlementReader::originOf(_enteredGB, _derivedGB)),
+            SIMSTSizeEntitlementReader::gigabytesText(_enteredGB),
+            SIMSTSizeEntitlementReader::gigabytesText(_derivedGB));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>capacityWarningText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Warns when the entered capacity is below the computed one, which raises the overage amounts.
+    /// </summary>
+    /// <param name = "_enteredGB">The entered capacity; zero for none</param>
+    /// <param name = "_derivedGB">The capacity computed from the licenses; zero when unknown</param>
+    /// <returns>The warning; empty when it does not apply</returns>
+    public static str capacityWarningText(real _enteredGB, real _derivedGB)
+    {
+        if (_enteredGB <= 0 || _derivedGB <= 0 || _enteredGB >= _derivedGB)
+        {
+            return '';
+        }
+
+        return strFmt("@SIMSTSize:CapacityBelowEntitlementWarning",
+            SIMSTSizeEntitlementReader::gigabytesText(_enteredGB),
+            SIMSTSizeEntitlementReader::gigabytesText(_derivedGB));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addCapacityWarning</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Puts the warning about the saved entered capacity into the message bar of the open page.
+    /// </summary>
+    /// <returns>The identifier of the message; zero when no warning applies</returns>
+    public static int64 addCapacityWarning()
+    {
+        str warningText = SIMSTSizeEntitlementReader::capacityWarningText(
+            SIMSTSizeParameters::find().TenantCapacityGB,
+            SIMSTSizeEntitlementReader::entitlementGB());
+
+        return warningText ? Message::Add(MessageSeverity::Warning, warningText) : 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>overage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the proven overage of the tenant with the price it is charged at.
+    /// </summary>
+    /// <returns>The overage in GB, the price per GB a month, the currency and the date of the used capacity;
+    /// empty when the used capacity does not exceed the capacity, or the price is zero or has no currency.</returns>
+    public static container overage()
+    {
+        SIMSTSizeParameters parameters = SIMSTSizeParameters::find();
+        real capacity = SIMSTSizeEntitlementReader::capacityGB();
+        real overageGB = parameters.TenantUsedGB - capacity;
+        real price = parameters.PricePerGBMonth;
+
+        if (parameters.TenantUsedGB <= 0 || capacity <= 0 || overageGB <= 0 || price <= 0 || !parameters.PriceCurrencyCode)
+        {
+            return conNull();
+        }
+
+        return [overageGB, price, parameters.PriceCurrencyCode, parameters.TenantUsedAsOf];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>moneyText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the money line of the card for found gigabytes, only for a proven overage.
+    /// </summary>
+    /// <param name = "_foundGB">The gigabytes found.</param>
+    /// <param name = "_overage">The container of <c>overage</c>.</param>
+    /// <returns>The text; empty when no overage is proven.</returns>
+    public static str moneyText(real _foundGB, container _overage)
+    {
+        real overageGB;
+        real price;
+        CurrencyCode currency;
+
+        if (!_overage || _foundGB <= 0)
+        {
+            return '';
+        }
+
+        [overageGB, price, currency] = _overage;
+
+        return strFmt("@SIMSTSize:AdvMoneyPerMonth", min(_foundGB, overageGB) * price, currency, overageGB);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>findingMoneyText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the money line of one finding: its effect, capped by the overage, at the price.
+    /// </summary>
+    /// <param name = "_effectGB">The gigabytes of the finding.</param>
+    /// <param name = "_overage">The container of <c>overage</c>.</param>
+    /// <returns>The text; empty when no overage is proven or the finding frees no space.</returns>
+    public static str findingMoneyText(real _effectGB, container _overage)
+    {
+        real overageGB;
+        real price;
+        CurrencyCode currency;
+
+        if (!_overage || _effectGB <= 0)
+        {
+            return '';
+        }
+
+        [overageGB, price, currency] = _overage;
+
+        return strFmt("@SIMSTSize:AdvFindingMoneyPerMonth", min(_effectGB, overageGB) * price, currency);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>moneyBasisText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the price, currency, overage and date that the money lines rest on.
+    /// </summary>
+    /// <param name = "_overage">The container of <c>overage</c>.</param>
+    /// <returns>The text; empty when no overage is proven.</returns>
+    public static str moneyBasisText(container _overage)
+    {
+        real overageGB;
+        real price;
+        CurrencyCode currency;
+        TransDate usedAsOf;
+
+        if (!_overage)
+        {
+            return '';
+        }
+
+        [overageGB, price, currency, usedAsOf] = _overage;
+
+        return strFmt("@SIMSTSize:AdvMoneyBasis", price, currency, overageGB, usedAsOf);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

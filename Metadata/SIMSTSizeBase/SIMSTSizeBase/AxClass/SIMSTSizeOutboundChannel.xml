@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeOutboundChannel</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The sending channel of table size: the portal in the parameters, with the portal key.
+/// </summary>
+[System.ComponentModel.Composition.ExportAttribute(identifierStr(Dynamics.AX.Application.SIMSFndIOutboundChannel)),
+ System.ComponentModel.Composition.ExportMetadataAttribute(extendedTypeStr(SIMSFndChannelId), 'SIMSTSizeBase')]
+public final class SIMSTSizeOutboundChannel implements SIMSFndIOutboundChannel, SIMSFndIOutboundConfirmCheck
+{
+    public const str ChannelIdValue = 'SIMSTSizeBase';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>channelId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the identifier of the channel.
+    /// </summary>
+    /// <returns>The identifier.</returns>
+    public SIMSFndChannelId channelId()
+    {
+        return ChannelIdValue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>destinationText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the portal address in lower case, without surrounding spaces and a trailing slash.
+    /// </summary>
+    /// <returns>The address; empty when no portal is set.</returns>
+    public str destinationText()
+    {
+        return strLwr(SIMSTSizeSnapshotSend::normalizeBaseUrl(SIMSTSizeParameters::find().PortalUrl));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>requiresSecret</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the channel needs the portal key; the portal always does.
+    /// </summary>
+    /// <returns>True.</returns>
+    public boolean requiresSecret()
+    {
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>secretState</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the state of the stored portal key.
+    /// </summary>
+    /// <returns>The state of the key.</returns>
+    public SIMSFndSecretStateType secretState()
+    {
+        return SIMSFndSecretProbe::encryptedString(SIMSTSizeParameters::find(), fieldNum(SIMSTSizeParameters, PortalApiKeyEncrypted));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>confirmMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the action menu item that confirms this environment for the portal.
+    /// </summary>
+    /// <returns>The name of the menu item.</returns>
+    public str confirmMenuItem()
+    {
+        return menuItemActionStr(SIMSTSizeEnvironmentConfirm);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setupStatusId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the setup status that shows the issues of the channel.
+    /// </summary>
+    /// <returns>The identifier of the setup status.</returns>
+    public SIMSFndSetupStatusId setupStatusId()
+    {
+        return SIMSTSizeSetupStatus::StatusIdValue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>displayName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the name of the channel as the user sees it.
+    /// </summary>
+    /// <returns>The name.</returns>
+    public str displayName()
+    {
+        return "@SIMSTSize:OutboundChannelName";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>confirmNote</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the note of the confirm question: the portal is tested in the same step.
+    /// </summary>
+    /// <returns>The note.</returns>
+    public str confirmNote()
+    {
+        return "@SIMSTSize:ConfirmNoteConnectionTest";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>verifyBeforeConfirm</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs the connection test of the portal, so confirming and testing are one step.
+    /// </summary>
+    public void verifyBeforeConfirm()
+    {
+        SIMSTSizeConnectionTest::run();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

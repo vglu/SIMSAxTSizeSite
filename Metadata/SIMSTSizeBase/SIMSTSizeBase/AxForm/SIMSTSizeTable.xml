@@ -1,0 +1,462 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSTSizeTable</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+[Form]
+public class SIMSTSizeTable extends FormRun
+{
+    // The message that tells how to fill the list while the registry is empty.
+    int64 emptyListMessageId;
+}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells the user how to fill the list when it is empty.
+    /// </summary>
+    public void run()
+    {
+        super();
+
+        element.showEmptyListMessage();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showEmptyListMessage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the message that leads to the first step while the list has no row.
+    /// </summary>
+    public void showEmptyListMessage()
+    {
+        SIMSTSizeTable anyRow;
+
+        select firstonly RecId from anyRow;
+
+        if (anyRow.RecId)
+        {
+            return;
+        }
+
+        emptyListMessageId = SIMSTSizeNextStep::showWithActionLink("@SIMSTSize:TableSizesEmptyStep", menuItemActionStr(SIMSTSizeSnapshotCollectController));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>removeEmptyListMessage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Removes the message about the first step once the list has a row.
+    /// </summary>
+    public void removeEmptyListMessage()
+    {
+        if (!emptyListMessageId)
+        {
+            return;
+        }
+
+        Message::Remove(emptyListMessageId);
+        emptyListMessageId = 0;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>SIMSTSizeTable</Name>
+				<Methods>
+					<Method>
+						<Name>init</Name>
+						<Source><![CDATA[
+    public void init()
+    {
+        super();
+
+        SIMSTSizeTable_ds.queryBuildDataSource().addOrderByField(fieldNum(SIMSTSizeTable, TotalSize), SortOrder::Descending);
+    }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+    public int active()
+    {
+        int ret = super();
+
+        element.removeEmptyListMessage();
+
+        return ret;
+    }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
+		<DataControls xmlns="">
+			<Control>
+				<Name>WithRecommendations</Name>
+				<Type>CheckBox</Type>
+				<Methods>
+					<Method>
+						<Name>clicked</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Lists only the tables that have recommendations, or all tables again. The count is a stored
+        /// field of the row, so this is a range on the query and no matching happens here.
+        /// </summary>
+        public void clicked()
+        {
+            QueryBuildRange recommendationRange;
+
+            super();
+
+            recommendationRange = SysQuery::findOrCreateRange(SIMSTSizeTable_ds.queryBuildDataSource(), fieldNum(SIMSTSizeTable, RecommendationCount));
+            recommendationRange.value(this.checked() ? '>0' : SysQuery::valueUnlimited());
+            SIMSTSizeTable_ds.executeQuery();
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+			<Control>
+				<Name>SIMSTSizeTable_RecommendationCount</Name>
+				<Type>Integer</Type>
+				<Methods>
+					<Method>
+						<Name>jumpRef</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Opens the Recommendations page filtered to the table of the row.
+        /// </summary>
+        public void jumpRef()
+        {
+            Args    recommendationArgs;
+
+            if (!(SIMSTSizeTable_ds.cursor() as SIMSTSizeTable).RecommendationCount)
+            {
+                return;
+            }
+
+            recommendationArgs = new Args();
+            recommendationArgs.record(SIMSTSizeTable_ds.cursor());
+
+            new MenuFunction(menuItemDisplayStr(SIMSTSizeRecommendation), MenuItemType::Display).run(recommendationArgs);
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+			<Control>
+				<Name>SIMSTSizeTable_OpenFindingCount</Name>
+				<Type>Integer</Type>
+				<Methods>
+					<Method>
+						<Name>jumpRef</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Opens the advisor findings of the table of the row.
+        /// </summary>
+        public void jumpRef()
+        {
+            Args findingArgs;
+
+            if (!(SIMSTSizeTable_ds.cursor() as SIMSTSizeTable).OpenFindingCount)
+            {
+                return;
+            }
+
+            findingArgs = new Args();
+            findingArgs.record(SIMSTSizeTable_ds.cursor());
+
+            new MenuFunction(menuItemDisplayStr(SIMSTSizeAdvisorFindings), MenuItemType::Display).run(findingArgs);
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+		</DataControls>
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSTSizeTable</Name>
+			<Table>SIMSTSizeTable</Table>
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<Fields />
+			<ReferencedDataSources />
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+	</DataSources>
+	<Design>
+		<Caption xmlns="">@SIMSTSize:MenuTableSizes</Caption>
+		<DataSource xmlns="">SIMSTSizeTable</DataSource>
+		<Pattern xmlns="">Custom</Pattern>
+		<ShowDeleteButton xmlns="">No</ShowDeleteButton>
+		<ShowNewButton xmlns="">No</ShowNewButton>
+		<Style xmlns="">SimpleList</Style>
+		<ViewEditMode xmlns="">View</ViewEditMode>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormActionPaneControl">
+				<Name>ActionPane</Name>
+				<Type>ActionPane</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>MeasureGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeSnapshotCollectController</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSTSizeSnapshotCollectController</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSTSize:ButtonGroupMeasure</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>RelatedGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeRecommendation</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataSource>SIMSTSizeTable</DataSource>
+								<MenuItemName>SIMSTSizeRecommendation</MenuItemName>
+								<MenuItemType>Display</MenuItemType>
+								<NeedsRecord>Yes</NeedsRecord>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeSnapshot</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataSource>SIMSTSizeTable</DataSource>
+								<MenuItemName>SIMSTSizeSnapshot</MenuItemName>
+								<MenuItemType>Display</MenuItemType>
+								<NeedsRecord>Yes</NeedsRecord>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeDailySeries</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataSource>SIMSTSizeTable</DataSource>
+								<MenuItemName>SIMSTSizeDailySeries</MenuItemName>
+								<MenuItemType>Display</MenuItemType>
+								<NeedsRecord>Yes</NeedsRecord>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSTSize:ButtonGroupRelated</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>SetupGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeTableSetup</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataSource>SIMSTSizeTable</DataSource>
+								<MenuItemName>SIMSTSizeTableSetup</MenuItemName>
+								<MenuItemType>Display</MenuItemType>
+								<NeedsRecord>Yes</NeedsRecord>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeTableGroup</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSTSizeTableGroup</MenuItemName>
+								<MenuItemType>Display</MenuItemType>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeParameters</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSTSizeParameters</MenuItemName>
+								<MenuItemType>Display</MenuItemType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSTSize:ButtonGroupSetup</Caption>
+					</AxFormControl>
+				</Controls>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>CustomFilterGroup</Name>
+				<Type>Group</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormCheckBoxControl">
+						<Name>WithRecommendations</Name>
+						<HelpText>@SIMSTSize:FieldWithRecommendationsHelp</HelpText>
+						<Type>CheckBox</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Label>@SIMSTSize:FieldWithRecommendations</Label>
+					</AxFormControl>
+				</Controls>
+				<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+				<FrameType>None</FrameType>
+				<Style>CustomFilter</Style>
+				<ViewEditMode>Edit</ViewEditMode>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGridControl">
+				<Name>Grid</Name>
+				<Type>Grid</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SIMSTSizeTable_TableName</Name>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>TableName</DataField>
+						<DataSource>SIMSTSizeTable</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>SIMSTSizeTable_TableGroupId</Name>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>TableGroupId</DataField>
+						<DataSource>SIMSTSizeTable</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeTable_TotalSize</Name>
+						<HelpText>@SIMSTSize:FieldTotalSizeGbHelp</HelpText>
+						<Type>Real</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>totalSizeGb</DataMethod>
+						<DataSource>SIMSTSizeTable</DataSource>
+						<Label>@SIMSTSize:FieldTotalSizeGb</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeTable_DatabaseShare</Name>
+						<Type>Real</Type>
+						<Width>150</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>DatabaseShare</DataField>
+						<DataSource>SIMSTSizeTable</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeTable_RecordCount</Name>
+						<HelpText>@SIMSTSize:FieldRecordCountHelp</HelpText>
+						<Type>Real</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>recordCountReal</DataMethod>
+						<DataSource>SIMSTSizeTable</DataSource>
+						<Label>@SIMSTSize:FieldRecordCount</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormIntegerControl">
+						<Name>SIMSTSizeTable_RecommendationCount</Name>
+						<Type>Integer</Type>
+						<Width>150</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>RecommendationCount</DataField>
+						<DataSource>SIMSTSizeTable</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormIntegerControl">
+						<Name>SIMSTSizeTable_OpenFindingCount</Name>
+						<Type>Integer</Type>
+						<Width>150</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>OpenFindingCount</DataField>
+						<DataSource>SIMSTSizeTable</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormCheckBoxControl">
+						<Name>SIMSTSizeTable_SkipFromStatistics</Name>
+						<Type>CheckBox</Type>
+						<Width>170</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>SkipFromStatistics</DataField>
+						<DataSource>SIMSTSizeTable</DataSource>
+					</AxFormControl>
+				</Controls>
+				<DataSource>SIMSTSizeTable</DataSource>
+				<MultiSelect>No</MultiSelect>
+				<ShowRowLabels>No</ShowRowLabels>
+				<Style>Tabular</Style>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts>
+		<AxFormPartReference xmlns="">
+			<Name>SIMSTSizeTableDetailsPart</Name>
+			<DataSource>SIMSTSizeTable</DataSource>
+			<DataSourceRelation>SelfLink</DataSourceRelation>
+			<IsLinked>Yes</IsLinked>
+			<MenuItemName>SIMSTSizeTableDetailsPart</MenuItemName>
+			<RunMode>Remote</RunMode>
+		</AxFormPartReference>
+	</Parts>
+</AxForm>

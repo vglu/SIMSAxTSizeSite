@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeTableGroup</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+public class SIMSTSizeTableGroup extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeTableGroup find(SIMSTSizeTableGroupId _tableGroupId, boolean _forupdate = false)
+    {
+        SIMSTSizeTableGroup  tableGroup;
+
+        tableGroup.selectForUpdate(_forupdate);
+        if (_tableGroupId)
+        {
+            select tableGroup
+                where tableGroup.TableGroupId == _tableGroupId
+                ;
+        }
+
+        return tableGroup;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>initData</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the default groups that do not exist yet. Groups that already exist are left as they are.
+    /// </summary>
+    /// <returns>How many groups were created.</returns>
+    public static int initData()
+    {
+        int created;
+
+        created += SIMSTSizeTableGroup::createDefault('Staging', "@SIMSTSize:TableGroupDescStaging", 1, '*Staging*');
+        created += SIMSTSizeTableGroup::createDefault('Main', "@SIMSTSize:TableGroupDescMain", 2, '*Table');
+        created += SIMSTSizeTableGroup::createDefault('Trans', "@SIMSTSize:TableGroupDescTrans", 3, '*Trans');
+
+        return created;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>createDefault</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates one default group unless it already exists, so a group the administrator edited is not overwritten.
+    /// </summary>
+    private static int createDefault(SIMSTSizeTableGroupId _tableGroupId, str _description, int _displayOrder, str _tableNameRange)
+    {
+        SIMSTSizeTableGroup tableGroup = SIMSTSizeTableGroup::find(_tableGroupId, true);
+
+        if (tableGroup.RecId)
+        {
+            return 0;
+        }
+
+        tableGroup.TableGroupId   = _tableGroupId;
+        tableGroup.Description    = _description;
+        tableGroup.DisplayOrder   = _displayOrder;
+        tableGroup.TableNameRange = _tableNameRange;
+        tableGroup.write();
+
+        return 1;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getInitialGroupId</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeTableGroupId getInitialGroupId(TableName _tableName)
+    {
+        SIMSTSizeTableGroup          tableGroup;
+
+        while select tableGroup
+            order by DisplayOrder
+        {
+            if (_tableName like tableGroup.TableNameRange)
+            {
+                return tableGroup.TableGroupId;
+            }
+        }
+        return '';
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>Table store groups for table TSize functionality</DeveloperDocumentation>
+	<Label>@SIMSTSize:TableTableGroup</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Group</TableGroup>
+	<TitleField1>TableGroupId</TitleField1>
+	<TitleField2>Description</TitleField2>
+	<AllowRowVersionChangeTracking>Yes</AllowRowVersionChangeTracking>
+	<CacheLookup>Found</CacheLookup>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TableGroupId</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeTableGroupId</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTableGroup</Label>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Description</Name>
+			<ExtendedDataType>Description</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldGroupDescription</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>DisplayOrder</Name>
+			<ExtendedDataType>DisplayOrder</ExtendedDataType>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldDisplayOrder</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TableNameRange</Name>
+			<ExtendedDataType>Range</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTableNameRangeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTableNameRange</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>TableGroupIdIdx</Name>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>TableGroupId</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

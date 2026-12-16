@@ -1,0 +1,167 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAdvDmfProjectsEvaluator</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Finds a large number of data management projects and the space of the data management tables, read by name.
+/// </summary>
+[SIMSAdvEvaluatorAttribute('DmfProjects')]
+public final class SIMSTSizeAdvDmfProjectsEvaluator extends SIMSAdvEvaluator
+{
+    private const str SettingProjectTable = 'ProjectTable';
+    private const str SettingSingleUseField = 'SingleUseField';
+    private const str SettingCleanupTable = 'CleanupTable';
+    private const str SettingPattern = 'Pattern';
+    private const str SettingMinRows = 'MinRows';
+    private const str SettingMinGB = 'MinGB';
+    private const int UnknownCount = -1;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isApplicable</Name>
+				<Source><![CDATA[
+    public boolean isApplicable(SIMSAdvRuleContext _ctx)
+    {
+        return tableName2Id(_ctx.settingText(SettingProjectTable)) != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evaluate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds one draft when the projects or the data management tables reach a threshold.
+    /// </summary>
+    /// <param name = "_ctx">The rule and its settings.</param>
+    /// <param name = "_sink">The collector of the drafts.</param>
+    public void evaluate(SIMSAdvRuleContext _ctx, SIMSAdvFindingSink _sink)
+    {
+        TableId projectTable = tableName2Id(_ctx.settingText(SettingProjectTable));
+        FieldId singleUseField = fieldName2Id(projectTable, _ctx.settingText(SettingSingleUseField));
+        int64 projects = SIMSTSizeAdvDmfProjectsEvaluator::countRows(projectTable, 0);
+        int64 singleUse = singleUseField ? SIMSTSizeAdvDmfProjectsEvaluator::countRows(projectTable, singleUseField) : UnknownCount;
+        int64 cleanupRows = SIMSTSizeAdvDmfProjectsEvaluator::countRows(tableName2Id(_ctx.settingText(SettingCleanupTable)), 0);
+        container tables;
+        real gigabytes;
+        SIMSAdvFindingDraft draft;
+
+        [tables, gigabytes] = SIMSTSizeAdvSizes::gigabytesOfPatterns(_ctx.settingList(SettingPattern));
+        this.setMeasures(projects, gigabytes, singleUse);
+
+        if (!this.meetsThreshold(_ctx, projects, gigabytes))
+        {
+            return;
+        }
+
+        draft = SIMSAdvFindingDraft::newFor(SIMSAdvObjectType::TablePattern, _ctx.settingText(SettingProjectTable));
+        draft.parmMeasuredValue(projects);
+        draft.parmThresholdValue(_ctx.setting(SettingMinRows));
+        draft.parmEffectGB(singleUse >= 0 && projects ? gigabytes * singleUse / projects : gigabytes);
+        draft.parmEffectIsUpTo(true);
+        draft.parmEvidenceData([projects, singleUse, gigabytes, cleanupRows]);
+        _sink.add(draft);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>remeasure</Name>
+				<Source><![CDATA[
+    public SIMSAdvMeasureResult remeasure(SIMSAdvRuleContext _ctx, SIMSAdvFinding _finding)
+    {
+        TableId projectTable = tableName2Id(_ctx.settingText(SettingProjectTable));
+        int64 projects;
+        container tables;
+        real gigabytes;
+
+        if (!projectTable)
+        {
+            return SIMSAdvMeasureResult::gone();
+        }
+
+        projects = SIMSTSizeAdvDmfProjectsEvaluator::countRows(projectTable, 0);
+        [tables, gigabytes] = SIMSTSizeAdvSizes::gigabytesOfPatterns(_ctx.settingList(SettingPattern));
+
+        return SIMSAdvMeasureResult::newValue(
+            this.meetsThreshold(_ctx, projects, gigabytes),
+            projects,
+            SIMSTSizeAdvSizes::gigabytesAt(tables, _finding.FirstFoundDateTime) - gigabytes,
+            0,
+            SIMSTSizeAdvSizes::latestRunRef(),
+            SIMSTSizeAdvSizes::measuredAt());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>meetsThreshold</Name>
+				<Source><![CDATA[
+    private boolean meetsThreshold(SIMSAdvRuleContext _ctx, int64 _projects, real _gigabytes)
+    {
+        real minRows = _ctx.setting(SettingMinRows);
+        real minGB = _ctx.setting(SettingMinGB);
+
+        return (minRows > 0 && _projects >= minRows) || (minGB > 0 && _gigabytes >= minGB);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>countRows</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the rows of a table in all companies, or the rows whose yes or no field is yes.
+    /// </summary>
+    /// <param name = "_tableId">The table; zero gives zero.</param>
+    /// <param name = "_flagField">The field that must be yes; zero counts all rows.</param>
+    /// <returns>The number of rows.</returns>
+    private static int64 countRows(TableId _tableId, FieldId _flagField)
+    {
+        Query query;
+        QueryBuildDataSource dataSource;
+
+        if (!_tableId)
+        {
+            return 0;
+        }
+
+        query = new Query();
+        query.allowCrossCompany(true);
+        dataSource = query.addDataSource(_tableId);
+
+        if (_flagField)
+        {
+            dataSource.addRange(_flagField).value(SysQuery::value(NoYes::Yes));
+        }
+
+        return SysQuery::countTotal(new QueryRun(query));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>evidenceText</Name>
+				<Source><![CDATA[
+    public str evidenceText(SIMSAdvFinding _finding)
+    {
+        return strFmt("@SIMSTSize:AdvEvidenceDmf", conPeek(_finding.EvidenceData, 1), conPeek(_finding.EvidenceData, 2), conPeek(_finding.EvidenceData, 3), conPeek(_finding.EvidenceData, 4));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measureLabels</Name>
+				<Source><![CDATA[
+    public container measureLabels()
+    {
+        return ["@SIMSTSize:AdvMeasureDmfProjects", "@SIMSTSize:AdvMeasureDmfTablesGB", "@SIMSTSize:AdvMeasureSingleUseProjects"];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

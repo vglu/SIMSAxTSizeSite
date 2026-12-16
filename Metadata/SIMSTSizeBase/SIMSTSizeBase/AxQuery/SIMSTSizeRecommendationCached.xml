@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxQuery xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns=""
+	i:type="AxQuerySimple">
+	<Name>SIMSTSizeRecommendationCached</Name>
+	<SourceCode>
+		<Methods>
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+/// <summary>
+/// Selects the rows that the tile and the page of the same name count.
+/// </summary>
+[Query]
+public class SIMSTSizeRecommendationCached extends QueryRun
+{
+}
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DataSources>
+		<AxQuerySimpleRootDataSource>
+			<Name>SIMSTSizeRecommendation</Name>
+			<DynamicFields>Yes</DynamicFields>
+			<Table>SIMSTSizeRecommendation</Table>
+			<DataSources />
+			<DerivedDataSources />
+			<Fields />
+			<Ranges />
+			<GroupBy />
+			<Having />
+			<OrderBy />
+		</AxQuerySimpleRootDataSource>
+	</DataSources>
+</AxQuery>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeRecommendationOpenPortal</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Opens the page of the selected recommendation on the table size portal.
+/// </summary>
+final class SIMSTSizeRecommendationOpenPortal extends SIMSTSizeRecommendationLinkOpen
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>url</Name>
+				<Source><![CDATA[
+
+    protected str url(SIMSTSizeRecommendation _recommendation)
+    {
+        return _recommendation.PageUrl;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+
+    public static void main(Args _args)
+    {
+        new SIMSTSizeRecommendationOpenPortal().open(_args);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

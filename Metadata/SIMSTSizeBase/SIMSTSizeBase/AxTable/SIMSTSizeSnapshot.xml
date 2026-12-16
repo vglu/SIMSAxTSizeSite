@@ -1,0 +1,211 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshot</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+public class SIMSTSizeSnapshot extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>initFromBuffer</Name>
+				<Source><![CDATA[
+    public void initFromBuffer(SIMSTSizeTmpSnapshot _tmpSnapshot)
+    {
+        this.SnapshotDateTime = _tmpSnapshot.SnapshotDateTime;
+        this.SchemaName     = _tmpSnapshot.SchemaName;
+        this.TableName        = _tmpSnapshot.TableName;
+        this.RecordCount = _tmpSnapshot.RecordCount;
+        this.IndexSize      = _tmpSnapshot.IndexSize;
+        this.DataSize       = _tmpSnapshot.DataSize;
+        this.UnusedSize         = _tmpSnapshot.UnusedSize;
+        this.TotalSize      = _tmpSnapshot.TotalSize;
+        this.MeasureKind    = SIMSTSizeMeasureKind::ActualSnapshot;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>createFromBuffer</Name>
+				<Source><![CDATA[
+    public static void createFromBuffer(SIMSTSizeTmpSnapshot _tmpSnapshot)
+    {
+        SIMSTSizeSnapshot   snapshot;
+        snapshot.initFromBuffer(_tmpSnapshot);
+        snapshot.insert();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>Measured sizes from collectSnapshot. A capture stores a row only for a tracked table that is new or that changed by more than the threshold of the parameters, so the size of a table at a capture is its newest row up to that capture (SIMSTSizeSnapshotAsOf); SIMSTSizeSnapshotRun holds one row for each capture. Use MeasureKind to separate real execution-time samples from non-historical soft-fill; the daily analytics series is SIMSTSizeDailySeries, not this table. Storage budget at 1000 tracked tables captured daily: at most 1000 rows a capture, about 400 thousand rows or 0.15 GB with the index over the 400 days of retention, and far fewer when tables do not change. SIMSTSizeSnapshotCleanupService removes rows older than the retention after each capture and keeps the newest row of every table.</DeveloperDocumentation>
+	<Label>@SIMSTSize:TableSnapshot</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Transaction</TableGroup>
+	<TitleField1>SchemaName</TitleField1>
+	<TitleField2>TableName</TitleField2>
+	<AllowRowVersionChangeTracking>Yes</AllowRowVersionChangeTracking>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>SnapshotDateTime</Name>
+			<ExtendedDataType>TransDateTime</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldSnapshotDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSnapshotDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TableName</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>TableName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTableNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTableName</Label>
+			<Mandatory>Yes</Mandatory>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>SchemaName</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SysElementName</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldSchemaNameHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSchemaName</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>RecordCount</Name>
+			<ExtendedDataType>SIMSTSizeRecordCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldRecordCountHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldRecordCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>DataSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldDataSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldDataSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>IndexSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>UnusedSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldUnusedSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldUnusedSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>TotalSize</Name>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTotalSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTotalSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>MeasureKind</Name>
+			<HelpText>@SIMSTSize:EnumMeasureKindHelp</HelpText>
+			<Label>@SIMSTSize:EnumMeasureKind</Label>
+			<EnumType>SIMSTSizeMeasureKind</EnumType>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>SnapshotDateTimeIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>SnapshotDateTime</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>SchemaName</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>TableName</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+		<AxTableIndex>
+			<Name>TableSnapshotDateTimeIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>SchemaName</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>TableName</DataField>
+				</AxTableIndexField>
+				<AxTableIndexField>
+					<DataField>SnapshotDateTime</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations>
+		<AxTableRelation>
+			<Name>SIMSTSizeTable</Name>
+			<Cardinality>ZeroOne</Cardinality>
+			<RelatedTable>SIMSTSizeTable</RelatedTable>
+			<RelatedTableCardinality>ZeroOne</RelatedTableCardinality>
+			<RelationshipType>Association</RelationshipType>
+			<Constraints>
+				<AxTableRelationConstraint xmlns=""
+					i:type="AxTableRelationConstraintField">
+					<Name>SchemaName</Name>
+					<Field>SchemaName</Field>
+					<RelatedField>SchemaName</RelatedField>
+				</AxTableRelationConstraint>
+				<AxTableRelationConstraint xmlns=""
+					i:type="AxTableRelationConstraintField">
+					<Name>TableName</Name>
+					<Field>TableName</Field>
+					<RelatedField>TableName</RelatedField>
+				</AxTableRelationConstraint>
+			</Constraints>
+		</AxTableRelation>
+	</Relations>
+	<StateMachines />
+</AxTable>

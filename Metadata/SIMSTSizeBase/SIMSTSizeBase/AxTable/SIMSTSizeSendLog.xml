@@ -1,0 +1,260 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSendLog</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One row per send to the portal: what was sent, whether it went through and what the portal answered.
+/// </summary>
+public class SIMSTSizeSendLog extends common
+{
+    // Rows older than this are deleted whenever a new one is written.
+    #define.RetentionDays(90)
+
+    // The width of the response and error columns.
+    #define.MaxTextChars(500)
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>insertLog</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes one row to the log and drops rows past the retention period.
+    /// </summary>
+    /// <param name = "_kind">What was sent.</param>
+    /// <param name = "_rowCount">Rows the portal accepted.</param>
+    /// <param name = "_requestCount">Requests made to the portal.</param>
+    /// <param name = "_httpStatus">The last HTTP status; zero when no answer arrived.</param>
+    /// <param name = "_success">Whether the run went through.</param>
+    /// <param name = "_responseText">The start of the portal's answer when it refused.</param>
+    /// <param name = "_errorText">Why the run failed.</param>
+    /// <param name = "_durationMs">How long the last request took.</param>
+    /// <remarks>
+    /// Records no request body or key; both texts are masked, and earlier rows stay as they are.
+    /// The row is committed by its own transaction, so a failed run keeps its entry when the caller then throws.
+    /// </remarks>
+    public static void insertLog(
+        SIMSTSizeSendKind   _kind,
+        int                 _rowCount,
+        int                 _requestCount,
+        int                 _httpStatus,
+        boolean             _success,
+        str                 _responseText,
+        str                 _errorText,
+        int                 _durationMs)
+    {
+        SIMSTSizeSendLog    sendLog;
+
+        sendLog.Kind          = _kind;
+        sendLog.RowCount      = _rowCount;
+        sendLog.RequestCount  = _requestCount;
+        sendLog.HttpStatus    = _httpStatus;
+        sendLog.Success       = _success ? NoYes::Yes : NoYes::No;
+        sendLog.ResponseText  = SIMSTSizePortalClient::truncate(SIMSTSizePortalClient::maskStoredSecrets(_responseText), #MaxTextChars);
+        sendLog.ErrorText     = SIMSTSizePortalClient::truncate(SIMSTSizePortalClient::maskStoredSecrets(_errorText), #MaxTextChars);
+        sendLog.DurationMs    = _durationMs;
+
+        ttsbegin;
+
+        sendLog.insert();
+
+        ttscommit;
+
+        SIMSTSizeSendLog::purgeOld();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>recordRun</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Logs the outcome of a run from the last answer the portal gave.
+    /// </summary>
+    public static void recordRun(
+        SIMSTSizeSendKind       _kind,
+        int                     _rowCount,
+        int                     _requestCount,
+        SIMSTSizePortalResponse _response)
+    {
+        SIMSTSizeSendLog::insertLog(
+            _kind,
+            _rowCount,
+            _requestCount,
+            _response.parmStatusCode(),
+            _response.isSuccess(),
+            _response.parmResponseText(),
+            _response.parmErrorText(),
+            _response.parmDurationMs());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>failRun</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Logs a run that could not even start, then stops it with the same message.
+    /// </summary>
+    /// <param name = "_kind">What was about to be sent.</param>
+    /// <param name = "_message">What is wrong, already translated.</param>
+    public static void failRun(SIMSTSizeSendKind _kind, str _message)
+    {
+        SIMSTSizeSendLog::insertLog(_kind, 0, 0, 0, false, '', _message, 0);
+
+        throw error(_message);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>refuseRun</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Logs a run that is refused by the setup and shows the reason as a warning.
+    /// </summary>
+    /// <param name = "_kind">What was about to be sent or fetched.</param>
+    /// <param name = "_message">What is wrong, already translated.</param>
+    /// <remarks>No error is thrown, so a batch task ends and is not repeated; the caller returns.</remarks>
+    public static void refuseRun(SIMSTSizeSendKind _kind, str _message)
+    {
+        SIMSTSizeSendLog::insertLog(_kind, 0, 0, 0, false, '', _message, 0);
+
+        warning(_message);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>purgeOld</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Deletes log rows older than the retention period.
+    /// </summary>
+    public static void purgeOld()
+    {
+        SIMSTSizeSendLog    sendLog;
+
+        delete_from sendLog
+            where sendLog.CreatedDateTime < DateTimeUtil::addDays(DateTimeUtil::getSystemDateTime(), -#RetentionDays);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>Log of every send to the SIMSTSize portal: snapshot, daily series, recommendations refresh and connection test. Holds counts, the HTTP status and the portal's answer; never the API key or the request body. Rows older than 90 days are deleted when a new row is written.</DeveloperDocumentation>
+	<Label>@SIMSTSize:TableSendLog</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Transaction</TableGroup>
+	<TitleField1>Kind</TitleField1>
+	<TitleField2>HttpStatus</TitleField2>
+	<AllowRowVersionChangeTracking>Yes</AllowRowVersionChangeTracking>
+	<CreatedBy>Yes</CreatedBy>
+	<CreatedDateTime>Yes</CreatedDateTime>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Kind</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldSendKindHelp</HelpText>
+			<Label>@SIMSTSize:EnumSendKind</Label>
+			<EnumType>SIMSTSizeSendKind</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>Success</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldSendSuccessHelp</HelpText>
+			<Label>@SIMSTSize:FieldSendSuccess</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>HttpStatus</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldHttpStatusHelp</HelpText>
+			<Label>@SIMSTSize:FieldHttpStatus</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>RowCount</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldSendRowCountHelp</HelpText>
+			<Label>@SIMSTSize:FieldSendRowCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>RequestCount</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldRequestCountHelp</HelpText>
+			<Label>@SIMSTSize:FieldRequestCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>DurationMs</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldDurationMsHelp</HelpText>
+			<Label>@SIMSTSize:FieldDurationMs</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ResponseText</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldResponseTextHelp</HelpText>
+			<Label>@SIMSTSize:FieldResponseText</Label>
+			<StringSize>500</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ErrorText</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldErrorTextHelp</HelpText>
+			<Label>@SIMSTSize:FieldErrorText</Label>
+			<StringSize>500</StringSize>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>CreatedDateTimeIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>CreatedDateTime</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

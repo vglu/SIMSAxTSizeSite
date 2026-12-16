@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotAsOf</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Reads the stored table sizes as they stood at a capture. A capture stores a row for a table only
+/// when the table changed, so the size of a table at a capture is its newest stored row up to that
+/// capture; the size before it is the stored row that precedes it.
+/// </summary>
+public final class SIMSTSizeSnapshotAsOf
+{
+    private const int PercentFactor = 100;
+    private const int PercentDecimals = 1;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>captureOfDay</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds the capture that stands for a calendar day: the newest measured capture up to the end of
+    /// the day.
+    /// </summary>
+    /// <param name = "_day">The calendar day, counted as the company counts days.</param>
+    /// <param name = "_tz">The time zone that cuts the days.</param>
+    /// <returns>The moment of the capture; the null value when no capture was taken up to that day.</returns>
+    public static utcdatetime captureOfDay(TransDate _day, Timezone _tz)
+    {
+        SIMSTSizeSnapshotRun    run;
+        utcdatetime             dayEnd = SIMSTSizeDailyInterpolation::calendarDayBeginUtc(_day + 1, _tz);
+
+        select maxof(SnapshotDateTime) from run
+            where run.MeasureKind == SIMSTSizeMeasureKind::ActualSnapshot
+               && run.SnapshotDateTime < dayEnd;
+
+        return run.SnapshotDateTime;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>latestCapture</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds the newest measured capture.
+    /// </summary>
+    /// <param name = "_now">The moment that decides which day is today; the system time by default.</param>
+    /// <returns>The moment of the capture; the null value when none was taken.</returns>
+    public static utcdatetime latestCapture(utcdatetime _now = DateTimeUtil::getSystemDateTime())
+    {
+        Timezone tz = SIMSTSizeDailyInterpolation::calendarTimeZone();
+
+        return SIMSTSizeSnapshotAsOf::captureOfDay(SIMSTSizeDailyInterpolation::calendarToday(tz, _now), tz);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fillTables</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the size of each tracked table at the capture to the buffer.
+    /// </summary>
+    /// <param name = "_tmp">The buffer that receives the rows.</param>
+    /// <param name = "_capture">The moment of the capture.</param>
+    /// <param name = "_withPrevious">Whether to read the previous size and the change; the send to the portal does not need them.</param>
+    /// <remarks>
+    /// Only tables of the registry that are not excluded from the statistics are listed, the same
+    /// population that goes to the portal. A table that was never stored up to the capture has no row.
+    /// </remarks>
+    public static void fillTables(SIMSTSizeSnapshotAsOfTmp _tmp, utcdatetime _capture, boolean _withPrevious)
+    {
+        SIMSTSizeSnapshot   stored;
+        SIMSTSizeSnapshot   latest;
+        SIMSTSizeTable      registry;
+        real                threshold = SIMSTSizeParameters::find().ChangeThresholdMb;
+        boolean             hasLatest;
+        boolean             hasPrevious;
+        SIMSTSizeSizeMB     previousTotal;
+
+        // One read in the order of the table index: the last row of a table is its size at the capture,
+        // the last older row before it is its previous size.
+        while select SchemaName, TableName, SnapshotDateTime, RecordCount, DataSize, IndexSize, TotalSize from stored
+            order by SchemaName, TableName, SnapshotDateTime
+            where stored.SnapshotDateTime <= _capture
+               && stored.MeasureKind == SIMSTSizeMeasureKind::ActualSnapshot
+            join registry
+            where registry.SchemaName == stored.SchemaName
+               && registry.TableName == stored.TableName
+               && registry.SkipFromStatistics == NoYes::No
+        {
+            if (hasLatest && (stored.SchemaName != latest.SchemaName || stored.TableName != latest.TableName))
+            {
+                SIMSTSizeSnapshotAsOf::insertTableRow(_tmp, latest, _withPrevious, hasPrevious, previousTotal, _capture, threshold);
+                hasLatest = false;
+            }
+
+            if (!hasLatest)
+            {
+                hasPrevious = false;
+                previousTotal = 0;
+            }
+            else if (stored.SnapshotDateTime > latest.SnapshotDateTime)
+            {
+                hasPrevious = true;
+                previousTotal = latest.TotalSize;
+            }
+
+            latest.data(stored);
+            // The registry spells the table as the application does; the stored rows carry the database spelling.
+            latest.TableName = registry.TableName;
+            hasLatest = true;
+        }
+
+        if (hasLatest)
+        {
+            SIMSTSizeSnapshotAsOf::insertTableRow(_tmp, latest, _withPrevious, hasPrevious, previousTotal, _capture, threshold);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertTableRow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the size of one table at the capture to the buffer, with its change when asked.
+    /// </summary>
+    /// <param name = "_tmp">The buffer that receives the row.</param>
+    /// <param name = "_latest">The newest stored row of the table up to the capture.</param>
+    /// <param name = "_withPrevious">Whether to set the previous size and the change.</param>
+    /// <param name = "_hasPrevious">Whether an older stored row precedes the newest one.</param>
+    /// <param name = "_previousTotal">The total size of that older row.</param>
+    /// <param name = "_capture">The moment of the capture.</param>
+    /// <param name = "_threshold">The change in megabytes that has to be exceeded.</param>
+    private static void insertTableRow(
+        SIMSTSizeSnapshotAsOfTmp    _tmp,
+        SIMSTSizeSnapshot           _latest,
+        boolean                     _withPrevious,
+        boolean                     _hasPrevious,
+        SIMSTSizeSizeMB             _previousTotal,
+        utcdatetime                 _capture,
+        real                        _threshold)
+    {
+        SIMSTSizeSnapshotAsOf::initRow(_tmp, _latest);
+
+        if (_withPrevious)
+        {
+            SIMSTSizeSnapshotAsOf::initChange(_tmp, _hasPrevious, _previousTotal, _latest.SnapshotDateTime == _capture, _threshold);
+        }
+
+        _tmp.insert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fillHistory</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes every stored measurement of one table to the buffer, each with its change.
+    /// </summary>
+    /// <param name = "_tmp">The buffer that receives the rows.</param>
+    /// <param name = "_schemaName">The SQL schema of the table.</param>
+    /// <param name = "_tableName">The name of the table.</param>
+    public static void fillHistory(SIMSTSizeSnapshotAsOfTmp _tmp, SysElementName _schemaName, TableName _tableName)
+    {
+        SIMSTSizeSnapshot   snapshot;
+        real                threshold = SIMSTSizeParameters::find().ChangeThresholdMb;
+        boolean             hasPrevious;
+        SIMSTSizeSizeMB     previousTotal;
+
+        while select snapshot
+            order by SnapshotDateTime asc
+            where snapshot.SchemaName == _schemaName
+               && snapshot.TableName == _tableName
+               && snapshot.MeasureKind == SIMSTSizeMeasureKind::ActualSnapshot
+        {
+            SIMSTSizeSnapshotAsOf::initRow(_tmp, snapshot);
+            _tmp.TableName = _tableName;
+            SIMSTSizeSnapshotAsOf::initChange(_tmp, hasPrevious, previousTotal, true, threshold);
+            _tmp.insert();
+
+            hasPrevious = true;
+            previousTotal = snapshot.TotalSize;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>initRow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Copies the measured values of a stored row to the buffer and clears the change.
+    /// </summary>
+    private static void initRow(SIMSTSizeSnapshotAsOfTmp _tmp, SIMSTSizeSnapshot _snapshot)
+    {
+        _tmp.clear();
+        _tmp.SchemaName = _snapshot.SchemaName;
+        _tmp.TableName = _snapshot.TableName;
+        _tmp.SnapshotDateTime = _snapshot.SnapshotDateTime;
+        _tmp.RecordCount = _snapshot.RecordCount;
+        _tmp.DataSize = _snapshot.DataSize;
+        _tmp.IndexSize = _snapshot.IndexSize;
+        _tmp.TotalSize = _snapshot.TotalSize;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>initChange</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the previous size, the change and whether the row is a change of its capture.
+    /// </summary>
+    /// <param name = "_tmp">The row.</param>
+    /// <param name = "_hasPrevious">Whether a measurement precedes the row.</param>
+    /// <param name = "_previousTotal">The total size of that measurement.</param>
+    /// <param name = "_inCapture">Whether the row was stored by the capture that is looked at.</param>
+    /// <param name = "_threshold">The change in megabytes that has to be exceeded.</param>
+    /// <remarks>
+    /// The first measurement of a table counts as a change of its capture. A table that the capture
+    /// did not store keeps its size, so its previous size is its size and its change is zero.
+    /// </remarks>
+    private static void initChange(
+        SIMSTSizeSnapshotAsOfTmp    _tmp,
+        boolean                     _hasPrevious,
+        SIMSTSizeSizeMB             _previousTotal,
+        boolean                     _inCapture,
+        real                        _threshold)
+    {
+        if (!_inCapture)
+        {
+            // The table was not stored by this capture, so it did not change in it and its size before equals its size now.
+            _tmp.PreviousTotalSize = _tmp.TotalSize;
+            _tmp.Changed = NoYes::No;
+            return;
+        }
+
+        if (!_hasPrevious)
+        {
+            _tmp.Changed = NoYes::Yes;
+            return;
+        }
+
+        _tmp.PreviousTotalSize = _previousTotal;
+        _tmp.ChangeSize = _tmp.TotalSize - _previousTotal;
+
+        if (_previousTotal)
+        {
+            _tmp.ChangePercent = decRound(_tmp.ChangeSize / _previousTotal * PercentFactor, PercentDecimals);
+        }
+
+        _tmp.Changed = (_inCapture && abs(_tmp.ChangeSize) > _threshold) ? NoYes::Yes : NoYes::No;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isStoredRowNeeded</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether a capture has to store a row for a measured table.
+    /// </summary>
+    /// <remarks>
+    /// A row is needed when the table has no stored measurement or its total size differs from the
+    /// stored one by more than the threshold.
+    /// </remarks>
+    /// <param name = "_baseline">The sizes stored before the capture, one row for each table.</param>
+    /// <param name = "_schemaName">The SQL schema of the table.</param>
+    /// <param name = "_tableName">The name of the table.</param>
+    /// <param name = "_totalSize">The total size that the capture measured.</param>
+    /// <param name = "_threshold">The change in megabytes that has to be exceeded.</param>
+    /// <returns>true if the capture has to store a row for the table; otherwise, false.</returns>
+    public static boolean isStoredRowNeeded(
+        SIMSTSizeSnapshotAsOfTmp    _baseline,
+        SysElementName              _schemaName,
+        TableName                   _tableName,
+        SIMSTSizeSizeMB             _totalSize,
+        real                        _threshold)
+    {
+        select firstonly TotalSize from _baseline
+            where _baseline.SchemaName == _schemaName
+               && _baseline.TableName == _tableName;
+
+        if (!_baseline.RecId)
+        {
+            return true;
+        }
+
+        return abs(_totalSize - _baseline.TotalSize) > _threshold;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

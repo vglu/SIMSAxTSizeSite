@@ -1,0 +1,1051 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <BuildTasksDirectory Condition=" '$(BuildTasksDirectory)' == ''">$(MSBuildProgramFiles32)\MSBuild\Microsoft\Dynamics\AX</BuildTasksDirectory>
+    <Model>SIMSTSizeBase</Model>
+    <TargetFrameworkVersion>v4.6</TargetFrameworkVersion>
+    <OutputPath>bin</OutputPath>
+    <SchemaVersion>2.0</SchemaVersion>
+    <GenerateCrossReferences>True</GenerateCrossReferences>
+    <RunAppCheckerRules>False</RunAppCheckerRules>
+    <LogAppcheckerDiagsAsErrors>False</LogAppcheckerDiagsAsErrors>
+    <DeployOnline>False</DeployOnline>
+    <ProjectGuid>{6a954952-6ee2-4dfd-9ebb-3ead0b765643}</ProjectGuid>
+    <Name>SIMSTSizeBase</Name>
+    <RootNamespace>SIMSTSizeBase</RootNamespace>
+    <StartupType>Class</StartupType>
+    <StartupObject>SIMSTSizeSnapshotCollectController</StartupObject>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
+    <Configuration>Debug</Configuration>
+    <DBSyncInBuild>False</DBSyncInBuild>
+    <GenerateFormAdaptors>False</GenerateFormAdaptors>
+    <Company>
+    </Company>
+    <Partition>initial</Partition>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DataEntityExpandParentChildRelations>False</DataEntityExpandParentChildRelations>
+    <DataEntityUseLabelTextAsFieldName>False</DataEntityUseLabelTextAsFieldName>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DebugSymbols>true</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <ItemGroup>
+    <Folder Include="Action Menu Items\" />
+    <Folder Include="Base Enum Extensions\" />
+    <Folder Include="Base Enums\" />
+    <Folder Include="Resources\" />
+    <Folder Include="Classes\" />
+    <Folder Include="Display Menu Items\" />
+    <Folder Include="EDT Integers\" />
+    <Folder Include="EDT Reals\" />
+    <Folder Include="EDT Strings\" />
+    <Folder Include="Extended Data Types\" />
+    <Folder Include="Forms\" />
+    <Folder Include="Label Files\" />
+    <Folder Include="Menu Extensions\" />
+    <Folder Include="Queries\" />
+    <Folder Include="Tiles\" />
+    <Folder Include="Security Duties\" />
+    <Folder Include="Security Privileges\" />
+    <Folder Include="Security Roles\" />
+    <Folder Include="Tables\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="AxMenuItemAction\SIMSTSizeDailySeriesBuildController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeriesBuildController</Name>
+      <Link>Action Menu Items\SIMSTSizeDailySeriesBuildController</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeDailySeriesSendController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeriesSendController</Name>
+      <Link>Action Menu Items\SIMSTSizeDailySeriesSendController</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeDataAgeRefreshController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDataAgeRefreshController</Name>
+      <Link>Action Menu Items\SIMSTSizeDataAgeRefreshController</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeSnapshotCollectController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotCollectController</Name>
+      <Link>Action Menu Items\SIMSTSizeSnapshotCollectController</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeSnapshotSendController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotSendController</Name>
+      <Link>Action Menu Items\SIMSTSizeSnapshotSendController</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeDailyRecordSource">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailyRecordSource</Name>
+      <Link>Base Enums\SIMSTSizeDailyRecordSource</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeMeasureKind">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeMeasureKind</Name>
+      <Link>Base Enums\SIMSTSizeMeasureKind</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeSnapshotLabel">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotLabel</Name>
+      <Link>Base Enums\SIMSTSizeSnapshotLabel</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeUpdateMode">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeUpdateMode</Name>
+      <Link>Base Enums\SIMSTSizeUpdateMode</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeDailyInterpolation">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailyInterpolation</Name>
+      <Link>Classes\SIMSTSizeDailyInterpolation</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeDailySeriesBuildContract">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeriesBuildContract</Name>
+      <Link>Classes\SIMSTSizeDailySeriesBuildContract</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeDailySeriesBuildService">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeriesBuildService</Name>
+      <Link>Classes\SIMSTSizeDailySeriesBuildService</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeDailySeriesBuildController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeriesBuildController</Name>
+      <Link>Classes\SIMSTSizeDailySeriesBuildController</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeDailySeriesSend">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeriesSend</Name>
+      <Link>Classes\SIMSTSizeDailySeriesSend</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeDailySeriesSendController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeriesSendController</Name>
+      <Link>Classes\SIMSTSizeDailySeriesSendController</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeDataAgeRefreshController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDataAgeRefreshController</Name>
+      <Link>Classes\SIMSTSizeDataAgeRefreshController</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeDataAgeRefreshService">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDataAgeRefreshService</Name>
+      <Link>Classes\SIMSTSizeDataAgeRefreshService</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSnapshotAsOf">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotAsOf</Name>
+      <Link>Classes\SIMSTSizeSnapshotAsOf</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSnapshotCleanupController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotCleanupController</Name>
+      <Link>Classes\SIMSTSizeSnapshotCleanupController</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSnapshotCleanupService">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotCleanupService</Name>
+      <Link>Classes\SIMSTSizeSnapshotCleanupService</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeSnapshotCleanupController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotCleanupController</Name>
+      <Link>Action Menu Items\SIMSTSizeSnapshotCleanupController</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeRegistryCapture">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRegistryCapture</Name>
+      <Link>Classes\SIMSTSizeRegistryCapture</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeRegistryUpdate">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRegistryUpdate</Name>
+      <Link>Classes\SIMSTSizeRegistryUpdate</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSnapshotCollectContract">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotCollectContract</Name>
+      <Link>Classes\SIMSTSizeSnapshotCollectContract</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSnapshotCollectService">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotCollectService</Name>
+      <Link>Classes\SIMSTSizeSnapshotCollectService</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSnapshotCollectController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotCollectController</Name>
+      <Link>Classes\SIMSTSizeSnapshotCollectController</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSnapshotSend">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotSend</Name>
+      <Link>Classes\SIMSTSizeSnapshotSend</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSnapshotSendContract">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotSendContract</Name>
+      <Link>Classes\SIMSTSizeSnapshotSendContract</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSnapshotSendService">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotSendService</Name>
+      <Link>Classes\SIMSTSizeSnapshotSendService</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSnapshotSendController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotSendController</Name>
+      <Link>Classes\SIMSTSizeSnapshotSendController</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeDailySeries">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeries</Name>
+      <Link>Display Menu Items\SIMSTSizeDailySeries</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeParameters">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeParameters</Name>
+      <Link>Display Menu Items\SIMSTSizeParameters</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeSnapshot">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshot</Name>
+      <Link>Display Menu Items\SIMSTSizeSnapshot</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeTable">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTable</Name>
+      <Link>Display Menu Items\SIMSTSizeTable</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeTableGroup">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGroup</Name>
+      <Link>Display Menu Items\SIMSTSizeTableGroup</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeChangeThresholdMb">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeChangeThresholdMb</Name>
+      <Link>EDT Reals\SIMSTSizeChangeThresholdMb</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeMinRecordCount">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeMinRecordCount</Name>
+      <Link>EDT Integers\SIMSTSizeMinRecordCount</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeRecordCountDisplay">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecordCountDisplay</Name>
+      <Link>EDT Reals\SIMSTSizeRecordCountDisplay</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeRecordCount">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecordCount</Name>
+      <Link>EDT Integers\SIMSTSizeRecordCount</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeWindowDays">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWindowDays</Name>
+      <Link>EDT Integers\SIMSTSizeWindowDays</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeSizeMB">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSizeMB</Name>
+      <Link>EDT Reals\SIMSTSizeSizeMB</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeInterpolationMethod">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeInterpolationMethod</Name>
+      <Link>EDT Strings\SIMSTSizeInterpolationMethod</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizePortalApiKey">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizePortalApiKey</Name>
+      <Link>EDT Strings\SIMSTSizePortalApiKey</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizePortalUrl">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizePortalUrl</Name>
+      <Link>EDT Strings\SIMSTSizePortalUrl</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeTableGroupId">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGroupId</Name>
+      <Link>EDT Strings\SIMSTSizeTableGroupId</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeDailySeries">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeries</Name>
+      <Link>Forms\SIMSTSizeDailySeries</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeParameters">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeParameters</Name>
+      <Link>Forms\SIMSTSizeParameters</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeSnapshot">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshot</Name>
+      <Link>Forms\SIMSTSizeSnapshot</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeTable">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTable</Name>
+      <Link>Forms\SIMSTSizeTable</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeTableGroup">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGroup</Name>
+      <Link>Forms\SIMSTSizeTableGroup</Link>
+    </Content>
+    <Content Include="AxLabelFile\SIMSTSize_en-US">
+      <SubType>Content</SubType>
+      <Name>SIMSTSize_en-US</Name>
+      <Link>Label Files\SIMSTSize_en-US</Link>
+    </Content>
+    <Content Include="AxMenuExtension\SystemAdministration.SIMSTSizeBase">
+      <SubType>Content</SubType>
+      <Name>SystemAdministration.SIMSTSizeBase</Name>
+      <Link>Menu Extensions\SystemAdministration.SIMSTSizeBase</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\SIMSTSizeTableSizeAdminister">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableSizeAdminister</Name>
+      <Link>Security Duties\SIMSTSizeTableSizeAdminister</Link>
+    </Content>
+    <Content Include="AxSecurityRole\SIMSTSizeTableSizeAdministrator">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableSizeAdministrator</Name>
+      <Link>Security Roles\SIMSTSizeTableSizeAdministrator</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeDailySeries">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeries</Name>
+      <Link>Tables\SIMSTSizeDailySeries</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeDatabaseSize">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDatabaseSize</Name>
+      <Link>Tables\SIMSTSizeDatabaseSize</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeParameters">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeParameters</Name>
+      <Link>Tables\SIMSTSizeParameters</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeSnapshot">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshot</Name>
+      <Link>Tables\SIMSTSizeSnapshot</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeTable">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTable</Name>
+      <Link>Tables\SIMSTSizeTable</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeTableGroup">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGroup</Name>
+      <Link>Tables\SIMSTSizeTableGroup</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeTmpSnapshot">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTmpSnapshot</Name>
+      <Link>Tables\SIMSTSizeTmpSnapshot</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeRecommendationMethod">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationMethod</Name>
+      <Link>Base Enums\SIMSTSizeRecommendationMethod</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeTrustTier">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTrustTier</Name>
+      <Link>Base Enums\SIMSTSizeTrustTier</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeSourceTier">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSourceTier</Name>
+      <Link>Base Enums\SIMSTSizeSourceTier</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeRiskLevel">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRiskLevel</Name>
+      <Link>Base Enums\SIMSTSizeRiskLevel</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeFeatureStatus">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeFeatureStatus</Name>
+      <Link>Base Enums\SIMSTSizeFeatureStatus</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeBlockingState">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeBlockingState</Name>
+      <Link>Base Enums\SIMSTSizeBlockingState</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeCapacityOrigin">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeCapacityOrigin</Name>
+      <Link>Base Enums\SIMSTSizeCapacityOrigin</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeAppliesToEnv">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAppliesToEnv</Name>
+      <Link>Base Enums\SIMSTSizeAppliesToEnv</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeMatchKind">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeMatchKind</Name>
+      <Link>Base Enums\SIMSTSizeMatchKind</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeTargetKind">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTargetKind</Name>
+      <Link>Base Enums\SIMSTSizeTargetKind</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeSizeEffect">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSizeEffect</Name>
+      <Link>Base Enums\SIMSTSizeSizeEffect</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeRecommendation">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendation</Name>
+      <Link>Tables\SIMSTSizeRecommendation</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeRecommendationSource">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationSource</Name>
+      <Link>Tables\SIMSTSizeRecommendationSource</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeRecommendationTarget">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationTarget</Name>
+      <Link>Tables\SIMSTSizeRecommendationTarget</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeRecommendationGroup">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationGroup</Name>
+      <Link>Tables\SIMSTSizeRecommendationGroup</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeRecommendationSync">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationSync</Name>
+      <Link>Classes\SIMSTSizeRecommendationSync</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeRecommendationSyncService">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationSyncService</Name>
+      <Link>Classes\SIMSTSizeRecommendationSyncService</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeRecommendationMatcher">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationMatcher</Name>
+      <Link>Classes\SIMSTSizeRecommendationMatcher</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeRecommendationSyncController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationSyncController</Name>
+      <Link>Action Menu Items\SIMSTSizeRecommendationSyncController</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeRecommendationSyncController">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationSyncController</Name>
+      <Link>Classes\SIMSTSizeRecommendationSyncController</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeObsoleteRegistryUpdate">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeObsoleteRegistryUpdate</Name>
+      <Link>Classes\SIMSTSizeObsoleteRegistryUpdate</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeObsoleteRecommendationSync">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeObsoleteRecommendationSync</Name>
+      <Link>Classes\SIMSTSizeObsoleteRecommendationSync</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizePortalClient">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizePortalClient</Name>
+      <Link>Classes\SIMSTSizePortalClient</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeIPortalTransport">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIPortalTransport</Name>
+      <Link>Classes\SIMSTSizeIPortalTransport</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizePortalResponse">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizePortalResponse</Name>
+      <Link>Classes\SIMSTSizePortalResponse</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeConnectionTest">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeConnectionTest</Name>
+      <Link>Classes\SIMSTSizeConnectionTest</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeConnectionTest">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeConnectionTest</Name>
+      <Link>Action Menu Items\SIMSTSizeConnectionTest</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeSendKind">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSendKind</Name>
+      <Link>Base Enums\SIMSTSizeSendKind</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeSendLog">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSendLog</Name>
+      <Link>Tables\SIMSTSizeSendLog</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeSendLog">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSendLog</Name>
+      <Link>Display Menu Items\SIMSTSizeSendLog</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeSendLog">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSendLog</Name>
+      <Link>Forms\SIMSTSizeSendLog</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\SIMSTSizeTableSizeView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableSizeView</Name>
+      <Link>Security Duties\SIMSTSizeTableSizeView</Link>
+    </Content>
+    <Content Include="AxSecurityRole\SIMSTSizeTableSizeViewer">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableSizeViewer</Name>
+      <Link>Security Roles\SIMSTSizeTableSizeViewer</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvFindingsSIMSTSize_Extension">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsSIMSTSize_Extension</Name>
+      <Link>Classes\SIMSAdvFindingsSIMSTSize_Extension</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeAdvModule">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvModule</Name>
+      <Link>Classes\SIMSTSizeAdvModule</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeAdvSizes">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvSizes</Name>
+      <Link>Classes\SIMSTSizeAdvSizes</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeAdvTableSizeEvaluator">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvTableSizeEvaluator</Name>
+      <Link>Classes\SIMSTSizeAdvTableSizeEvaluator</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeAdvBatchJobBacklogEvaluator">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvBatchJobBacklogEvaluator</Name>
+      <Link>Classes\SIMSTSizeAdvBatchJobBacklogEvaluator</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeAdvDmfProjectsEvaluator">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvDmfProjectsEvaluator</Name>
+      <Link>Classes\SIMSTSizeAdvDmfProjectsEvaluator</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeAdvGrowthRunwayEvaluator">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvGrowthRunwayEvaluator</Name>
+      <Link>Classes\SIMSTSizeAdvGrowthRunwayEvaluator</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeAdvCopyKeepsTableEvaluator">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvCopyKeepsTableEvaluator</Name>
+      <Link>Classes\SIMSTSizeAdvCopyKeepsTableEvaluator</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeEntitlementReader">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeEntitlementReader</Name>
+      <Link>Classes\SIMSTSizeEntitlementReader</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeAdvisorFindings">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvisorFindings</Name>
+      <Link>Display Menu Items\SIMSTSizeAdvisorFindings</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeAdvisorFindingsOnCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvisorFindingsOnCard</Name>
+      <Link>Display Menu Items\SIMSTSizeAdvisorFindingsOnCard</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeUserCount">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeUserCount</Name>
+      <Link>EDT Integers\SIMSTSizeUserCount</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizePricePerGB">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizePricePerGB</Name>
+      <Link>EDT Reals\SIMSTSizePricePerGB</Link>
+    </Content>
+    <Content Include="AxResource\SIMSTSizeAdvisorRules">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvisorRules</Name>
+      <Link>Resources\SIMSTSizeAdvisorRules</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeAdvisorSnapshotAgeRule">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvisorSnapshotAgeRule</Name>
+      <Link>Classes\SIMSTSizeAdvisorSnapshotAgeRule</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeAdvisorFindingsRule">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvisorFindingsRule</Name>
+      <Link>Classes\SIMSTSizeAdvisorFindingsRule</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeNextStep">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeNextStep</Name>
+      <Link>Classes\SIMSTSizeNextStep</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSTSizeCopyClass">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeCopyClass</Name>
+      <Link>Base Enums\SIMSTSizeCopyClass</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeCopyRule">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeCopyRule</Name>
+      <Link>Classes\SIMSTSizeCopyRule</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeCopyKeeps">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeCopyKeeps</Name>
+      <Link>Classes\SIMSTSizeCopyKeeps</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeCopyReadinessDrill">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeCopyReadinessDrill</Name>
+      <Link>Classes\SIMSTSizeCopyReadinessDrill</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeCopyReadiness">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeCopyReadiness</Name>
+      <Link>Forms\SIMSTSizeCopyReadiness</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeWorkspaceKeepsCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceKeepsCard</Name>
+      <Link>Forms\SIMSTSizeWorkspaceKeepsCard</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeCopyReadiness">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeCopyReadiness</Name>
+      <Link>Display Menu Items\SIMSTSizeCopyReadiness</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspaceKeepsCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceKeepsCard</Name>
+      <Link>Display Menu Items\SIMSTSizeWorkspaceKeepsCard</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeCopyReadinessDrill">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeCopyReadinessDrill</Name>
+      <Link>Action Menu Items\SIMSTSizeCopyReadinessDrill</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeCopyReadinessView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeCopyReadinessView</Name>
+      <Link>Security\Privileges\SIMSTSizeCopyReadinessView</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeTableDrillThrough">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableDrillThrough</Name>
+      <Link>Classes\SIMSTSizeTableDrillThrough</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeWorkspaceFacts">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceFacts</Name>
+      <Link>Classes\SIMSTSizeWorkspaceFacts</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeDatabaseShareChart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDatabaseShareChart</Name>
+      <Link>Forms\SIMSTSizeDatabaseShareChart</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeLargestTableFormPart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeLargestTableFormPart</Name>
+      <Link>Forms\SIMSTSizeLargestTableFormPart</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeWorkspace">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspace</Name>
+      <Link>Forms\SIMSTSizeWorkspace</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeWorkspaceDatabaseCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceDatabaseCard</Name>
+      <Link>Forms\SIMSTSizeWorkspaceDatabaseCard</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeWorkspaceSnapshotCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceSnapshotCard</Name>
+      <Link>Forms\SIMSTSizeWorkspaceSnapshotCard</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeWorkspaceRecommendationsCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceRecommendationsCard</Name>
+      <Link>Forms\SIMSTSizeWorkspaceRecommendationsCard</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeWorkspaceTablesCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceTablesCard</Name>
+      <Link>Forms\SIMSTSizeWorkspaceTablesCard</Link>
+    </Content>
+    <Content Include="AxMenuExtension\NavPaneMenu.SIMSTSizeBase">
+      <SubType>Content</SubType>
+      <Name>NavPaneMenu.SIMSTSizeBase</Name>
+      <Link>Menu Extensions\NavPaneMenu.SIMSTSizeBase</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeTableDrillThrough">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableDrillThrough</Name>
+      <Link>Action Menu Items\SIMSTSizeTableDrillThrough</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeDatabaseShareChart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDatabaseShareChart</Name>
+      <Link>Display Menu Items\SIMSTSizeDatabaseShareChart</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeLargestTableFormPart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeLargestTableFormPart</Name>
+      <Link>Display Menu Items\SIMSTSizeLargestTableFormPart</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeRecommendationCached">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationCached</Name>
+      <Link>Display Menu Items\SIMSTSizeRecommendationCached</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeTableAboveThreshold">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableAboveThreshold</Name>
+      <Link>Display Menu Items\SIMSTSizeTableAboveThreshold</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspace">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspace</Name>
+      <Link>Display Menu Items\SIMSTSizeWorkspace</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspaceDatabaseCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceDatabaseCard</Name>
+      <Link>Display Menu Items\SIMSTSizeWorkspaceDatabaseCard</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspaceSnapshotCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceSnapshotCard</Name>
+      <Link>Display Menu Items\SIMSTSizeWorkspaceSnapshotCard</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspaceRecommendationsCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceRecommendationsCard</Name>
+      <Link>Display Menu Items\SIMSTSizeWorkspaceRecommendationsCard</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspaceTablesCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceTablesCard</Name>
+      <Link>Display Menu Items\SIMSTSizeWorkspaceTablesCard</Link>
+    </Content>
+    <Content Include="AxQuery\SIMSTSizeRecommendationCached">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationCached</Name>
+      <Link>Queries\SIMSTSizeRecommendationCached</Link>
+    </Content>
+    <Content Include="AxQuery\SIMSTSizeTableAboveThreshold">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableAboveThreshold</Name>
+      <Link>Queries\SIMSTSizeTableAboveThreshold</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeWorkspaceView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceView</Name>
+      <Link>Security Privileges\SIMSTSizeWorkspaceView</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeWorkspaceTmp">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceTmp</Name>
+      <Link>Tables\SIMSTSizeWorkspaceTmp</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeSnapshotAsOfTmp">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotAsOfTmp</Name>
+      <Link>Tables\SIMSTSizeSnapshotAsOfTmp</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeSnapshotRun">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotRun</Name>
+      <Link>Tables\SIMSTSizeSnapshotRun</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeRetentionDays">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRetentionDays</Name>
+      <Link>EDT Integers\SIMSTSizeRetentionDays</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeChartCategory">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeChartCategory</Name>
+      <Link>EDT Strings\SIMSTSizeChartCategory</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeCutoffHour">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeCutoffHour</Name>
+      <Link>EDT Integers\SIMSTSizeCutoffHour</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeSharePercent">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSharePercent</Name>
+      <Link>EDT Reals\SIMSTSizeSharePercent</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeSizeGb">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSizeGb</Name>
+      <Link>EDT Reals\SIMSTSizeSizeGb</Link>
+    </Content>
+    <Content Include="AxTile\SIMSTSizeWorkspace">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspace</Name>
+      <Link>Tiles\SIMSTSizeWorkspace</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizePortalApiKeyEncrypted">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizePortalApiKeyEncrypted</Name>
+      <Link>EDT Strings\SIMSTSizePortalApiKeyEncrypted</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeRecommendationLinkOpen">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationLinkOpen</Name>
+      <Link>Classes\SIMSTSizeRecommendationLinkOpen</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeRecommendationOpenPortal">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationOpenPortal</Name>
+      <Link>Classes\SIMSTSizeRecommendationOpenPortal</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeRecommendationOpenSource">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationOpenSource</Name>
+      <Link>Classes\SIMSTSizeRecommendationOpenSource</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeTableGroupCreateDefault">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGroupCreateDefault</Name>
+      <Link>Classes\SIMSTSizeTableGroupCreateDefault</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeRecommendationOpenPortal">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationOpenPortal</Name>
+      <Link>Action Menu Items\SIMSTSizeRecommendationOpenPortal</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeRecommendationOpenSource">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationOpenSource</Name>
+      <Link>Action Menu Items\SIMSTSizeRecommendationOpenSource</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeTableGroupCreateDefault">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGroupCreateDefault</Name>
+      <Link>Action Menu Items\SIMSTSizeTableGroupCreateDefault</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeRecommendation">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendation</Name>
+      <Link>Forms\SIMSTSizeRecommendation</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeRecommendation">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendation</Name>
+      <Link>Display Menu Items\SIMSTSizeRecommendation</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeTableSetup">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableSetup</Name>
+      <Link>Forms\SIMSTSizeTableSetup</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeTableDetailsPart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableDetailsPart</Name>
+      <Link>Forms\SIMSTSizeTableDetailsPart</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeTableSetup">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableSetup</Name>
+      <Link>Display Menu Items\SIMSTSizeTableSetup</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeTableDetailsPart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableDetailsPart</Name>
+      <Link>Display Menu Items\SIMSTSizeTableDetailsPart</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeTableView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableView</Name>
+      <Link>Security Privileges\SIMSTSizeTableView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeSnapshotView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotView</Name>
+      <Link>Security Privileges\SIMSTSizeSnapshotView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeDailySeriesView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeriesView</Name>
+      <Link>Security Privileges\SIMSTSizeDailySeriesView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeRecommendationView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationView</Name>
+      <Link>Security Privileges\SIMSTSizeRecommendationView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeAdvisorFindingsView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAdvisorFindingsView</Name>
+      <Link>Security Privileges\SIMSTSizeAdvisorFindingsView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeSendLogView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSendLogView</Name>
+      <Link>Security Privileges\SIMSTSizeSendLogView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeParametersView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeParametersView</Name>
+      <Link>Security Privileges\SIMSTSizeParametersView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeParametersMaintain">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeParametersMaintain</Name>
+      <Link>Security Privileges\SIMSTSizeParametersMaintain</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeTableSetupMaintain">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableSetupMaintain</Name>
+      <Link>Security Privileges\SIMSTSizeTableSetupMaintain</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeTableGroupMaintain">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGroupMaintain</Name>
+      <Link>Security Privileges\SIMSTSizeTableGroupMaintain</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeTableGroupCreateDefaultProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGroupCreateDefaultProcess</Name>
+      <Link>Security Privileges\SIMSTSizeTableGroupCreateDefaultProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeSnapshotCollectProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotCollectProcess</Name>
+      <Link>Security Privileges\SIMSTSizeSnapshotCollectProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeDailySeriesBuildProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeriesBuildProcess</Name>
+      <Link>Security Privileges\SIMSTSizeDailySeriesBuildProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeDataAgeRefreshProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDataAgeRefreshProcess</Name>
+      <Link>Security Privileges\SIMSTSizeDataAgeRefreshProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeRecommendationSyncProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeRecommendationSyncProcess</Name>
+      <Link>Security Privileges\SIMSTSizeRecommendationSyncProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeSnapshotSendProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotSendProcess</Name>
+      <Link>Security Privileges\SIMSTSizeSnapshotSendProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeDailySeriesSendProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeDailySeriesSendProcess</Name>
+      <Link>Security Privileges\SIMSTSizeDailySeriesSendProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeSnapshotCleanupProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSnapshotCleanupProcess</Name>
+      <Link>Security Privileges\SIMSTSizeSnapshotCleanupProcess</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeConnectionTestProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeConnectionTestProcess</Name>
+      <Link>Security Privileges\SIMSTSizeConnectionTestProcess</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\SIMSTSizeAnalysisInquire">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAnalysisInquire</Name>
+      <Link>Security Duties\SIMSTSizeAnalysisInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\SIMSTSizeAnalysisMaintain">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeAnalysisMaintain</Name>
+      <Link>Security Duties\SIMSTSizeAnalysisMaintain</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\SIMSTSizeSetupMaintain">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSetupMaintain</Name>
+      <Link>Security Duties\SIMSTSizeSetupMaintain</Link>
+    </Content>
+    <Content Include="AxSecurityRole\SIMSTSizeTableSizeAnalyst">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableSizeAnalyst</Name>
+      <Link>Security Roles\SIMSTSizeTableSizeAnalyst</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeOutboundChannel">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeOutboundChannel</Name>
+      <Link>Classes\SIMSTSizeOutboundChannel</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeSetupStatus">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSetupStatus</Name>
+      <Link>Classes\SIMSTSizeSetupStatus</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSTSizeEnvironmentConfirm">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeEnvironmentConfirm</Name>
+      <Link>Action Menu Items\SIMSTSizeEnvironmentConfirm</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeSetupStatus">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSetupStatus</Name>
+      <Link>Display Menu Items\SIMSTSizeSetupStatus</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeSetupStatusPart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSetupStatusPart</Name>
+      <Link>Display Menu Items\SIMSTSizeSetupStatusPart</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeSetupStatusCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSetupStatusCard</Name>
+      <Link>Display Menu Items\SIMSTSizeSetupStatusCard</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeSetupStatusView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSetupStatusView</Name>
+      <Link>Security Privileges\SIMSTSizeSetupStatusView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeEnvironmentConfirmProcess">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeEnvironmentConfirmProcess</Name>
+      <Link>Security Privileges\SIMSTSizeEnvironmentConfirmProcess</Link>
+    </Content>
+  </ItemGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.Common.targets" />
+  <Import Project="$(BuildTasksDirectory)\Microsoft.Dynamics.Framework.Tools.BuildTasks.17.0.targets" />
+</Project>

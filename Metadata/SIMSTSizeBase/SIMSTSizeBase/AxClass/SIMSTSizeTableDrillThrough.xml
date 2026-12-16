@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeTableDrillThrough</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Opens the page of the table sizes for the sector of the chart of the shares of the database that
+/// the user selected: the page of the table of the sector, or the whole list for the rest of the
+/// database.
+/// </summary>
+public final class SIMSTSizeTableDrillThrough
+{
+    #SysChartFramework
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Opens the page for the selected sector. The name of the table comes from the client: a name that
+    /// the registry does not have opens nothing.
+    /// </summary>
+    /// <param name="_args">The arguments of the menu item, with the parameters of the sector.</param>
+    public static void main(Args _args)
+    {
+        SysChartDrillThruParameters parameters = _args.parmObject() as SysChartDrillThruParameters;
+        MenuFunction menuFunction = new MenuFunction(menuItemDisplayStr(SIMSTSizeTable), MenuItemType::Display);
+        SIMSTSizeTable sizeTable;
+        Query query;
+        Args args;
+        str tableName;
+
+        if (!parameters || !parameters.exists(#Parameter1))
+        {
+            return;
+        }
+
+        tableName = parameters.parameter1();
+
+        if (!tableName)
+        {
+            menuFunction.run();
+            return;
+        }
+
+        select firstonly RecId from sizeTable
+            where sizeTable.TableName == tableName;
+
+        if (!sizeTable.RecId)
+        {
+            return;
+        }
+
+        query = new Query();
+        query.addDataSource(tableNum(SIMSTSizeTable)).addRange(fieldNum(SIMSTSizeTable, TableName)).value(queryValue(tableName));
+
+        args = new Args();
+        args.initialQuery(InitialQueryParameter::createByQuery(query));
+
+        menuFunction.run(args);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

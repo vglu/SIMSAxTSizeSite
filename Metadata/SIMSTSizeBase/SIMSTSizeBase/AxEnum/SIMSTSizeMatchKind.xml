@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeMatchKind</Name>
+	<Help>@SIMSTSize:EnumMatchKindHelp</Help>
+	<Label>@SIMSTSize:EnumMatchKind</Label>
+	<UseEnumValue>No</UseEnumValue>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>None</Name>
+			<Label>@SIMSTSize:MatchKindNone</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Prefix</Name>
+			<Label>@SIMSTSize:MatchKindPrefix</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Suffix</Name>
+			<Label>@SIMSTSize:MatchKindSuffix</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>List</Name>
+			<Label>@SIMSTSize:MatchKindList</Label>
+			<Value>3</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>DmfStaging</Name>
+			<Label>@SIMSTSize:MatchKindDmfStaging</Label>
+			<Value>4</Value>
+		</AxEnumValue>
+	</EnumValues>
+	<IsExtensible>true</IsExtensible>
+</AxEnum>

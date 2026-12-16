@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSTSizeSendLog</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+[Form]
+public class SIMSTSizeSendLog extends FormRun
+{
+}
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>SIMSTSizeSendLog</Name>
+				<Methods>
+					<Method>
+						<Name>init</Name>
+						<Source><![CDATA[
+        public void init()
+        {
+            super();
+
+            // Newest first: the last send is the one an administrator came to look at.
+            SIMSTSizeSendLog_ds.queryBuildDataSource().addOrderByField(fieldNum(SIMSTSizeSendLog, CreatedDateTime), SortOrder::Descending);
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
+		<DataControls xmlns="" />
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSTSizeSendLog</Name>
+			<Table>SIMSTSizeSendLog</Table>
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<Fields>
+				<AxFormDataSourceField>
+					<DataField>CreatedDateTime</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>CreatedBy</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Kind</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Success</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>HttpStatus</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>RowCount</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>RequestCount</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>DurationMs</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ResponseText</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ErrorText</DataField>
+				</AxFormDataSourceField>
+			</Fields>
+			<ReferencedDataSources />
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+	</DataSources>
+	<Design>
+		<Caption xmlns="">@SIMSTSize:MenuSendLog</Caption>
+		<Pattern xmlns="">Custom</Pattern>
+		<ShowDeleteButton xmlns="">No</ShowDeleteButton>
+		<ShowNewButton xmlns="">No</ShowNewButton>
+		<Style xmlns="">SimpleList</Style>
+		<ViewEditMode xmlns="">View</ViewEditMode>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormActionPaneControl">
+				<Name>ActionPane</Name>
+				<ElementPosition>134217727</ElementPosition>
+				<FilterExpression>%1</FilterExpression>
+				<Type>ActionPane</Type>
+				<VerticalSpacing>-1</VerticalSpacing>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls />
+				<AlignChild>No</AlignChild>
+				<AlignChildren>No</AlignChildren>
+				<ArrangeMethod>Vertical</ArrangeMethod>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGridControl">
+				<Name>Grid</Name>
+				<ElementPosition>1431655764</ElementPosition>
+				<FilterExpression>%1</FilterExpression>
+				<Type>Grid</Type>
+				<VerticalSpacing>-1</VerticalSpacing>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+						<AxFormControl xmlns=""
+							i:type="AxFormDateTimeControl">
+							<Name>SIMSTSizeSendLog_CreatedDateTime</Name>
+							<Type>DateTime</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>CreatedDateTime</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormStringControl">
+							<Name>SIMSTSizeSendLog_CreatedBy</Name>
+							<Type>String</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>CreatedBy</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormComboBoxControl">
+							<Name>SIMSTSizeSendLog_Kind</Name>
+							<Type>ComboBox</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>Kind</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+							<Items />
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormCheckBoxControl">
+							<Name>SIMSTSizeSendLog_Success</Name>
+							<Type>CheckBox</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>Success</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormIntegerControl">
+							<Name>SIMSTSizeSendLog_HttpStatus</Name>
+							<Type>Integer</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>HttpStatus</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormIntegerControl">
+							<Name>SIMSTSizeSendLog_RowCount</Name>
+							<Type>Integer</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>RowCount</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormIntegerControl">
+							<Name>SIMSTSizeSendLog_RequestCount</Name>
+							<Type>Integer</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>RequestCount</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormIntegerControl">
+							<Name>SIMSTSizeSendLog_DurationMs</Name>
+							<Type>Integer</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>DurationMs</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormStringControl">
+							<Name>SIMSTSizeSendLog_ResponseText</Name>
+							<Type>String</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>ResponseText</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormStringControl">
+							<Name>SIMSTSizeSendLog_ErrorText</Name>
+							<Type>String</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>ErrorText</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+						</AxFormControl>
+				</Controls>
+				<AlternateRowShading>No</AlternateRowShading>
+				<DataSource>SIMSTSizeSendLog</DataSource>
+				<MultiSelect>No</MultiSelect>
+				<ShowRowLabels>No</ShowRowLabels>
+				<Style>Tabular</Style>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxQuery xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns=""
+	i:type="AxQuerySimple">
+	<Name>SIMSTSizeTableAboveThreshold</Name>
+	<SourceCode>
+		<Methods>
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+/// <summary>
+/// Selects the rows that the tile and the page of the same name count.
+/// </summary>
+[Query]
+public class SIMSTSizeTableAboveThreshold extends QueryRun
+{
+}
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DataSources>
+		<AxQuerySimpleRootDataSource>
+			<Name>SIMSTSizeTable</Name>
+			<DynamicFields>Yes</DynamicFields>
+			<Table>SIMSTSizeTable</Table>
+			<DataSources />
+			<DerivedDataSources />
+			<Fields />
+			<Ranges />
+			<GroupBy />
+			<Having />
+			<OrderBy>
+				<AxQuerySimpleOrderByField>
+					<Name>TotalSize</Name>
+					<DataSource>SIMSTSizeTable</DataSource>
+					<Direction>Descending</Direction>
+					<Field>TotalSize</Field>
+				</AxQuerySimpleOrderByField>
+			</OrderBy>
+		</AxQuerySimpleRootDataSource>
+	</DataSources>
+</AxQuery>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotCleanupService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Deletes the stored table sizes that are older than the retention of the parameters.
+/// The newest stored size of each table stays even when it is older: a table that did not change
+/// has no newer row, and that row is its current size.
+/// </summary>
+public class SIMSTSizeSnapshotCleanupService extends SysOperationServiceBase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>cleanUp</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Deletes the expired rows and tells the user how many rows went.
+    /// </summary>
+    public void cleanUp()
+    {
+        int retentionDays = SIMSTSizeParameters::find().SnapshotRetentionDays;
+
+        if (retentionDays <= 0)
+        {
+            info("@SIMSTSize:InfoSnapshotRetentionNotSet");
+            return;
+        }
+
+        SIMSTSizeSnapshotRun::backfillFromSnapshot();
+
+        info(strFmt("@SIMSTSize:InfoSnapshotCleanedUp", SIMSTSizeSnapshotCleanupService::purgeExpired(), retentionDays));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>purgeExpired</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Deletes the snapshot rows and the capture rows that are older than the retention.
+    /// A capture calls it after it wrote its rows.
+    /// </summary>
+    /// <returns>The number of snapshot rows deleted; 0 when the retention is not set.</returns>
+    public static int64 purgeExpired()
+    {
+        SIMSTSizeSnapshot       snapshot;
+        SIMSTSizeSnapshot       newer;
+        SIMSTSizeSnapshotRun    run;
+        int                     retentionDays = SIMSTSizeParameters::find().SnapshotRetentionDays;
+        utcdatetime             cutoff;
+        int64                   removed;
+
+        if (retentionDays <= 0)
+        {
+            return 0;
+        }
+
+        cutoff = DateTimeUtil::addDays(DateTimeUtil::getSystemDateTime(), -retentionDays);
+
+        ttsbegin;
+
+        delete_from snapshot
+            where snapshot.SnapshotDateTime < cutoff
+               && snapshot.MeasureKind != SIMSTSizeMeasureKind::ActualSnapshot;
+
+        removed = snapshot.rowCount();
+
+        delete_from snapshot
+            where snapshot.SnapshotDateTime < cutoff
+               && snapshot.MeasureKind == SIMSTSizeMeasureKind::ActualSnapshot
+            exists join newer
+            where newer.SchemaName == snapshot.SchemaName
+               && newer.TableName == snapshot.TableName
+               && newer.MeasureKind == SIMSTSizeMeasureKind::ActualSnapshot
+               && newer.SnapshotDateTime > snapshot.SnapshotDateTime
+               && newer.SnapshotDateTime < cutoff;
+
+        removed += snapshot.rowCount();
+
+        delete_from run
+            where run.SnapshotDateTime < cutoff;
+
+        ttscommit;
+
+        return removed;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

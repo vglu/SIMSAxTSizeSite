@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAdvisorFindingsRule</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tells the optimization advisor that the table size advisor has open findings. It shows one
+/// opportunity for all legal entities; its action opens the findings page of the module.
+/// </summary>
+[DiagnosticsRule]
+internal final class SIMSTSizeAdvisorFindingsRule extends SIMSAdvFindingsAdvisorRule implements IDiagnosticsRule
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>opportunityTitle</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the title of the opportunity and subscribes the rule to the weekly run.
+    /// </summary>
+    /// <returns>The label of the title.</returns>
+    [DiagnosticsRuleSubscription(DiagnosticsArea::Foundation, "@SIMSTSize:AdvisorFindingsRuleName", DiagnosticsRunFrequency::Weekly, "@SIMSTSize:AdvisorFindingsRuleDescription")]
+    public str opportunityTitle()
+    {
+        return "@SIMSTSize:AdvisorFindingsTitle";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>securityMenuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the menu item whose access shows the opportunity to a user.
+    /// </summary>
+    /// <returns>The action item that captures a table size snapshot.</returns>
+    public MenuName securityMenuItem()
+    {
+        return menuItemActionStr(SIMSTSizeSnapshotCollectController);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>module</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the table size module as the module of the rule.
+    /// </summary>
+    /// <returns>The table size module.</returns>
+    public SIMSAdvModuleType module()
+    {
+        return SIMSAdvModuleType::Size;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

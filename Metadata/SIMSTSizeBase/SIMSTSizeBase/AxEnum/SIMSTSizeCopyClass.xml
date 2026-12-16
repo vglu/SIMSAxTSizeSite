@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeCopyClass</Name>
+	<Help>@SIMSTSize:EnumCopyClassHelp</Help>
+	<Label>@SIMSTSize:EnumCopyClass</Label>
+	<UseEnumValue>No</UseEnumValue>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Unknown</Name>
+			<Label>@SIMSTSize:EnumCopyClassUnknown</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Cleared</Name>
+			<Label>@SIMSTSize:EnumCopyClassCleared</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Kept</Name>
+			<Label>@SIMSTSize:EnumCopyClassKept</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+	</EnumValues>
+	<IsExtensible>true</IsExtensible>
+</AxEnum>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeObsoleteRegistryUpdate</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The pair that moves stored tasks of the old registry update class to the snapshot collect controller.
+/// </summary>
+[System.ComponentModel.Composition.ExportAttribute(identifierStr(Dynamics.AX.Application.SIMSFndIObsoleteBatchTask)),
+ System.ComponentModel.Composition.ExportMetadataAttribute('ClassName', 'SIMSTSizeRegistryUpdate')]
+public final class SIMSTSizeObsoleteRegistryUpdate implements SIMSFndIObsoleteBatchTask
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the pair.
+    /// </summary>
+    /// <returns>The pair.</returns>
+    public static SIMSTSizeObsoleteRegistryUpdate construct()
+    {
+        return new SIMSTSizeObsoleteRegistryUpdate();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>obsoleteClassId</Name>
+				<Source><![CDATA[
+    public ClassId obsoleteClassId()
+    {
+        return classNum(SIMSTSizeRegistryUpdate);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>replacementTask</Name>
+				<Source><![CDATA[
+    public Batchable replacementTask()
+    {
+        return SIMSTSizeSnapshotCollectController::newFull();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

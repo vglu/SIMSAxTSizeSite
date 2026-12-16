@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeTableGroupCreateDefault</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Creates the default table groups that do not exist yet and refreshes the page that started it.
+/// </summary>
+final class SIMSTSizeTableGroupCreateDefault
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>refreshCaller</Name>
+				<Source><![CDATA[
+
+    /// <summary>
+    /// Reads the first data source of the calling page again.
+    /// </summary>
+    /// <param name = "_args">The arguments of the menu item.</param>
+    private static void refreshCaller(Args _args)
+    {
+        FormRun callerForm;
+        FormDataSource callerDataSource;
+
+        if (!_args)
+        {
+            return;
+        }
+
+        callerForm = _args.caller() as FormRun;
+
+        if (!callerForm)
+        {
+            return;
+        }
+
+        callerDataSource = callerForm.dataSource(1);
+
+        if (callerDataSource)
+        {
+            callerDataSource.research(true);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+
+    public static void main(Args _args)
+    {
+        int created = SIMSTSizeTableGroup::initData();
+
+        if (created)
+        {
+            info(strFmt("@SIMSTSize:InfoGroupsCreated", created));
+        }
+        else
+        {
+            info("@SIMSTSize:InfoGroupsExist");
+        }
+
+        SIMSTSizeTableGroupCreateDefault::refreshCaller(_args);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

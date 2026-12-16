@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeWorkspaceTmp</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A row of the list or of the chart of the table size workspace, in memory: a table or the rest
+/// of the database with its size in gigabytes and its share of the database.
+/// </summary>
+public class SIMSTSizeWorkspaceTmp extends common
+{
+}
+]]></Declaration>
+				<Methods>
+			<Method>
+				<Name>recordCountReal</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the record count as a number that a page formats with the thousands separator.
+    /// </summary>
+    /// <returns>The number of rows of the table.</returns>
+    public display SIMSTSizeRecordCountDisplay recordCountReal()
+    {
+        return this.RecordCount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<Label>@SIMSTSize:TableWorkspaceTmp</Label>
+	<TitleField1>Category</TitleField1>
+	<TitleField2>SizeGb</TitleField2>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<TableType>InMemory</TableType>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>SortOrder</Name>
+			<ExtendedDataType>Counter</ExtendedDataType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Category</Name>
+			<ExtendedDataType>SIMSTSizeChartCategory</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTableNameHelp</HelpText>
+			<Label>@SIMSTSize:FieldTableName</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>SizeGb</Name>
+			<ExtendedDataType>SIMSTSizeSizeGb</ExtendedDataType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>SharePercent</Name>
+			<ExtendedDataType>SIMSTSizeSharePercent</ExtendedDataType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>RecordCount</Name>
+			<ExtendedDataType>SIMSTSizeRecordCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldRecordCountHelp</HelpText>
+			<Label>@SIMSTSize:FieldRecordCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>DrillValue</Name>
+			<ExtendedDataType>SIMSTSizeChartCategory</ExtendedDataType>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>SortIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>SortOrder</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

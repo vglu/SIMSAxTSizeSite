@@ -1,0 +1,578 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSTSizeRecommendation</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+[Form]
+public class SIMSTSizeRecommendation extends FormRun
+{
+    // Set when the form was opened from a table: only the recommendations that apply to it are shown.
+    TableName   filteredTableName;
+
+    // The message that tells where to start while the cache has no recommendation.
+    int64       emptyListMessageId;
+}
+]]></Source>
+			</Method>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Remembers the table the form was opened for, before the data source builds its query.
+        /// </summary>
+        public void init()
+        {
+            SIMSTSizeTable  sizeTable;
+
+            SIMSTSizeParameters::find();
+
+            if (element.args()
+                && element.args().dataset() == tablenum(SIMSTSizeTable)
+                && element.args().record())
+            {
+                sizeTable = element.args().record() as SIMSTSizeTable;
+                filteredTableName = sizeTable.TableName;
+            }
+
+            super();
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Says in the caption which table the list is for.
+        /// </summary>
+        public void run()
+        {
+            super();
+
+            if (filteredTableName)
+            {
+                element.design().caption(strFmt("@SIMSTSize:FormFilteredForTable", filteredTableName));
+            }
+
+            element.showEmptyListMessage();
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showEmptyListMessage</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Tells the user how recommendations appear while the cache has none.
+        /// The message leads to the synchronization with the portal.
+        /// </summary>
+        public void showEmptyListMessage()
+        {
+            SIMSTSizeRecommendation anyRecommendation;
+
+            select firstonly RecId from anyRecommendation;
+
+            if (anyRecommendation.RecId)
+            {
+                return;
+            }
+
+            emptyListMessageId = SIMSTSizeNextStep::showWithActionLink("@SIMSTSize:RecommendationsEmptyStep", menuItemActionStr(SIMSTSizeRecommendationSyncController));
+        }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>removeEmptyListMessage</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Removes the message about the first steps once the list has a recommendation.
+        /// </summary>
+        public void removeEmptyListMessage()
+        {
+            if (!emptyListMessageId)
+            {
+                return;
+            }
+
+            Message::Remove(emptyListMessageId);
+            emptyListMessageId = 0;
+        }
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>SIMSTSizeRecommendation</Name>
+				<Methods>
+					<Method>
+						<Name>init</Name>
+						<Source><![CDATA[
+                public void init()
+                {
+                    QueryBuildDataSource    queryDataSource;
+
+                    super();
+
+                    queryDataSource = SIMSTSizeRecommendation_ds.queryBuildDataSource();
+                    queryDataSource.addOrderByField(fieldNum(SIMSTSizeRecommendation, SortKey));
+
+                    if (filteredTableName)
+                    {
+                        // Matching is done here, in D365: the table names never leave the system.
+                        SysQuery::findOrCreateRange(queryDataSource, fieldNum(SIMSTSizeRecommendation, PortalId))
+                            .value(SIMSTSizeRecommendationMatcher::idRange(SIMSTSizeRecommendationMatcher::matchingRecommendationIds(filteredTableName)));
+                    }
+                }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+                public int active()
+                {
+                    int ret = super();
+
+                    element.removeEmptyListMessage();
+
+                    return ret;
+                }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
+		<DataControls xmlns="" />
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSTSizeRecommendation</Name>
+			<Table>SIMSTSizeRecommendation</Table>
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<Fields>
+				<AxFormDataSourceField>
+					<DataField>AppliesToEnv</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>AppliesToVersions</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ArchiveScenario</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>BlockingState</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ContradictionNote</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ContradictsOfficial</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>FeatureStatus</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>IsIrreversible</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>MethodType</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>PageUrl</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Parameters</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>PortalId</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Prerequisites</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>RiskLevel</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>RiskReason</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ScheduleHint</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>SizeEffectDataverse</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>SizeEffectHistory</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>SizeEffectLive</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>SortKey</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Steps</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Summary</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>TechnicalName</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Title</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>TrustTier</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>UiPath</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>UsefulCount</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>VerificationHint</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>VerifiedByHuman</DataField>
+				</AxFormDataSourceField>
+			</Fields>
+			<ReferencedDataSources />
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+	</DataSources>
+	<Design>
+		<Caption xmlns="">@SIMSTSize:MenuRecommendations</Caption>
+		<DataSource xmlns="">SIMSTSizeRecommendation</DataSource>
+		<HideIfEmpty xmlns="">No</HideIfEmpty>
+		<Pattern xmlns="">Custom</Pattern>
+		<Style xmlns="">SimpleListDetails</Style>
+		<TitleDataSource xmlns="">SIMSTSizeRecommendation</TitleDataSource>
+		<ViewEditMode xmlns="">View</ViewEditMode>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormActionPaneControl">
+				<Name>ActionPane</Name>
+				<Type>ActionPane</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>OpenGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeRecommendationOpenPortal</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+								<MenuItemName>SIMSTSizeRecommendationOpenPortal</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+								<NeedsRecord>Yes</NeedsRecord>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeRecommendationOpenSource</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+								<MenuItemName>SIMSTSizeRecommendationOpenSource</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+								<NeedsRecord>Yes</NeedsRecord>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSTSize:ButtonGroupOpen</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>PortalGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeRecommendationSyncController</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSTSizeRecommendationSyncController</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSTSize:MenuGroupPortal</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>SetupGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>SIMSTSizeParameters</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSTSizeParameters</MenuItemName>
+								<MenuItemType>Display</MenuItemType>
+							</AxFormControl>
+						</Controls>
+						<Caption>@SIMSTSize:ButtonGroupSetup</Caption>
+					</AxFormControl>
+				</Controls>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>NavigationList</Name>
+				<HeightMode>SizeToAvailable</HeightMode>
+				<Type>Group</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormGridControl">
+						<Name>Grid</Name>
+						<AllowEdit>No</AllowEdit>
+						<Type>Grid</Type>
+						<WidthMode>SizeToContent</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>Grid_Title</Name>
+								<Type>String</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>Title</DataField>
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormComboBoxControl">
+								<Name>Grid_RiskLevel</Name>
+								<Type>ComboBox</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>RiskLevel</DataField>
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+								<Items />
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormComboBoxControl">
+								<Name>Grid_BlockingState</Name>
+								<Type>ComboBox</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>BlockingState</DataField>
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+								<Items />
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormComboBoxControl">
+								<Name>Grid_MethodType</Name>
+								<Type>ComboBox</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>MethodType</DataField>
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+								<Items />
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormIntegerControl">
+								<Name>Grid_UsefulCount</Name>
+								<Type>Integer</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>UsefulCount</DataField>
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+							</AxFormControl>
+						</Controls>
+						<DataSource>SIMSTSizeRecommendation</DataSource>
+						<GridLinesStyle>Vertical</GridLinesStyle>
+						<MultiSelect>No</MultiSelect>
+						<ShowRowLabels>No</ShowRowLabels>
+						<Style>List</Style>
+					</AxFormControl>
+				</Controls>
+				<FrameType>None</FrameType>
+				<Style>SidePanel</Style>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>DetailsHeader</Name>
+				<Pattern>FieldsFieldGroups</Pattern>
+				<PatternVersion>1.1</PatternVersion>
+				<Type>Group</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormGroupControl">
+						<Name>HeaderFields</Name>
+						<Type>Group</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls />
+						<DataGroup>Header</DataGroup>
+						<DataSource>SIMSTSizeRecommendation</DataSource>
+					</AxFormControl>
+				</Controls>
+				<ColumnsMode>Fill</ColumnsMode>
+				<FrameType>None</FrameType>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormTabControl">
+				<Name>Tab</Name>
+				<Type>Tab</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>StepsTab</Name>
+						<Pattern>FieldsFieldGroups</Pattern>
+						<PatternVersion>1.1</PatternVersion>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>StepsFields</Name>
+								<Type>Group</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls />
+								<DataGroup>Steps</DataGroup>
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+							</AxFormControl>
+						</Controls>
+						<ColumnsMode>Fill</ColumnsMode>
+						<Caption>@SIMSTSize:FormTabSteps</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>WhyTab</Name>
+						<Pattern>FieldsFieldGroups</Pattern>
+						<PatternVersion>1.1</PatternVersion>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>WhyFields</Name>
+								<Type>Group</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls />
+								<DataGroup>Why</DataGroup>
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>WhyTargetsFields</Name>
+								<Type>Group</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>SIMSTSizeRecommendation_targetsText</Name>
+										<HeightMode>SizeToContent</HeightMode>
+										<Type>String</Type>
+										<WidthMode>SizeToContent</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<DataMethod>targetsText</DataMethod>
+										<DataSource>SIMSTSizeRecommendation</DataSource>
+										<DisplayHeight>8</DisplayHeight>
+										<DisplayHeightMode>Fixed</DisplayHeightMode>
+										<Label>@SIMSTSize:FieldTargets</Label>
+										<MultiLine>Yes</MultiLine>
+									</AxFormControl>
+								</Controls>
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+								<FrameType>None</FrameType>
+							</AxFormControl>
+						</Controls>
+						<ColumnsMode>Fill</ColumnsMode>
+						<Caption>@SIMSTSize:FormTabWhy</Caption>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>SourcesTab</Name>
+						<Pattern>FieldsFieldGroups</Pattern>
+						<PatternVersion>1.1</PatternVersion>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>SourcesFields</Name>
+								<Type>Group</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls />
+								<DataGroup>Sources</DataGroup>
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>SourcesListFields</Name>
+								<Type>Group</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>SIMSTSizeRecommendation_sourcesText</Name>
+										<HeightMode>SizeToContent</HeightMode>
+										<Type>String</Type>
+										<WidthMode>SizeToContent</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<DataMethod>sourcesText</DataMethod>
+										<DataSource>SIMSTSizeRecommendation</DataSource>
+										<DisplayHeight>8</DisplayHeight>
+										<DisplayHeightMode>Fixed</DisplayHeightMode>
+										<Label>@SIMSTSize:FormTabSources</Label>
+										<MultiLine>Yes</MultiLine>
+									</AxFormControl>
+								</Controls>
+								<DataSource>SIMSTSizeRecommendation</DataSource>
+								<FrameType>None</FrameType>
+							</AxFormControl>
+						</Controls>
+						<ColumnsMode>Fill</ColumnsMode>
+						<Caption>@SIMSTSize:FormTabSources</Caption>
+					</AxFormControl>
+				</Controls>
+				<Style>FastTabs</Style>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

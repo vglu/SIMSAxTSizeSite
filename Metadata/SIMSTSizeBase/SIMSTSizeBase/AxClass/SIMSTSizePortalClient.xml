@@ -1,0 +1,484 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizePortalClient</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+using System.Net.Http;
+
+/// <summary>
+/// Sends JSON to the SIMSTSize portal and reports what happened, without ever throwing on a rejected request.
+/// </summary>
+/// <remarks>
+/// One place for the HTTP call, so that every sender waits on HTTP 429 the same way, shortens the answer
+/// the same way and words a refusal the same way. Callers decide what a failure means for them.
+/// </remarks>
+final class SIMSTSizePortalClient
+{
+    // The portal throttles its routes; 429 is an instruction to wait, not a failure.
+    #define.HttpTooManyRequests(429)
+    #define.HttpUnauthorized(401)
+    #define.MaxPostAttempts(5)
+    #define.RetryBaseWaitMs(15000)
+
+    // Enough of an error body to see the reason, short enough for an infolog line.
+    #define.MaxResponseChars(300)
+
+    // A connection test that hangs is worse than one that fails.
+    #define.TestTimeoutSeconds(15)
+
+    private const str TransportCacheOwner = 'SIMSTSizePortalClient';
+    private const int TransportCacheKey = 1;
+    private const str SecretMask = '***';
+    private const str KeptGroupAndMask = '$1***';
+    private const str ApiKeyPattern = @'(?i)((?:x-)?api[-_ ]?key(?:\\?[\x22\x27])?\s*[:=]\s*(?:\\?[\x22\x27])?)[^\s\x22\x27\\,;&}<>]+';
+    private const str AuthorizationPattern = @'(?i)(authorization(?:\\?[\x22\x27])?\s*[:=]\s*(?:\\?[\x22\x27])?(?:(?:bearer|basic|apikey)\s+)?)[^\s\x22\x27\\,;&}<>]+';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>truncate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Cuts text to a length that fits in a message, marking the cut.
+    /// </summary>
+    public static str truncate(str _text, int _maxChars)
+    {
+        str trimmed = strRTrim(strLTrim(_text));
+
+        if (strLen(trimmed) <= _maxChars)
+        {
+            return trimmed;
+        }
+
+        return subStr(trimmed, 1, _maxChars) + '...';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>useTransport</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Makes the client answer through a given transport in this session instead of HTTP; a test gives a stub.
+    /// </summary>
+    /// <param name = "_transport">The transport; null to send over HTTP again.</param>
+    internal static void useTransport(SIMSTSizeIPortalTransport _transport)
+    {
+        if (_transport == null)
+        {
+            classfactory.globalCache().remove(TransportCacheOwner, TransportCacheKey);
+            return;
+        }
+
+        classfactory.globalCache().set(TransportCacheOwner, TransportCacheKey, _transport);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>givenTransport</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the transport given for this session.
+    /// </summary>
+    /// <returns>The transport; null when the client sends over HTTP.</returns>
+    private static SIMSTSizeIPortalTransport givenTransport()
+    {
+        return classfactory.globalCache().get(TransportCacheOwner, TransportCacheKey, null);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>exceptionText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the message of the innermost exception, the cause that the task and invocation wrappers hide.
+    /// </summary>
+    /// <param name = "_exception">The caught exception; may be null</param>
+    /// <returns>The message; empty when there is no exception</returns>
+    public static str exceptionText(System.Exception _exception)
+    {
+        System.Exception innermost = _exception;
+
+        if (innermost == null)
+        {
+            return '';
+        }
+
+        while (innermost.get_InnerException() != null)
+        {
+            innermost = innermost.get_InnerException();
+        }
+
+        return SIMSTSizePortalClient::withoutAddressSecrets(innermost.get_Message());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>withoutAddressSecrets</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Removes the user part, the query and the fragment of every address in a text.
+    /// </summary>
+    /// <param name = "_text">The text of an error</param>
+    /// <returns>The text in which an address cannot carry a key</returns>
+    private static str withoutAddressSecrets(str _text)
+    {
+        str withoutUser = System.Text.RegularExpressions.Regex::Replace(_text, @'(?<=://)[^/\s?#]*@', '');
+
+        return System.Text.RegularExpressions.Regex::Replace(withoutUser, @'(://[^\s?#]*)[?#]\S*', '$1');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>maskSecrets</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Masks the given key, the secret parts of addresses and every value that a text names as an API key.
+    /// </summary>
+    /// <param name = "_text">A text from the portal, an exception or the infolog</param>
+    /// <param name = "_apiKey">The configured key; empty when none is known</param>
+    /// <returns>The masked text</returns>
+    /// <remarks>Mask before the text is shortened, so that a cut key cannot pass.</remarks>
+    public static str maskSecrets(str _text, str _apiKey)
+    {
+        str masked = _text;
+
+        if (_apiKey)
+        {
+            masked = strReplace(masked, _apiKey, SecretMask);
+            masked = strReplace(masked, SIMSTSizeDailySeriesSend::escapeJsonStr(_apiKey), SecretMask);
+            masked = strReplace(masked, System.Uri::EscapeDataString(_apiKey), SecretMask);
+        }
+
+        masked = SIMSTSizePortalClient::withoutAddressSecrets(masked);
+        masked = System.Text.RegularExpressions.Regex::Replace(masked, ApiKeyPattern, KeptGroupAndMask);
+
+        return System.Text.RegularExpressions.Regex::Replace(masked, AuthorizationPattern, KeptGroupAndMask);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>maskStoredSecrets</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Masks a text against the stored portal key; the key itself is never written anywhere.
+    /// </summary>
+    /// <param name = "_text">A text that may echo the key</param>
+    /// <returns>The masked text</returns>
+    internal static str maskStoredSecrets(str _text)
+    {
+        if (!_text)
+        {
+            return '';
+        }
+
+        return SIMSTSizePortalClient::maskSecrets(_text, SIMSTSizeParameters::find().portalApiKey());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postOnce</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// One POST. A refused or unreachable portal is reported in the response, not thrown.
+    /// </summary>
+    private static SIMSTSizePortalResponse postOnce(str _fullUrl, str _jsonBody)
+    {
+        SIMSTSizePortalResponse             result = new SIMSTSizePortalResponse();
+        System.Net.Http.HttpClient          httpClient = new System.Net.Http.HttpClient(SIMSTSizePortalClient::buildPostHandler());
+        System.Net.Http.StringContent       content;
+        System.Net.Http.HttpResponseMessage response;
+        System.Exception                    clrException;
+        int                                 startTick = System.Environment::get_TickCount();
+
+        try
+        {
+            content = new System.Net.Http.StringContent(
+                _jsonBody,
+                System.Text.Encoding::get_UTF8(),
+                'application/json');
+
+            response = httpClient.PostAsync(_fullUrl, content).Result;
+
+            result.parmStatusCode(System.Convert::ToInt32(response.StatusCode));
+
+            if (!result.isSuccess())
+            {
+                result.parmResponseText(SIMSTSizePortalClient::truncate(
+                    SIMSTSizePortalClient::maskStoredSecrets(response.get_Content().ReadAsStringAsync().Result),
+                    #MaxResponseChars));
+            }
+        }
+        catch (Exception::CLRError)
+        {
+            clrException = CLRInterop::getLastException();
+
+            result.parmStatusCode(0);
+            result.parmErrorText(SIMSTSizePortalClient::truncate(
+                SIMSTSizePortalClient::maskStoredSecrets(
+                    clrException != null ? SIMSTSizePortalClient::exceptionText(clrException) : infolog.text()),
+                #MaxResponseChars));
+        }
+        finally
+        {
+            httpClient.Dispose();
+        }
+
+        result.parmDurationMs(System.Environment::get_TickCount() - startTick);
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>buildPostHandler</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Builds the handler of a POST; it does not follow redirects.
+    /// </summary>
+    /// <returns>The handler.</returns>
+    /// <remarks>A followed redirect could repeat the body, with the API key, at an address that was not checked.</remarks>
+    internal static System.Net.Http.HttpClientHandler buildPostHandler()
+    {
+        System.Net.Http.HttpClientHandler handler = new System.Net.Http.HttpClientHandler();
+
+        handler.set_AllowAutoRedirect(false);
+
+        return handler;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isRedirectStatus</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether an HTTP status is a redirect.
+    /// </summary>
+    /// <param name = "_statusCode">The HTTP status of the answer.</param>
+    /// <returns>True for any 3xx status.</returns>
+    private static boolean isRedirectStatus(int _statusCode)
+    {
+        return _statusCode >= 300 && _statusCode < 400;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postJson</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// POSTs the body, waiting and asking again while the portal answers HTTP 429.
+    /// </summary>
+    /// <param name = "_fullUrl">The full address of the portal route.</param>
+    /// <param name = "_jsonBody">The JSON body.</param>
+    /// <returns>The last answer received, or the reason none arrived.</returns>
+    /// <remarks>
+    /// The wait grows with each attempt rather than reading Retry-After: the portal's window is a
+    /// minute, and 15/30/45/60 seconds clears it without unwrapping a nullable header value.
+    /// </remarks>
+    public static SIMSTSizePortalResponse postJson(str _fullUrl, str _jsonBody)
+    {
+        SIMSTSizeIPortalTransport transport = SIMSTSizePortalClient::givenTransport();
+        SIMSTSizePortalResponse result;
+        int                     attempt;
+        int                     waitMs;
+
+        for (attempt = 1; attempt <= #MaxPostAttempts; attempt++)
+        {
+            result = transport != null ? transport.post(_fullUrl, _jsonBody) : SIMSTSizePortalClient::postOnce(_fullUrl, _jsonBody);
+
+            if (result.parmStatusCode() != #HttpTooManyRequests)
+            {
+                return result;
+            }
+
+            if (attempt < #MaxPostAttempts)
+            {
+                waitMs = #RetryBaseWaitMs * attempt;
+
+                info(strFmt("@SIMSTSize:InfoThrottled",
+                    waitMs / 1000, attempt + 1, #MaxPostAttempts));
+
+                sleep(waitMs);
+            }
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>failureMessage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The sentence an administrator reads when a request did not go through.
+    /// </summary>
+    /// <param name = "_response">The answer that was not a success.</param>
+    /// <returns>Names the API key for HTTP 401, the network for no answer, a redirect for 3xx, else quotes the portal; points at the send log.</returns>
+    public static str failureMessage(SIMSTSizePortalResponse _response)
+    {
+        str reason;
+
+        if (_response.parmStatusCode() == #HttpUnauthorized)
+        {
+            reason = "@SIMSTSize:ErrorPortalUnauthorized";
+        }
+        else if (_response.parmStatusCode() == 0)
+        {
+            reason = strFmt("@SIMSTSize:ErrorPortalNetwork", _response.parmErrorText());
+        }
+        else if (SIMSTSizePortalClient::isRedirectStatus(_response.parmStatusCode()))
+        {
+            reason = strFmt("@SIMSTSize:ErrorPortalRedirect", _response.parmStatusCode());
+        }
+        else
+        {
+            reason = strFmt("@SIMSTSize:ErrorPostFailedBody", _response.parmStatusCode(), _response.parmResponseText());
+        }
+
+        return strFmt("%1 %2", reason, "@SIMSTSize:InfoSeeSendLog");
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isAddressAllowed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the portal may be reached at this address.
+    /// </summary>
+    /// <param name = "_baseUrl">The portal address from the parameters, without a trailing slash.</param>
+    /// <returns>True for https addresses, and for http only when the host is this machine.</returns>
+    /// <remarks>
+    /// The API key travels in every send and the steps in a recommendation tell an administrator what to
+    /// run in their system. Over plain http either could be read or altered on the way, so an unencrypted
+    /// address is refused. Loopback stays allowed because a portal under development is reached that way.
+    /// </remarks>
+    public static boolean isAddressAllowed(str _baseUrl)
+    {
+        str lowered = strLwr(strRTrim(strLTrim(_baseUrl)));
+
+        if (subStr(lowered, 1, 8) == 'https://')
+        {
+            return true;
+        }
+
+        return SIMSTSizePortalClient::isLoopbackHttp(lowered, 'http://localhost')
+            || SIMSTSizePortalClient::isLoopbackHttp(lowered, 'http://127.0.0.1')
+            || SIMSTSizePortalClient::isLoopbackHttp(lowered, 'http://[::1]');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isLoopbackHttp</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the address is exactly the given loopback host, and not merely starts with its name.
+    /// </summary>
+    /// <param name = "_lowered">The address in lower case.</param>
+    /// <param name = "_prefix">The scheme and loopback host, for example http://localhost.</param>
+    /// <returns>True when the host ends there: at the end of the text, at a port, or at a path.</returns>
+    /// <remarks>
+    /// A prefix test alone would accept http://localhost.example.com. The character after the host has to
+    /// be the end, a colon or a slash.
+    /// </remarks>
+    private static boolean isLoopbackHttp(str _lowered, str _prefix)
+    {
+        str charAfterHost;
+
+        if (subStr(_lowered, 1, strLen(_prefix)) != _prefix)
+        {
+            return false;
+        }
+
+        charAfterHost = subStr(_lowered, strLen(_prefix) + 1, 1);
+
+        return charAfterHost == '' || charAfterHost == ':' || charAfterHost == '/';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getStatus</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// One GET that reads only the status line, to see whether the portal answers at all.
+    /// </summary>
+    /// <param name = "_fullUrl">The full address of a public portal route.</param>
+    /// <returns>The status and how long the answer took, or the reason none arrived.</returns>
+    /// <remarks>
+    /// The body is not read: the recommendations feed can be large and a connection test does not need it.
+    /// </remarks>
+    public static SIMSTSizePortalResponse getStatus(str _fullUrl)
+    {
+        SIMSTSizeIPortalTransport transport = SIMSTSizePortalClient::givenTransport();
+
+        if (transport != null)
+        {
+            return transport.getStatus(_fullUrl);
+        }
+
+        return SIMSTSizePortalClient::getStatusOnce(_fullUrl);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getStatusOnce</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// One GET over HTTP that reads only the status line.
+    /// </summary>
+    private static SIMSTSizePortalResponse getStatusOnce(str _fullUrl)
+    {
+        SIMSTSizePortalResponse             result = new SIMSTSizePortalResponse();
+        System.Net.Http.HttpClient          httpClient = new System.Net.Http.HttpClient();
+        System.Net.Http.HttpRequestMessage  request;
+        System.Net.Http.HttpResponseMessage response;
+        System.Exception                    clrException;
+        int                                 startTick = System.Environment::get_TickCount();
+
+        try
+        {
+            httpClient.set_Timeout(new System.TimeSpan(0, 0, #TestTimeoutSeconds));
+
+            request  = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod::get_Get(), _fullUrl);
+            response = httpClient.SendAsync(request, System.Net.Http.HttpCompletionOption::ResponseHeadersRead).Result;
+
+            result.parmStatusCode(System.Convert::ToInt32(response.StatusCode));
+        }
+        catch (Exception::CLRError)
+        {
+            clrException = CLRInterop::getLastException();
+
+            result.parmStatusCode(0);
+            result.parmErrorText(SIMSTSizePortalClient::truncate(
+                SIMSTSizePortalClient::maskStoredSecrets(
+                    clrException != null ? SIMSTSizePortalClient::exceptionText(clrException) : infolog.text()),
+                #MaxResponseChars));
+        }
+        finally
+        {
+            httpClient.Dispose();
+        }
+
+        result.parmDurationMs(System.Environment::get_TickCount() - startTick);
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

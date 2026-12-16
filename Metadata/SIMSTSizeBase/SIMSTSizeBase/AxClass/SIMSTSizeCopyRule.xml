@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeCopyRule</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tells what a copy without transactions does to a table, from its table group and the setting of rule SZ-23.
+/// </summary>
+public final class SIMSTSizeCopyRule
+{
+    public const str SettingTruncatedGroups = 'TruncatedGroups';
+
+    private const str RuleId = 'SZ-23';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>truncatedGroups</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Converts the names of the table groups that the copy empties to a set of group values.
+    /// </summary>
+    /// <param name = "_names">The names of the table groups.</param>
+    /// <returns>A set of table group values as integers.</returns>
+    public static Set truncatedGroups(container _names)
+    {
+        Set groups = new Set(Types::Integer);
+        int i;
+
+        for (i = 1; i <= conLen(_names); i++)
+        {
+            groups.add(symbol2Enum(enumNum(TableGroup), conPeek(_names, i)));
+        }
+
+        return groups;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currentGroups</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the table groups that the copy empties, read from the setting of rule SZ-23.
+    /// </summary>
+    /// <returns>A set of table group values; empty when the rule is not loaded.</returns>
+    public static Set currentGroups()
+    {
+        SIMSAdvRuleContext ctx = SIMSAdvRuleContext::newForRule(SIMSAdvRule::find(RuleId), null);
+
+        return SIMSTSizeCopyRule::truncatedGroups(ctx.settingList(SettingTruncatedGroups));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>classOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether a copy without transactions empties a table or keeps it.
+    /// </summary>
+    /// <param name = "_tableId">The table.</param>
+    /// <param name = "_groups">The table groups that the copy empties.</param>
+    /// <returns>Cleared or Kept; Unknown when the table is not in the AOT or no group is known.</returns>
+    public static SIMSTSizeCopyClass classOf(TableId _tableId, Set _groups)
+    {
+        if (!_tableId || !_groups.elements())
+        {
+            return SIMSTSizeCopyClass::Unknown;
+        }
+
+        return _groups.in(enum2int(new DictTable(_tableId).tableGroup())) ? SIMSTSizeCopyClass::Cleared : SIMSTSizeCopyClass::Kept;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

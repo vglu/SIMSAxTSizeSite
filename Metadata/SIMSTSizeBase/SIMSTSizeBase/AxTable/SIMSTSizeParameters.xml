@@ -1,0 +1,629 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeParameters</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+public class SIMSTSizeParameters extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>delete</Name>
+				<Source><![CDATA[
+    void delete()
+    {
+        throw error("@SYS23721");
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>exist</Name>
+				<Source><![CDATA[
+    static boolean exist()
+    {
+        return (select firstonly RecId from SIMSTSizeParameters).RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finds the parameters and creates the row in its own transaction when it does not exist.
+    /// </summary>
+    /// <param name = "_forupdate">true to select the record for update.</param>
+    /// <returns>The parameters.</returns>
+    public static SIMSTSizeParameters find(boolean _forupdate = false)
+    {
+        SIMSTSizeParameters parameter;
+
+        if (_forupdate)
+        {
+            parameter.selectForUpdate(_forupdate);
+        }
+
+        select firstonly parameter
+                index Key
+                where parameter.Key == 0;
+
+        if (!parameter && !parameter.isTmp())
+        {
+            ttsbegin;
+            parameter.Key = 0;
+            parameter.initValue();
+            parameter.insert();
+            ttscommit;
+        }
+
+        return parameter;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>update</Name>
+				<Source><![CDATA[
+    void update()
+    {
+        ttsbegin;
+
+        super();
+
+        ttscommit;
+
+        flush SIMSTSizeParameters;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>validateDelete</Name>
+				<Source><![CDATA[
+    boolean validateDelete()
+    {
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>defaultPriceCurrencyCode</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the accounting currency of the current legal entity, the start currency of the price.
+    /// </summary>
+    /// <returns>The currency code.</returns>
+    public static CurrencyCode defaultPriceCurrencyCode()
+    {
+        return CompanyInfoHelper::standardCurrency();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>defaultPortalUrl</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the address of the SIMS portal that a new parameters record starts with.
+    /// </summary>
+    /// <returns>The portal address.</returns>
+    public static SIMSTSizePortalUrl defaultPortalUrl()
+    {
+        return 'https://tsize.sims-service.com/';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>secretMask</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the placeholder that the page shows instead of the stored portal key.
+    /// </summary>
+    /// <returns>The placeholder.</returns>
+    public static str secretMask()
+    {
+        return '********';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>encryptionPurpose</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the encryption purpose of the portal key field.
+    /// </summary>
+    /// <param name = "_fieldId">The field that is encrypted or decrypted.</param>
+    /// <returns>The purpose that scopes the encryption to this field.</returns>
+    public str encryptionPurpose(FieldId _fieldId)
+    {
+        return 'SIMSTSizePortalApiKey';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasPortalApiKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a portal key is stored.
+    /// </summary>
+    /// <returns>True if a portal key is stored; otherwise, false.</returns>
+    public boolean hasPortalApiKey()
+    {
+        return strLen(this.PortalApiKeyEncrypted) > 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>editPortalApiKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Edit method of the portal key: stores a typed key encrypted and never returns the stored value.
+    /// </summary>
+    /// <param name = "_set">True if the key is being written; otherwise, false.</param>
+    /// <param name = "_value">The typed key; the placeholder keeps the stored key, an empty value clears it.</param>
+    /// <returns>The placeholder when a key is stored; otherwise, an empty string.</returns>
+    /// <remarks>The caller or the data source of the form writes the record.</remarks>
+    public edit SIMSTSizePortalApiKey editPortalApiKey(boolean _set, SIMSTSizePortalApiKey _value)
+    {
+        return this.editPortalApiKeyOfChannel(_set, _value, SIMSTSizeOutboundChannel::ChannelIdValue);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>editPortalApiKeyOfChannel</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Stores or reads the portal key and records the entry of the key for a given sending channel.
+    /// </summary>
+    /// <param name = "_set">True if the key is being written; otherwise, false.</param>
+    /// <param name = "_value">The typed key; the placeholder keeps the stored key, an empty value clears it.</param>
+    /// <param name = "_channelId">The channel whose key entry is recorded; a test gives a test channel.</param>
+    /// <returns>The placeholder when a key is stored; otherwise, an empty string.</returns>
+    internal SIMSTSizePortalApiKey editPortalApiKeyOfChannel(boolean _set, SIMSTSizePortalApiKey _value, SIMSFndChannelId _channelId)
+    {
+        SIMSTSizePortalApiKey newKey;
+
+        if (!_set)
+        {
+            return this.hasPortalApiKey() ? SIMSTSizeParameters::secretMask() : '';
+        }
+
+        if (_value == SIMSTSizeParameters::secretMask())
+        {
+            return _value;
+        }
+
+        newKey = strLRTrim(_value);
+
+        if (!newKey)
+        {
+            this.PortalApiKeyEncrypted = '';
+            SIMSFndOutboundGate::clearSecretEntered(_channelId);
+
+            return '';
+        }
+
+        Global::editEncryptedStringField(this, newKey, fieldNum(SIMSTSizeParameters, PortalApiKeyEncrypted), true);
+        SIMSFndOutboundGate::recordSecretEntered(_channelId);
+
+        return SIMSTSizeParameters::secretMask();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>portalApiKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the portal key in clear text; the only reader of the stored key.
+    /// </summary>
+    /// <returns>The key; empty when none is stored or it cannot be decrypted in this environment.</returns>
+    /// <remarks>Call it only from the classes that send to the portal on the server.</remarks>
+    internal SIMSTSizePortalApiKey portalApiKey()
+    {
+        SIMSTSizePortalApiKey key;
+
+        if (!this.hasPortalApiKey())
+        {
+            return '';
+        }
+
+        try
+        {
+            key = Global::editEncryptedStringField(this, '', fieldNum(SIMSTSizeParameters, PortalApiKeyEncrypted), false);
+        }
+        catch (Exception::CLRError)
+        {
+            key = '';
+        }
+        catch (Exception::Error)
+        {
+            key = '';
+        }
+
+        return key;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>checkPortalUrl</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Refuses a portal address that is not encrypted.
+    /// </summary>
+    /// <returns>True when the address is empty or acceptable.</returns>
+    private boolean checkPortalUrl()
+    {
+        str url = strRTrim(strLTrim(this.PortalUrl));
+
+        if (url && !SIMSTSizePortalClient::isAddressAllowed(url))
+        {
+            return checkFailed("@SIMSTSize:ErrorPortalUrlNotSecure");
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>checkSoftCutoffHour</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Refuses a cutoff that is not an hour of the day.
+    /// </summary>
+    /// <returns>True when the hour is from 0 to 23.</returns>
+    private boolean checkSoftCutoffHour()
+    {
+        #define.LastHourOfDay(23)
+
+        if (this.SoftCutoffHour < 0 || this.SoftCutoffHour > #LastHourOfDay)
+        {
+            return checkFailed("@SIMSTSize:ErrorSoftCutoffHour");
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>initValue</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the start values: portal address filled, sending off, price in the accounting currency.
+    /// </summary>
+    public void initValue()
+    {
+        #define.DefaultSoftCutoffHour(6)
+        #define.DefaultSnapshotRetentionDays(400)
+        #define.DefaultChangeThresholdMb(0.1)
+
+        super();
+
+        this.SoftCutoffHour = #DefaultSoftCutoffHour;
+        this.SnapshotRetentionDays = #DefaultSnapshotRetentionDays;
+        this.ChangeThresholdMb = #DefaultChangeThresholdMb;
+        this.PriceCurrencyCode = SIMSTSizeParameters::defaultPriceCurrencyCode();
+        this.SendDailySeries = NoYes::No;
+        this.PortalUrl = SIMSTSizeParameters::defaultPortalUrl();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>validateField</Name>
+				<Source><![CDATA[
+    public boolean validateField(FieldId _fieldIdToCheck)
+    {
+        boolean ret = super(_fieldIdToCheck);
+
+        if (ret && _fieldIdToCheck == fieldNum(SIMSTSizeParameters, SnapshotRetentionDays) && this.SnapshotRetentionDays < 0)
+        {
+            ret = checkFailed("@SIMSTSize:ErrorSnapshotRetentionDays");
+        }
+
+        if (ret && _fieldIdToCheck == fieldNum(SIMSTSizeParameters, ChangeThresholdMb) && this.ChangeThresholdMb < 0)
+        {
+            ret = checkFailed("@SIMSTSize:ErrorChangeThreshold");
+        }
+
+        if (ret && _fieldIdToCheck == fieldNum(SIMSTSizeParameters, PortalUrl))
+        {
+            ret = this.checkPortalUrl();
+        }
+
+        if (ret && _fieldIdToCheck == fieldNum(SIMSTSizeParameters, SoftCutoffHour))
+        {
+            ret = this.checkSoftCutoffHour();
+        }
+
+        return ret;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>validateWrite</Name>
+				<Source><![CDATA[
+    public boolean validateWrite()
+    {
+        boolean ret = super();
+
+        if (ret)
+        {
+            ret = this.checkPortalUrl();
+        }
+
+        if (ret)
+        {
+            ret = this.checkSoftCutoffHour();
+        }
+
+        if (ret && this.hasPortalApiKey() && !strLen(strRTrim(this.PortalUrl)))
+        {
+            ret = checkFailed("@SIMSTSize:ErrorPortalKeyWithoutUrl");
+        }
+
+        return ret;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>Parameter table for Table size functionality</DeveloperDocumentation>
+	<Label>@SIMSTSize:TableParameters</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Parameter</TableGroup>
+	<TitleField1>MinRecordCount</TitleField1>
+	<AllowRowVersionChangeTracking>Yes</AllowRowVersionChangeTracking>
+	<CacheLookup>EntireTable</CacheLookup>
+	<CreatedDateTime>Yes</CreatedDateTime>
+	<ModifiedBy>Yes</ModifiedBy>
+	<ModifiedDateTime>Yes</ModifiedDateTime>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<TableContents>DefaultData</TableContents>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>General</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>MinRecordCount</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>SnapshotRetentionDays</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>SoftCutoffHour</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ChangeThresholdMb</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>DailySeries</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>SendDailySeries</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>DailySeriesWindowDays</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>Capacity</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>TenantCapacityGB</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>TenantUsedGB</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>TenantUsedAsOf</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ManualFullUserCount</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>PricePerGBMonth</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>PriceCurrencyCode</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>Key</Name>
+			<AllowEdit>No</AllowEdit>
+			<AllowEditOnCreate>No</AllowEditOnCreate>
+			<AssetClassification>Customer Content</AssetClassification>
+			<ExtendedDataType>ParametersKey</ExtendedDataType>
+			<Visible>No</Visible>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>SoftCutoffHour</Name>
+			<ExtendedDataType>SIMSTSizeCutoffHour</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldSoftCutoffHourHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSoftCutoffHour</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>MinRecordCount</Name>
+			<ExtendedDataType>SIMSTSizeMinRecordCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldMinRecordCountHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldMinRecordCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>SnapshotRetentionDays</Name>
+			<ExtendedDataType>SIMSTSizeRetentionDays</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldSnapshotRetentionDaysHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSnapshotRetentionDays</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>ChangeThresholdMb</Name>
+			<ExtendedDataType>SIMSTSizeChangeThresholdMb</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldChangeThresholdMbHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldChangeThresholdMb</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>PortalUrl</Name>
+			<AssetClassification>Customer Content</AssetClassification>
+			<ExtendedDataType>SIMSTSizePortalUrl</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldPortalUrlHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldPortalUrl</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>PortalApiKeyEncrypted</Name>
+			<AssetClassification>Secret</AssetClassification>
+			<ExtendedDataType>SIMSTSizePortalApiKeyEncrypted</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldPortalApiKeyHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldPortalApiKey</Label>
+			<Visible>No</Visible>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>SendDailySeries</Name>
+			<AssetClassification>Customer Content</AssetClassification>
+			<HelpText>@SIMSTSize:FieldSendDailySeriesHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldSendDailySeries</Label>
+			<Mandatory>No</Mandatory>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>DailySeriesWindowDays</Name>
+			<AssetClassification>Customer Content</AssetClassification>
+			<ExtendedDataType>SIMSTSizeWindowDays</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldDailySeriesWindowDaysHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldDailySeriesWindowDays</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>RecommendationsETag</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldRecommendationsETag</Label>
+			<StringSize>200</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>RecommendationsSyncedAt</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldRecommendationsSyncedAt</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>TenantCapacityGB</Name>
+			<ExtendedDataType>SIMSTSizeSizeGb</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTenantCapacityGBHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTenantCapacityGB</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>TenantUsedGB</Name>
+			<ExtendedDataType>SIMSTSizeSizeGb</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTenantUsedGBHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTenantUsedGB</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldDate">
+			<Name>TenantUsedAsOf</Name>
+			<ExtendedDataType>TransDate</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldTenantUsedAsOfHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldTenantUsedAsOf</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>ManualFullUserCount</Name>
+			<ExtendedDataType>SIMSTSizeUserCount</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldManualFullUserCountHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldManualFullUserCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>PricePerGBMonth</Name>
+			<ExtendedDataType>SIMSTSizePricePerGB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldPricePerGBMonthHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldPricePerGBMonth</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>PriceCurrencyCode</Name>
+			<ExtendedDataType>CurrencyCode</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldPriceCurrencyCodeHelp</HelpText>
+			<Label>@SIMSTSize:FieldPriceCurrencyCode</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>Key</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>Key</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

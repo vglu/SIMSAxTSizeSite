@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotSendService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Sends the most recent size snapshot to the table size portal.
+/// </summary>
+public class SIMSTSizeSnapshotSendService extends SysOperationServiceBase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>send</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sends the snapshot under the label of the contract.
+    /// </summary>
+    /// <param name = "_contract">The contract.</param>
+    public void send(SIMSTSizeSnapshotSendContract _contract)
+    {
+        SIMSTSizeSnapshotSend::runForSnapshotLabel(SIMSTSizeSnapshotSend::contractLabel(_contract.parmSnapshotLabel()));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

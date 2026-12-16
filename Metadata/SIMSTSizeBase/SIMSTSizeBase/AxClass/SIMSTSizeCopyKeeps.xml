@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeCopyKeeps</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Holds the size of the registry tables that a copy without transactions keeps.
+/// </summary>
+public final class SIMSTSizeCopyKeeps
+{
+    private SIMSTSizeSizeMB dataMb;
+    private SIMSTSizeSizeMB totalMb;
+    private int64 tableCount;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataMb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the data size of the kept tables in megabytes.
+    /// </summary>
+    public SIMSTSizeSizeMB parmDataMb(SIMSTSizeSizeMB _dataMb = dataMb)
+    {
+        dataMb = _dataMb;
+
+        return dataMb;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTotalMb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the total size of the kept tables, with indexes, in megabytes.
+    /// </summary>
+    public SIMSTSizeSizeMB parmTotalMb(SIMSTSizeSizeMB _totalMb = totalMb)
+    {
+        totalMb = _totalMb;
+
+        return totalMb;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTableCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the count of the kept tables.
+    /// </summary>
+    public int64 parmTableCount(int64 _tableCount = tableCount)
+    {
+        tableCount = _tableCount;
+
+        return tableCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the data size, the total size and the count of the registry tables of class Kept with one statement.
+    /// </summary>
+    /// <returns>The sums; zero when no table was classified yet.</returns>
+    public static SIMSTSizeCopyKeeps construct()
+    {
+        SIMSTSizeCopyKeeps keeps = new SIMSTSizeCopyKeeps();
+        SIMSTSizeTable sizeTable;
+
+        select sum(DataSize), sum(TotalSize), count(RecId) from sizeTable
+            where sizeTable.CopyClass == SIMSTSizeCopyClass::Kept;
+
+        keeps.parmDataMb(sizeTable.DataSize);
+        keeps.parmTotalMb(sizeTable.TotalSize);
+        keeps.parmTableCount(sizeTable.RecId);
+
+        return keeps;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotCollectContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Holds the update mode of the size snapshot capture.
+/// </summary>
+[DataContractAttribute]
+public final class SIMSTSizeSnapshotCollectContract
+{
+    private SIMSTSizeUpdateMode updateMode;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmUpdateMode</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute,
+     SysOperationLabelAttribute(literalStr("@SIMSTSize:EnumUpdateMode")),
+     SysOperationHelpTextAttribute(literalStr("@SIMSTSize:EnumUpdateModeHelp"))]
+    public SIMSTSizeUpdateMode parmUpdateMode(SIMSTSizeUpdateMode _updateMode = updateMode)
+    {
+        updateMode = _updateMode;
+        return updateMode;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

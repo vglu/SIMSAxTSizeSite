@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeDailyInterpolation</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Builds SIMSTSizeDailySeries, one row per table per calendar day, from the factual snapshots in
+/// SIMSTSizeSnapshot.
+/// </summary>
+/// <remarks>
+/// Every ActualSnapshot fact becomes an anchor day with RecordSource = Measured.
+/// Consecutive anchors are joined by linear interpolation over the days between them, written as
+/// RecordSource = Interpolated.
+/// Sizes keep two decimals; row counts round to whole rows.
+/// Rows stamped NonHistoricalPlaceholder never become anchors.
+/// </remarks>
+public final class SIMSTSizeDailyInterpolation
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>interpolationMethodTag</Name>
+				<Source><![CDATA[
+    public static str interpolationMethodTag()
+    {
+        return 'linear_between_facts';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>calendarTimeZone</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The time zone whose midnight separates one day from the next in every statistic this module produces.
+    /// </summary>
+    /// <remarks>
+    /// It is always the company (legal entity) time zone; the preferred time zone of the user is
+    /// not consulted.
+    /// Resolve it once per pass and pass it down.
+    /// </remarks>
+    public static Timezone calendarTimeZone()
+    {
+        return DateTimeUtil::getCompanyTimeZone();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>calendarDateFromUtc</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The calendar day a UTC instant belongs to, as the customer counts days.
+    /// </summary>
+    public static TransDate calendarDateFromUtc(utcdatetime _utc, Timezone _tz)
+    {
+        return DateTimeUtil::date(DateTimeUtil::applyTimeZoneOffset(_utc, _tz));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>calendarToday</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Today as the customer counts days, not as UTC counts them.
+    /// </summary>
+    /// <param name = "_tz">The time zone that cuts the days</param>
+    /// <param name = "_now">The moment that decides which day is today; the system time by default</param>
+    /// <returns>The calendar day</returns>
+    public static TransDate calendarToday(Timezone _tz, utcdatetime _now = DateTimeUtil::getSystemDateTime())
+    {
+        return SIMSTSizeDailyInterpolation::calendarDateFromUtc(_now, _tz);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>calendarDayBeginUtc</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The UTC instant at which the given calendar day starts for the customer.
+    /// </summary>
+    /// <remarks>
+    /// The inverse of calendarDateFromUtc, and it has to exist: SIMSTSizeSnapshot.SnapshotDateTime is a
+    /// UTC instant, so "delete the rows belonging to Tuesday" is a UTC range whose edges move
+    /// with the offset. Computing that range in UTC midnights instead deletes a window that is
+    /// the right length but in the wrong place, taking part of Monday and leaving part of
+    /// Tuesday behind.
+    /// </remarks>
+    public static utcdatetime calendarDayBeginUtc(TransDate _day, Timezone _tz)
+    {
+        return DateTimeUtil::removeTimeZoneOffset(DateTimeUtil::newDateTime(_day, 0), _tz);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>calendarStampForDay</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// A UTC instant that provably falls inside the given calendar day for the customer.
+    /// </summary>
+    /// <remarks>
+    /// Today is stamped with the real reading time.
+    /// Any other day is stamped at local noon, the one time of day that no DST transition lands on.
+    /// </remarks>
+    public static utcdatetime calendarStampForDay(TransDate _day, Timezone _tz)
+    {
+        #define.NoonSeconds(43200)
+
+        if (_day == SIMSTSizeDailyInterpolation::calendarToday(_tz))
+        {
+            return DateTimeUtil::getSystemDateTime();
+        }
+
+        return DateTimeUtil::removeTimeZoneOffset(DateTimeUtil::newDateTime(_day, #NoonSeconds), _tz);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>calendarSoftDay</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The calendar day that a reading taken at the given moment is filed under by the Soft mode.
+    /// </summary>
+    /// <param name = "_now">The moment of the reading.</param>
+    /// <param name = "_tz">The calendar time zone.</param>
+    /// <param name = "_cutoffHour">The hour of the day, 0 to 23, before which a reading counts for the previous day.</param>
+    /// <returns>Yesterday when the local hour is before the cutoff hour, today otherwise.</returns>
+    /// <remarks>
+    /// A job that runs shortly after midnight stands for the end of the previous day. A reading taken
+    /// in the afternoon describes today and must not be written as yesterday.
+    /// </remarks>
+    public static TransDate calendarSoftDay(utcdatetime _now, Timezone _tz, int _cutoffHour)
+    {
+        utcdatetime localNow = DateTimeUtil::applyTimeZoneOffset(_now, _tz);
+        TransDate   localDate = DateTimeUtil::date(localNow);
+
+        if (DateTimeUtil::hour(localNow) < _cutoffHour)
+        {
+            return localDate - 1;
+        }
+
+        return localDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>positionRatio</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Where day _d sits on the span from _dOld to _dNew, as a fraction from 0 to 1.
+    /// Returns -1 when the span is not a forward span and interpolation is meaningless.
+    /// </summary>
+    private static real positionRatio(TransDate _d, TransDate _dOld, TransDate _dNew)
+    {
+        real spanDays = _dNew - _dOld;
+
+        if (spanDays <= 0)
+        {
+            return -1;
+        }
+
+        return (_d - _dOld) / spanDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>interpolateSize</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Linear interpolation of a megabyte figure, kept to two decimals.
+    /// </summary>
+    /// <remarks>
+    /// Sizes are not rounded to whole megabytes, so sub-megabyte tables do not read as 0 MB.
+    /// </remarks>
+    private static real interpolateSize(real _vOld, real _vNew, TransDate _d, TransDate _dOld, TransDate _dNew)
+    {
+        real ratio = SIMSTSizeDailyInterpolation::positionRatio(_d, _dOld, _dNew);
+
+        if (ratio < 0)
+        {
+            return _vNew;
+        }
+
+        return decRound(_vOld + (_vNew - _vOld) * ratio, 2);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>interpolateCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Linear interpolation of a row count. Whole rows, so rounded to 0 decimals.
+    /// </summary>
+    private static int64 interpolateCount(int64 _vOld, int64 _vNew, TransDate _d, TransDate _dOld, TransDate _dNew)
+    {
+        real ratio = SIMSTSizeDailyInterpolation::positionRatio(_d, _dOld, _dNew);
+
+        if (ratio < 0)
+        {
+            return _vNew;
+        }
+
+        return any2int64(decRound(_vOld + (_vNew - _vOld) * ratio, 0));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>deleteMeasuredAnchors</Name>
+				<Source><![CDATA[
+    private static void deleteMeasuredAnchors(
+        SysElementName _schema,
+        TableName _tbl,
+        TransDate _dOld,
+        TransDate _dNew)
+    {
+        SIMSTSizeDailySeries row;
+
+        delete_from row
+            where row.SchemaName == _schema
+               && row.TableName == _tbl
+               && row.RecordSource == SIMSTSizeDailyRecordSource::Measured
+               && (row.CalendarDate == _dOld || row.CalendarDate == _dNew);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertMeasuredFromFact</Name>
+				<Source><![CDATA[
+    private static void insertMeasuredFromFact(SIMSTSizeSnapshot _fact, TransDate _calendarDay)
+    {
+        SIMSTSizeDailySeries ds;
+
+        ds.clear();
+        ds.CalendarDate = _calendarDay;
+        ds.SchemaName = _fact.SchemaName;
+        ds.TableName = _fact.TableName;
+        ds.RecordCount = _fact.RecordCount;
+        ds.DataSize = _fact.DataSize;
+        ds.IndexSize = _fact.IndexSize;
+        ds.UnusedSize = _fact.UnusedSize;
+        ds.TotalSize = _fact.TotalSize;
+        ds.RecordSource = SIMSTSizeDailyRecordSource::Measured;
+        ds.InterpolationMethod = '';
+        ds.insert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertInterpolatedDay</Name>
+				<Source><![CDATA[
+    private static void insertInterpolatedDay(
+        SIMSTSizeSnapshot _factOld,
+        SIMSTSizeSnapshot _factNew,
+        TransDate _d,
+        TransDate _dOld,
+        TransDate _dNew)
+    {
+        SIMSTSizeDailySeries ds;
+
+        ds.clear();
+        ds.CalendarDate = _d;
+        ds.SchemaName = _factOld.SchemaName;
+        ds.TableName = _factOld.TableName;
+        ds.RecordCount = SIMSTSizeDailyInterpolation::interpolateCount(_factOld.RecordCount, _factNew.RecordCount, _d, _dOld, _dNew);
+        ds.DataSize = SIMSTSizeDailyInterpolation::interpolateSize(_factOld.DataSize, _factNew.DataSize, _d, _dOld, _dNew);
+        ds.IndexSize = SIMSTSizeDailyInterpolation::interpolateSize(_factOld.IndexSize, _factNew.IndexSize, _d, _dOld, _dNew);
+        ds.UnusedSize = SIMSTSizeDailyInterpolation::interpolateSize(_factOld.UnusedSize, _factNew.UnusedSize, _d, _dOld, _dNew);
+        ds.TotalSize = SIMSTSizeDailyInterpolation::interpolateSize(_factOld.TotalSize, _factNew.TotalSize, _d, _dOld, _dNew);
+        ds.RecordSource = SIMSTSizeDailyRecordSource::Interpolated;
+        ds.InterpolationMethod = SIMSTSizeDailyInterpolation::interpolationMethodTag();
+        ds.insert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fillInteriorDays</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the interpolated days strictly between two consecutive facts. The anchors
+    /// themselves are written by the caller, which owns the walk over the fact sequence.
+    /// </summary>
+    private static void fillInteriorDays(
+        SIMSTSizeSnapshot _factOlder,
+        SIMSTSizeSnapshot _factNewer,
+        TransDate _dOld,
+        TransDate _dNew)
+    {
+        TransDate d;
+
+        if (_dNew <= _dOld + 1)
+        {
+            return;
+        }
+
+        d = _dOld + 1;
+
+        while (d < _dNew)
+        {
+            SIMSTSizeDailyInterpolation::insertInterpolatedDay(_factOlder, _factNewer, d, _dOld, _dNew);
+            d += 1;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>processRegistryRow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Rebuilds the daily series of one table from the day of its oldest stored fact on.
+    /// </summary>
+    /// <remarks>
+    /// The rebuild deletes the days from the oldest stored fact on and replays every fact in order.
+    /// Earlier days stay: the retention cleanup deletes old facts, so those days cannot be rebuilt.
+    /// Running it once or fifty times gives the same result.
+    /// The optional filter decides whether the table is touched at all, but it cannot narrow the rebuild.
+    /// </remarks>
+    public static void processRegistryRow(SIMSTSizeTable _reg, TransDate _filterFrom, TransDate _filterTo, Timezone _tz)
+    {
+        SIMSTSizeDailySeries    stale;
+        SIMSTSizeSnapshot           fact;
+        SIMSTSizeSnapshot           prevFact;
+        TransDate               dCur;
+        TransDate               dPrev;
+        TransDate               dFirst;
+        TransDate               dLast;
+        boolean                 havePrev;
+        boolean                 filterActive;
+
+        select firstonly SnapshotDateTime, RecId from fact
+            order by SnapshotDateTime asc
+            where fact.SchemaName  == _reg.SchemaName
+               && fact.TableName     == _reg.TableName
+               && fact.MeasureKind == SIMSTSizeMeasureKind::ActualSnapshot;
+
+        if (!fact.RecId)
+        {
+            return;
+        }
+
+        dFirst = SIMSTSizeDailyInterpolation::calendarDateFromUtc(fact.SnapshotDateTime, _tz);
+
+        filterActive = (_filterFrom != dateNull() && _filterTo != dateNull());
+
+        if (filterActive && _filterFrom > _filterTo)
+        {
+            return;
+        }
+
+        if (filterActive)
+        {
+            select maxof(SnapshotDateTime) from fact
+                where fact.SchemaName  == _reg.SchemaName
+                   && fact.TableName     == _reg.TableName
+                   && fact.MeasureKind == SIMSTSizeMeasureKind::ActualSnapshot;
+
+            dLast = SIMSTSizeDailyInterpolation::calendarDateFromUtc(fact.SnapshotDateTime, _tz);
+
+            if (dLast == dateNull() || dLast < _filterFrom || dFirst > _filterTo)
+            {
+                return;
+            }
+        }
+
+        delete_from stale
+            where stale.SchemaName == _reg.SchemaName
+               && stale.TableName    == _reg.TableName
+               && stale.CalendarDate >= dFirst;
+
+        while select fact
+            order by SnapshotDateTime asc
+            where fact.SchemaName  == _reg.SchemaName
+               && fact.TableName     == _reg.TableName
+               && fact.MeasureKind == SIMSTSizeMeasureKind::ActualSnapshot
+        {
+            // The series carries the spelling of the registry, not the database spelling of the stored row.
+            fact.TableName = _reg.TableName;
+            dCur = SIMSTSizeDailyInterpolation::calendarDateFromUtc(fact.SnapshotDateTime, _tz);
+
+            // A same-day duplicate is the later reading in ascending order, and the later reading wins.
+            if (havePrev && dCur == dPrev)
+            {
+                SIMSTSizeDailyInterpolation::deleteMeasuredAnchors(_reg.SchemaName, _reg.TableName, dCur, dCur);
+                SIMSTSizeDailyInterpolation::insertMeasuredFromFact(fact, dCur);
+                prevFact.data(fact);
+                continue;
+            }
+
+            SIMSTSizeDailyInterpolation::insertMeasuredFromFact(fact, dCur);
+
+            if (havePrev)
+            {
+                SIMSTSizeDailyInterpolation::fillInteriorDays(prevFact, fact, dPrev, dCur);
+            }
+
+            // A copy, not an alias: the next fetch overwrites fact, and an alias would flatten the line.
+            prevFact.data(fact);
+            dPrev    = dCur;
+            havePrev = true;
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

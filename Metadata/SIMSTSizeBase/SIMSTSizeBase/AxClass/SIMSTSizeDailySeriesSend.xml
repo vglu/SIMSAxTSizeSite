@@ -1,0 +1,454 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeDailySeriesSend</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+using System.Net.Http;
+
+/// <summary>
+/// POSTs SIMSTSizeDailySeries to the portal route /api/statistics/daily in chunks.
+/// It requires SendDailySeries = Yes, PortalUrl and PortalApiKey, as SIMSTSizeSnapshotSend does.
+/// DailySeriesWindowDays bounds how far back each run reaches; 0 or empty sends the whole series.
+/// Started by SIMSTSizeDailySeriesSendController from the menu or a batch recurrence, or after the daily series is rebuilt.
+/// </summary>
+class SIMSTSizeDailySeriesSend extends SysOperationServiceBase
+{
+    #define.MaxSeriesPerChunk(2000)
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>escapeJsonStr</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Escapes a text for use inside a JSON string.
+    /// Quote, backslash and the short control escapes are escaped; other control characters become four-digit unicode escapes.
+    /// </summary>
+    /// <param name = "_value">The text to escape.</param>
+    /// <returns>The text that can sit between the quotes of a JSON string.</returns>
+    public static str escapeJsonStr(str _value)
+    {
+        const int CodeBackspace = 8;
+        const int CodeTab = 9;
+        const int CodeLineFeed = 10;
+        const int CodeFormFeed = 12;
+        const int CodeCarriageReturn = 13;
+        const int CodeQuote = 34;
+        const int CodeBackslash = 92;
+        const int FirstPrintableCode = 32;
+        const int HexBase = 16;
+        const str HexDigits = '0123456789abcdef';
+
+        str backslash = '\\';
+        str escaped;
+        str character;
+        int position;
+        int code;
+
+        for (position = 1; position <= strLen(_value); position++)
+        {
+            character = subStr(_value, position, 1);
+            code = char2num(character, 1);
+
+            switch (code)
+            {
+                case CodeQuote:
+                    escaped += backslash + '"';
+                    break;
+
+                case CodeBackslash:
+                    escaped += backslash + backslash;
+                    break;
+
+                case CodeBackspace:
+                    escaped += backslash + 'b';
+                    break;
+
+                case CodeTab:
+                    escaped += backslash + 't';
+                    break;
+
+                case CodeLineFeed:
+                    escaped += backslash + 'n';
+                    break;
+
+                case CodeFormFeed:
+                    escaped += backslash + 'f';
+                    break;
+
+                case CodeCarriageReturn:
+                    escaped += backslash + 'r';
+                    break;
+
+                default:
+                    if (code < FirstPrintableCode)
+                    {
+                        escaped += backslash + 'u00'
+                            + subStr(HexDigits, (code div HexBase) + 1, 1)
+                            + subStr(HexDigits, (code mod HexBase) + 1, 1);
+                    }
+                    else
+                    {
+                        escaped += character;
+                    }
+            }
+        }
+
+        return escaped;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>normalizeBaseUrl</Name>
+				<Source><![CDATA[
+    private static str normalizeBaseUrl(str _url)
+    {
+        str u;
+        int len;
+
+        u = strRTrim(strLTrim(_url));
+        len = strLen(u);
+
+        if (len > 0 && subStr(u, len, 1) == '/')
+        {
+            u = subStr(u, 1, len - 1);
+        }
+
+        return u;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isoCalendarDate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// calendarDate for JSON: YYYY-MM-DD from SIMSTSizeDailySeries.CalendarDate (calendar day already aligned when rows were built).
+    /// </summary>
+    private static str isoCalendarDate(TransDate _d)
+    {
+        int y;
+        int mo;
+        int dy;
+        str ms;
+        str ds;
+
+        y = year(_d);
+        mo = mthOfYr(_d);
+        dy = dayOfMth(_d);
+        ms = int2str(mo);
+        ds = int2str(dy);
+
+        if (mo < 10)
+        {
+            ms = '0' + ms;
+        }
+
+        if (dy < 10)
+        {
+            ds = '0' + ds;
+        }
+
+        return int2str(y) + '-' + ms + '-' + ds;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>recordSourceLiteral</Name>
+				<Source><![CDATA[
+    private static str recordSourceLiteral(SIMSTSizeDailyRecordSource _src)
+    {
+        if (_src == SIMSTSizeDailyRecordSource::Measured)
+        {
+            return 'measured';
+        }
+
+        return 'interpolated';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>seriesRowJson</Name>
+				<Source><![CDATA[
+    private static str seriesRowJson(SIMSTSizeDailySeries _r)
+    {
+        str row;
+        str interpPart;
+
+        row = '{';
+        row += '"tableName":"' + SIMSTSizeDailySeriesSend::escapeJsonStr(SIMSTSizeSnapshotSend::qualifiedTableName(_r.SchemaName, _r.TableName)) + '"';
+        row += ',"calendarDate":"' + SIMSTSizeDailySeriesSend::isoCalendarDate(_r.CalendarDate) + '"';
+        row += ',"recordCount":' + int642str(_r.RecordCount);
+        row += ',"dataSizeMB":' + SIMSTSizeSnapshotSend::jsonNum(_r.DataSize);
+        row += ',"indexSizeMB":' + SIMSTSizeSnapshotSend::jsonNum(_r.IndexSize);
+        row += ',"totalSizeMB":' + SIMSTSizeSnapshotSend::jsonNum(_r.TotalSize);
+        row += ',"recordSource":"' + SIMSTSizeDailySeriesSend::recordSourceLiteral(_r.RecordSource) + '"';
+
+        if (strLen(strRTrim(_r.InterpolationMethod)))
+        {
+            interpPart = '"interpolationMethod":"' + SIMSTSizeDailySeriesSend::escapeJsonStr(_r.InterpolationMethod) + '"';
+        }
+        else
+        {
+            interpPart = '"interpolationMethod":null';
+        }
+
+        row += ',' + interpPart;
+        row += '}';
+
+        return row;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sendWindowStart</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// First calendar day to include. dateNull() when the operator asked for everything.
+    /// </summary>
+    /// <remarks>
+    /// A window of N days means the last N days including today, so 1 is today alone and 90 is
+    /// a quarter, as an operator reads a field labeled "days". dateNull()
+    /// needs no special case downstream: it is 1900-01-01, and no series row predates it.
+    /// </remarks>
+    private static TransDate sendWindowStart(int _days, Timezone _tz)
+    {
+        if (_days <= 0)
+        {
+            return dateNull();
+        }
+
+        return SIMSTSizeDailyInterpolation::calendarToday(_tz) - _days + 1;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collectSeriesRowStrings</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Collects the rows this run sends: rows inside the send window of tables the customer has not excluded.
+    /// </summary>
+    /// <remarks>
+    /// DailySeriesWindowDays bounds the window, so a nightly run does not send the whole history again;
+    /// 0 or empty sends everything, as a first backfill needs. The join to SIMSTSizeTable keeps a table
+    /// marked SkipFromStatistics inside the customer's system, also when its series rows were built
+    /// before the mark.
+    /// </remarks>
+    private static container collectSeriesRowStrings(TransDate _sendFrom)
+    {
+        container               rows;
+        SIMSTSizeDailySeries    r;
+        SIMSTSizeTable          st;
+
+        while select r
+            order by SchemaName, TableName, CalendarDate
+            where r.CalendarDate >= _sendFrom
+        exists join st
+            where st.SchemaName == r.SchemaName
+               && st.TableName == r.TableName
+               && st.SkipFromStatistics == NoYes::No
+        {
+            rows += SIMSTSizeDailySeriesSend::seriesRowJson(r);
+        }
+
+        return rows;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>chunkSeriesJsonArrays</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Splits the row strings into JSON arrays of at most MaxSeriesPerChunk rows each.
+    /// </summary>
+    /// <param name = "_rowStrings">One JSON object per series row.</param>
+    /// <returns>One JSON array text per chunk; empty when there are no rows.</returns>
+    public static container chunkSeriesJsonArrays(container _rowStrings)
+    {
+        container outChunks;
+        int total = conLen(_rowStrings);
+        int i;
+        int k;
+        str chunk;
+        str oneRow;
+
+        if (!total)
+        {
+            return outChunks;
+        }
+
+        i = 1;
+
+        while (i <= total)
+        {
+            chunk = '[';
+            k = 0;
+
+            while (k < #MaxSeriesPerChunk && i <= total)
+            {
+                oneRow = conPeek(_rowStrings, i);
+
+                if (k > 0)
+                {
+                    chunk += ',';
+                }
+
+                chunk += oneRow;
+                k++;
+                i++;
+            }
+
+            chunk += ']';
+            outChunks += chunk;
+        }
+
+        return outChunks;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>buildDailyPayloadBody</Name>
+				<Source><![CDATA[
+    private static str buildDailyPayloadBody(str _apiKey, str _seriesArrayJson)
+    {
+        str body;
+
+        body = '{';
+        body += '"apiKey":"' + SIMSTSizeDailySeriesSend::escapeJsonStr(_apiKey) + '"';
+        body += ',"series":' + _seriesArrayJson;
+        body += '}';
+
+        return body;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>send</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sends the daily series in chunked POSTs, bounded by DailySeriesWindowDays.
+    /// Tables that the customer excluded are not sent.
+    /// </summary>
+    public void send()
+    {
+        SIMSTSizeParameters         sizeParams = SIMSTSizeParameters::find();
+        str                         baseUrl = sizeParams.PortalUrl;
+        str                         apiKey = sizeParams.portalApiKey();
+        str                         fullUrl;
+        container                   rowStrings;
+        container                   chunks;
+        int                         idx;
+        int                         max;
+        int                         totalRows;
+        int                         sentRows;
+        int                         chunkRows;
+        str                         body;
+        SIMSTSizePortalResponse     response;
+        Timezone                    calendarTz;
+        TransDate                   sendFrom;
+
+        if (sizeParams.SendDailySeries != NoYes::Yes)
+        {
+            info("@SIMSTSize:InfoDailySendDisabled");
+            return;
+        }
+
+        if (!strLen(strRTrim(baseUrl)) || !sizeParams.hasPortalApiKey())
+        {
+            SIMSTSizeSendLog::refuseRun(SIMSTSizeSendKind::DailySeries, "@SIMSTSize:ErrorPortalNotConfigured");
+            return;
+        }
+
+        if (!strLen(strRTrim(apiKey)))
+        {
+            SIMSTSizeSendLog::refuseRun(SIMSTSizeSendKind::DailySeries, "@SIMSTSize:ErrorPortalKeyUnreadable");
+            return;
+        }
+
+        if (!SIMSFndOutboundGate::isOutboundAllowed(SIMSTSizeOutboundChannel::ChannelIdValue))
+        {
+            SIMSTSizeSendLog::refuseRun(SIMSTSizeSendKind::DailySeries, strFmt("@SIMSTSize:ErrorOutboundBlocked",
+                enum2Str(SIMSFndOutboundGate::decide(SIMSTSizeOutboundChannel::ChannelIdValue))));
+            return;
+        }
+
+        baseUrl = SIMSTSizeDailySeriesSend::normalizeBaseUrl(baseUrl);
+
+        if (!SIMSTSizePortalClient::isAddressAllowed(baseUrl))
+        {
+            SIMSTSizeSendLog::refuseRun(SIMSTSizeSendKind::DailySeries, "@SIMSTSize:ErrorPortalUrlNotSecure");
+            return;
+        }
+        fullUrl = baseUrl + '/api/statistics/daily';
+
+        calendarTz = SIMSTSizeDailyInterpolation::calendarTimeZone();
+        sendFrom   = SIMSTSizeDailySeriesSend::sendWindowStart(sizeParams.DailySeriesWindowDays, calendarTz);
+
+        rowStrings = SIMSTSizeDailySeriesSend::collectSeriesRowStrings(sendFrom);
+        totalRows  = conLen(rowStrings);
+
+        if (!totalRows)
+        {
+            if (sendFrom != dateNull())
+            {
+                info(strFmt("@SIMSTSize:InfoNoRowsInWindow", sendFrom));
+            }
+            else
+            {
+                info("@SIMSTSize:InfoNoDailySeries");
+            }
+
+            return;
+        }
+
+        chunks = SIMSTSizeDailySeriesSend::chunkSeriesJsonArrays(rowStrings);
+        max = conLen(chunks);
+
+        for (idx = 1; idx <= max; idx++)
+        {
+            str seriesPart = conPeek(chunks, idx);
+
+            body     = SIMSTSizeDailySeriesSend::buildDailyPayloadBody(apiKey, seriesPart);
+            response = SIMSTSizePortalClient::postJson(fullUrl, body);
+
+            info(strFmt("@SIMSTSize:InfoDailyPostProgress", idx, max, response.parmStatusCode()));
+
+            if (!response.isSuccess())
+            {
+                SIMSTSizeSendLog::recordRun(SIMSTSizeSendKind::DailySeries, sentRows, idx, response);
+
+                throw error(SIMSTSizePortalClient::failureMessage(response));
+            }
+
+            chunkRows = min(#MaxSeriesPerChunk, totalRows - (idx - 1) * #MaxSeriesPerChunk);
+            sentRows += chunkRows;
+        }
+
+        SIMSTSizeSendLog::recordRun(SIMSTSizeSendKind::DailySeries, sentRows, max, response);
+
+        info(strFmt("@SIMSTSize:InfoDailySeriesSent", sentRows, max));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    static SIMSTSizeDailySeriesSend construct()
+    {
+        return new SIMSTSizeDailySeriesSend();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,472 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeSnapshotSend</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+using System.Net.Http;
+
+/// <summary>
+/// Builds the statistics JSON of the portal and POSTs it to /api/statistics.
+/// SIMSTSizeParameters: PortalUrl (base URL, no trailing slash required), PortalApiKey.
+/// Started by SIMSTSizeSnapshotSendController, which asks the operator for the snapshot label.
+/// </summary>
+internal final class SIMSTSizeSnapshotSend
+{
+    #define.MaxTablesPerChunk(2000)
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>contractLabel</Name>
+				<Source><![CDATA[
+    /// <summary>
+    ///    Maps the enum onto the string the portal contract expects.
+    /// </summary>
+    /// <remarks>
+    ///    The wire format is lower case and fixed by statisticsPayloadSchema on the site.
+    ///    Keeping the mapping here lets the rest of the model speak in enum values.
+    /// </remarks>
+    public static str contractLabel(SIMSTSizeSnapshotLabel _label)
+    {
+        switch (_label)
+        {
+            case SIMSTSizeSnapshotLabel::Before:
+                return 'before';
+
+            case SIMSTSizeSnapshotLabel::After:
+                return 'after';
+
+            default:
+                return 'periodic';
+        }
+    }
+]]></Source>
+			</Method>
+			<Method>
+				<Name>escapeJsonStr</Name>
+				<Source><![CDATA[
+    private static str escapeJsonStr(str _value)
+    {
+        return SIMSTSizeDailySeriesSend::escapeJsonStr(_value);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pad2</Name>
+				<Source><![CDATA[
+    private static str pad2(int _v)
+    {
+        if (_v < 10)
+        {
+            return '0' + int2str(_v);
+        }
+
+        return int2str(_v);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isoUtcFromDateTime</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// collectedAt for the JSON payload, derived from the measured slice rather than
+    /// from the send time. This makes the timestamp the snapshot's identity on the
+    /// site: re-sending a slice upserts the same rows instead of registering a second
+    /// snapshot that happens to hold identical numbers.
+    /// </summary>
+    private static str isoUtcFromDateTime(utcdatetime _dt)
+    {
+        TransDate   d;
+        int         secondsOfDay;
+        int         hh;
+        int         mi;
+        int         ss;
+
+        d = DateTimeUtil::date(_dt);
+        secondsOfDay = DateTimeUtil::time(_dt);
+
+        hh = secondsOfDay div 3600;
+        mi = (secondsOfDay mod 3600) div 60;
+        ss = secondsOfDay mod 60;
+
+        return int2str(year(d))
+             + '-' + SIMSTSizeSnapshotSend::pad2(mthOfYr(d))
+             + '-' + SIMSTSizeSnapshotSend::pad2(dayOfMth(d))
+             + 'T' + SIMSTSizeSnapshotSend::pad2(hh)
+             + ':' + SIMSTSizeSnapshotSend::pad2(mi)
+             + ':' + SIMSTSizeSnapshotSend::pad2(ss)
+             + 'Z';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>jsonNum</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Formats a megabyte figure as a JSON number: dot decimal separator, no thousand
+    /// separator, no padding.
+    /// </summary>
+    /// <remarks>
+    /// The fraction is kept, so a 0.6 MB table is not sent as 0. The separator arguments of num2str
+    /// are fixed to dot and none, because JSON does not follow the locale of the user.
+    /// </remarks>
+    public static str jsonNum(real _value)
+    {
+        return strRem(num2str(_value, 0, 2, 2, 0), ' ');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>qualifiedTableName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The name a table is reported under on the site.
+    /// </summary>
+    /// <remarks>
+    /// The site keys statistics on the table name alone, and a name is only unique within a
+    /// schema; without the schema, a table of another schema with the same name would overwrite
+    /// the first one. Everything outside dbo is therefore schema-qualified. dbo itself is left bare: it holds every application table, and
+    /// prefixing all of them would make the site unreadable to buy nothing.
+    /// </remarks>
+    public static str qualifiedTableName(str _schema, str _tableName)
+    {
+        str schema = strLwr(strRTrim(strLTrim(_schema)));
+
+        if (!strLen(schema) || schema == 'dbo')
+        {
+            return _tableName;
+        }
+
+        return schema + '.' + _tableName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>normalizeBaseUrl</Name>
+				<Source><![CDATA[
+    public static str normalizeBaseUrl(str _url)
+    {
+        str u;
+        int len;
+
+        u = strRTrim(strLTrim(_url));
+        len = strLen(u);
+
+        if (len > 0 && subStr(u, len, 1) == '/')
+        {
+            u = subStr(u, 1, len - 1);
+        }
+
+        return u;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>approxMonthsFromMinDateTime</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Approximate age in months from earliest row CreatedDateTime (calendar days / 30).
+    /// </summary>
+    private static int approxMonthsFromMinDateTime(utcdatetime _minDt)
+    {
+        TransDate dMin;
+        TransDate dNow;
+        int days;
+
+        if (!_minDt)
+        {
+            return 0;
+        }
+
+        dMin = DateTimeUtil::date(_minDt);
+        dNow = DateTimeUtil::date(DateTimeUtil::getSystemDateTime());
+        days = dNow - dMin;
+
+        if (days < 0)
+        {
+            return 0;
+        }
+
+        return days div 30;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rowJson</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Builds the JSON of one row.
+    /// The registry buffer comes from the join of the caller, so no select runs per table.
+    /// </summary>
+    private static str rowJson(SIMSTSizeSnapshotAsOfTmp _d, SIMSTSizeTable _st)
+    {
+        str row;
+        int months;
+
+        row = '{';
+        row += '"tableName":"' + SIMSTSizeSnapshotSend::escapeJsonStr(SIMSTSizeSnapshotSend::qualifiedTableName(_d.SchemaName, _d.TableName)) + '"';
+        row += ',"recordCount":' + int642str(_d.RecordCount);
+        row += ',"dataSizeMB":' + SIMSTSizeSnapshotSend::jsonNum(_d.DataSize);
+        row += ',"indexSizeMB":' + SIMSTSizeSnapshotSend::jsonNum(_d.IndexSize);
+        row += ',"totalSizeMB":' + SIMSTSizeSnapshotSend::jsonNum(_d.TotalSize);
+
+        if (_st.FirstRecordDateTime)
+        {
+            months = SIMSTSizeSnapshotSend::approxMonthsFromMinDateTime(_st.FirstRecordDateTime);
+            row += ',"dataAgeMonths":' + int2str(months);
+        }
+
+        row += '}';
+
+        return row;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collectRowStrings</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Rows leaving the customer's system for the site.
+    ///
+    /// They are the size of every tracked table at the capture, whether the capture stored a row
+    /// for the table or an earlier capture did.
+    ///
+    /// The rows come from the registry join of SIMSTSizeSnapshotAsOf, which is the privacy boundary:
+    /// the registry holds only tables above the row-count threshold that the customer has not
+    /// marked SkipFromStatistics. Without it, excluded tables - whose names identify custom and ISV
+    /// modules - were uploaded anyway, and the totals covered a different population than the UI showed.
+    ///
+    /// The ordering makes chunk boundaries reproducible between runs.
+    /// </summary>
+    private static container collectRowStrings(utcdatetime _sliceTs)
+    {
+        container                   rows;
+        SIMSTSizeSnapshotAsOfTmp    d;
+        SIMSTSizeTable              st;
+
+        SIMSTSizeSnapshotAsOf::fillTables(d, _sliceTs, false);
+
+        while select d
+            order by SchemaName, TableName
+        {
+            st = SIMSTSizeTable::find(d.SchemaName, d.TableName);
+            rows += SIMSTSizeSnapshotSend::rowJson(d, st);
+        }
+
+        return rows;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>chunkTableJsonArrays</Name>
+				<Source><![CDATA[
+    private static container chunkTableJsonArrays(container _rowStrings)
+    {
+        container   outChunks;
+        int         total = conLen(_rowStrings);
+        int         i;
+        int         k;
+        str         chunk;
+        str         oneRow;
+
+        if (!total)
+        {
+            return outChunks;
+        }
+
+        i = 1;
+
+        while (i <= total)
+        {
+            chunk = '[';
+            k = 0;
+
+            while (k < #MaxTablesPerChunk && i <= total)
+            {
+                oneRow = conPeek(_rowStrings, i);
+
+                if (k > 0)
+                {
+                    chunk += ',';
+                }
+
+                chunk += oneRow;
+                k++;
+                i++;
+            }
+
+            chunk += ']';
+            outChunks += chunk;
+        }
+
+        return outChunks;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>latestSliceTimestamp</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The newest measured capture; the null value when none was taken.
+    /// </summary>
+    private static utcdatetime latestSliceTimestamp()
+    {
+        return SIMSTSizeSnapshotAsOf::latestCapture();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>buildPayloadBody</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// chunkIndex / chunkCount are how the site knows these requests are one snapshot.
+    /// Every chunk carries the same collectedAt; the site compares before against after
+    /// only when chunkIndex reaches chunkCount, and then over the whole snapshot.
+    /// Without them each chunk would look like a complete snapshot of its own.
+    /// </summary>
+    private static str buildPayloadBody(
+        str _apiKey,
+        str _snapshotLabel,
+        str _collectedAtIso,
+        str _tablesArrayJson,
+        int _chunkIndex,
+        int _chunkCount)
+    {
+        str body;
+
+        body = '{';
+        body += '"apiKey":"' + SIMSTSizeSnapshotSend::escapeJsonStr(_apiKey) + '"';
+        body += ',"snapshotLabel":"' + _snapshotLabel + '"';
+        body += ',"collectedAt":"' + _collectedAtIso + '"';
+        body += ',"chunkIndex":' + int2str(_chunkIndex);
+        body += ',"chunkCount":' + int2str(_chunkCount);
+        body += ',"tables":' + _tablesArrayJson;
+        body += '}';
+
+        return body;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>runForSnapshotLabel</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sends statistics for the latest data slice. Snapshot label: periodic | before | after.
+    /// </summary>
+    public static void runForSnapshotLabel(str _snapshotLabel)
+    {
+        SIMSTSizeParameters     params = SIMSTSizeParameters::find();
+        str                     baseUrl = params.PortalUrl;
+        str                     apiKey = params.portalApiKey();
+        str                     snap;
+        str                     collectedAt;
+        utcdatetime             sliceTs;
+        container               rowStrings;
+        container               chunks;
+        int                     idx;
+        int                     max;
+        str                     fullUrl;
+        str                     body;
+        int                     sentRows;
+        int                     chunkRows;
+        SIMSTSizePortalResponse response;
+
+        snap = strLwr(strRTrim(strLTrim(_snapshotLabel)));
+
+        if (snap != 'before' && snap != 'after' && snap != 'periodic')
+        {
+            snap = 'periodic';
+        }
+
+        if (!strLen(strRTrim(baseUrl)) || !params.hasPortalApiKey())
+        {
+            SIMSTSizeSendLog::refuseRun(SIMSTSizeSendKind::Snapshot, "@SIMSTSize:ErrorPortalNotConfigured");
+            return;
+        }
+
+        if (!strLen(strRTrim(apiKey)))
+        {
+            SIMSTSizeSendLog::refuseRun(SIMSTSizeSendKind::Snapshot, "@SIMSTSize:ErrorPortalKeyUnreadable");
+            return;
+        }
+
+        if (!SIMSFndOutboundGate::isOutboundAllowed(SIMSTSizeOutboundChannel::ChannelIdValue))
+        {
+            SIMSTSizeSendLog::refuseRun(SIMSTSizeSendKind::Snapshot, strFmt("@SIMSTSize:ErrorOutboundBlocked",
+                enum2Str(SIMSFndOutboundGate::decide(SIMSTSizeOutboundChannel::ChannelIdValue))));
+            return;
+        }
+
+        baseUrl = SIMSTSizeSnapshotSend::normalizeBaseUrl(baseUrl);
+
+        if (!SIMSTSizePortalClient::isAddressAllowed(baseUrl))
+        {
+            SIMSTSizeSendLog::refuseRun(SIMSTSizeSendKind::Snapshot, "@SIMSTSize:ErrorPortalUrlNotSecure");
+            return;
+        }
+        fullUrl = baseUrl + '/api/statistics';
+
+        sliceTs = SIMSTSizeSnapshotSend::latestSliceTimestamp();
+
+        if (!sliceTs)
+        {
+            info("@SIMSTSize:InfoNoSnapshots");
+            return;
+        }
+
+        // The time of the measured slice identifies the snapshot on the site, so a re-send updates the same rows.
+        collectedAt = SIMSTSizeSnapshotSend::isoUtcFromDateTime(sliceTs);
+
+        rowStrings = SIMSTSizeSnapshotSend::collectRowStrings(sliceTs);
+
+        if (!conLen(rowStrings))
+        {
+            info("@SIMSTSize:InfoNoRowsForSlice");
+            return;
+        }
+
+        chunks = SIMSTSizeSnapshotSend::chunkTableJsonArrays(rowStrings);
+        max = conLen(chunks);
+
+        for (idx = 1; idx <= max; idx++)
+        {
+            str tablesPart = conPeek(chunks, idx);
+
+            body     = SIMSTSizeSnapshotSend::buildPayloadBody(apiKey, snap, collectedAt, tablesPart, idx, max);
+            response = SIMSTSizePortalClient::postJson(fullUrl, body);
+
+            info(strFmt("@SIMSTSize:InfoPostProgress", idx, max, response.parmStatusCode()));
+
+            if (!response.isSuccess())
+            {
+                SIMSTSizeSendLog::recordRun(SIMSTSizeSendKind::Snapshot, sentRows, idx, response);
+
+                throw error(SIMSTSizePortalClient::failureMessage(response));
+            }
+
+            chunkRows = min(#MaxTablesPerChunk, conLen(rowStrings) - (idx - 1) * #MaxTablesPerChunk);
+            sentRows += chunkRows;
+        }
+
+        SIMSTSizeSendLog::recordRun(SIMSTSizeSendKind::Snapshot, sentRows, max, response);
+
+        info(strFmt("@SIMSTSize:InfoSnapshotSent", sentRows, max));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

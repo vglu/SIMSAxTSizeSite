@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeIPortalTransport</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A transport that answers the requests of the portal client in place of HTTP; tests give a stub.
+/// </summary>
+public interface SIMSTSizeIPortalTransport
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>post</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Answers one POST of a JSON body.
+    /// </summary>
+    /// <param name = "_fullUrl">The full address of the portal route.</param>
+    /// <param name = "_jsonBody">The JSON body.</param>
+    /// <returns>The answer, or the reason none arrived.</returns>
+    public SIMSTSizePortalResponse post(str _fullUrl, str _jsonBody)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getStatus</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Answers one GET that reads only the status line.
+    /// </summary>
+    /// <param name = "_fullUrl">The full address of a public portal route.</param>
+    /// <returns>The status, or the reason none arrived.</returns>
+    public SIMSTSizePortalResponse getStatus(str _fullUrl)
+    {
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

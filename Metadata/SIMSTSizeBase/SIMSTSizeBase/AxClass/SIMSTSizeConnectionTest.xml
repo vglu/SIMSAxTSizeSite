@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeConnectionTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Checks that the portal address in the parameters answers, from the Table size parameters page.
+/// </summary>
+/// <remarks>
+/// Only reachability is tested, against a public route. The portal has no request that checks an API key
+/// without also recording an ingest failure under the project, so the key is verified by the first send.
+/// </remarks>
+final class SIMSTSizeConnectionTest
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Asks the portal for the status of its public recommendations feed and reports it.
+    /// </summary>
+    /// <remarks>The test sends no key and no data, so it needs no key and no confirmed environment.</remarks>
+    public static void run()
+    {
+        SIMSTSizeParameters     params = SIMSTSizeParameters::find();
+        str                     baseUrl = SIMSTSizeSnapshotSend::normalizeBaseUrl(params.PortalUrl);
+        SIMSTSizePortalResponse response;
+
+        if (!strLen(baseUrl))
+        {
+            SIMSTSizeSendLog::failRun(SIMSTSizeSendKind::ConnectionTest, "@SIMSTSize:ErrorPortalUrlMissingForTest");
+        }
+
+        if (!SIMSTSizePortalClient::isAddressAllowed(baseUrl))
+        {
+            SIMSTSizeSendLog::failRun(SIMSTSizeSendKind::ConnectionTest, "@SIMSTSize:ErrorPortalUrlNotSecure");
+        }
+
+        response = SIMSTSizePortalClient::getStatus(baseUrl + '/api/recommendations/feed');
+
+        SIMSTSizeSendLog::recordRun(SIMSTSizeSendKind::ConnectionTest, 0, 1, response);
+
+        if (!response.isSuccess())
+        {
+            throw error(SIMSTSizePortalClient::failureMessage(response));
+        }
+
+        info(strFmt("@SIMSTSize:InfoPortalReachable", response.parmStatusCode(), response.parmDurationMs()));
+
+        if (!params.hasPortalApiKey())
+        {
+            info("@SIMSTSize:InfoPortalSendingOff");
+        }
+        else
+        {
+            info("@SIMSTSize:InfoPortalKeyCheckedOnSend");
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    public static void main(Args _args)
+    {
+        SIMSTSizeConnectionTest::run();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

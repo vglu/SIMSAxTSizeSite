@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeDataAgeRefreshService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Stores the oldest creation time of every registry table that has one, over all companies.
+/// One direct SQL statement reads each table.
+/// </summary>
+public class SIMSTSizeDataAgeRefreshService extends SysOperationServiceBase
+{
+    private const str OldestRowStatement = 'SELECT MIN(CREATEDDATETIME) FROM [%1].[%2]';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>refresh</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Refreshes the oldest-record time of the registry tables and tells the user how many were read.
+    /// </summary>
+    public void refresh()
+    {
+        SIMSTSizeTable  registry;
+        SqlDictionary   sqlDictionary;
+        utcdatetime     oldestRow;
+        int             refreshed;
+        int             failed;
+        int             infologStart;
+
+        while select SchemaName, TableName from registry
+            where registry.HasCreatedDateTime == NoYes::Yes
+            join sqlName from sqlDictionary
+            where sqlDictionary.name == registry.TableName
+               && sqlDictionary.fieldId == 0
+        {
+            infologStart = infologLine();
+
+            try
+            {
+                oldestRow = this.oldestRow(registry.SchemaName, sqlDictionary.sqlName);
+            }
+            catch (Exception::Error)
+            {
+                infolog.clear(infologStart);
+                failed++;
+                continue;
+            }
+
+            this.storeOldestRow(registry.SchemaName, registry.TableName, oldestRow);
+            refreshed++;
+        }
+
+        info(strFmt("@SIMSTSize:InfoDataAgeRefreshed", refreshed, failed));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>oldestRow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the earliest creation time of one table over all companies; the null date-time when the table is empty.
+    /// </summary>
+    private utcdatetime oldestRow(SysElementName _schemaName, SysElementName _sqlName)
+    {
+        Connection  connection = new Connection();
+        Statement   statement = connection.createStatement();
+        ResultSet   resultSet;
+        utcdatetime oldestRow = utcDateTimeNull();
+
+        resultSet = statement.executeQueryWithParameters(
+            strFmt(OldestRowStatement, SIMSTSizeDataAgeRefreshService::quoteIdentifier(_schemaName), SIMSTSizeDataAgeRefreshService::quoteIdentifier(_sqlName)),
+            SqlParams::create());
+
+        if (resultSet.next())
+        {
+            oldestRow = resultSet.getDateTime(1);
+        }
+
+        resultSet.close();
+        statement.close();
+
+        return oldestRow;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>storeOldestRow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the oldest-record time to the registry row of one table.
+    /// </summary>
+    private void storeOldestRow(SysElementName _schemaName, TableName _tableName, utcdatetime _oldestRow)
+    {
+        SIMSTSizeTable registry;
+
+        registry.skipDataMethods(true);
+        registry.skipEvents(true);
+        registry.skipDatabaseLog(true);
+
+        ttsbegin;
+
+        update_recordset registry
+            setting FirstRecordDateTime = _oldestRow
+            where registry.SchemaName == _schemaName
+               && registry.TableName == _tableName;
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>quoteIdentifier</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Escapes the closing bracket so that a name can sit inside a bracketed SQL identifier.
+    /// </summary>
+    private static str quoteIdentifier(str _name)
+    {
+        return strReplace(_name, ']', ']]');
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

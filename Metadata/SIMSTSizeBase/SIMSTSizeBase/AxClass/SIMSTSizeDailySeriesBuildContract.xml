@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeDailySeriesBuildContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Holds the limits of a daily size series rebuild and whether the result is sent to the portal.
+/// </summary>
+[DataContractAttribute]
+public final class SIMSTSizeDailySeriesBuildContract implements SysOperationValidatable
+{
+    private TransDate   fromDate;
+    private TransDate   toDate;
+    private NoYesId     sendToSiteAfterFill;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+        sendToSiteAfterFill = NoYes::No;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeDailySeriesBuildContract construct()
+    {
+        return new SIMSTSizeDailySeriesBuildContract();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFromDate</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute,
+     SysOperationLabelAttribute(literalStr("@SIMSTSize:DialogLimitFrom"))]
+    public TransDate parmFromDate(TransDate _fromDate = fromDate)
+    {
+        fromDate = _fromDate;
+        return fromDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmToDate</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute,
+     SysOperationLabelAttribute(literalStr("@SIMSTSize:DialogLimitTo"))]
+    public TransDate parmToDate(TransDate _toDate = toDate)
+    {
+        toDate = _toDate;
+        return toDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSendToSiteAfterFill</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute,
+     SysOperationLabelAttribute(literalStr("@SIMSTSize:DialogSendAfterBuild")),
+     SysOperationHelpTextAttribute(literalStr("@SIMSTSize:DialogSendAfterBuildHelp"))]
+    public NoYesId parmSendToSiteAfterFill(NoYesId _sendToSiteAfterFill = sendToSiteAfterFill)
+    {
+        sendToSiteAfterFill = _sendToSiteAfterFill;
+        return sendToSiteAfterFill;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>validate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks that both limits are given or neither, and that they are in order.
+    /// </summary>
+    /// <returns>True if the limits are valid; otherwise, false.</returns>
+    public boolean validate()
+    {
+        boolean fromSet = (fromDate != dateNull());
+        boolean toSet = (toDate != dateNull());
+
+        if (fromSet != toSet)
+        {
+            return checkFailed("@SIMSTSize:ErrorDateRangeIncomplete");
+        }
+
+        if (fromSet && fromDate > toDate)
+        {
+            return checkFailed("@SIMSTSize:ErrorDateOrder");
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

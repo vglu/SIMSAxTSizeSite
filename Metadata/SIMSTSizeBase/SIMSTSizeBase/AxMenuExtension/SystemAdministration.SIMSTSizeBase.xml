@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxMenuExtension xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V1">
+	<Name>SystemAdministration.SIMSTSizeBase</Name>
+	<Customizations />
+	<Elements>
+		<AxMenuExtensionElement xmlns="">
+			<Parent>Workspaces</Parent>
+			<MenuElement xmlns=""
+				i:type="AxMenuElementTile">
+				<Name>SIMSTSizeWorkspace</Name>
+				<Tile>SIMSTSizeWorkspace</Tile>
+			</MenuElement>
+		</AxMenuExtensionElement>
+		<AxMenuExtensionElement xmlns="">
+			<Parent>Inquiries</Parent>
+			<PositionType>AfterItem</PositionType>
+			<PreviousSibling>DatabaseInquiries</PreviousSibling>
+			<MenuElement xmlns=""
+				i:type="AxMenuElementSubMenu">
+				<Name>SIMSTSizeInquiries</Name>
+				<Label>@SIMSTSize:TableSize</Label>
+				<Elements>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeTable</Name>
+						<MenuItemName>SIMSTSizeTable</MenuItemName>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeCopyReadiness</Name>
+						<MenuItemName>SIMSTSizeCopyReadiness</MenuItemName>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeSnapshot</Name>
+						<MenuItemName>SIMSTSizeSnapshot</MenuItemName>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeDailySeries</Name>
+						<MenuItemName>SIMSTSizeDailySeries</MenuItemName>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeRecommendation</Name>
+						<MenuItemName>SIMSTSizeRecommendation</MenuItemName>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeSendLog</Name>
+						<MenuItemName>SIMSTSizeSendLog</MenuItemName>
+					</AxMenuElement>
+				</Elements>
+			</MenuElement>
+		</AxMenuExtensionElement>
+		<AxMenuExtensionElement xmlns="">
+			<Parent>Periodic</Parent>
+			<PositionType>AfterItem</PositionType>
+			<PreviousSibling>Databases</PreviousSibling>
+			<MenuElement xmlns=""
+				i:type="AxMenuElementSubMenu">
+				<Name>SIMSTSizePeriodic</Name>
+				<Label>@SIMSTSize:TableSize</Label>
+				<Elements>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeSnapshotCollectController</Name>
+						<MenuItemName>SIMSTSizeSnapshotCollectController</MenuItemName>
+						<MenuItemType>Action</MenuItemType>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeDailySeriesBuildController</Name>
+						<MenuItemName>SIMSTSizeDailySeriesBuildController</MenuItemName>
+						<MenuItemType>Action</MenuItemType>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeDataAgeRefreshController</Name>
+						<MenuItemName>SIMSTSizeDataAgeRefreshController</MenuItemName>
+						<MenuItemType>Action</MenuItemType>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeSnapshotCleanupController</Name>
+						<MenuItemName>SIMSTSizeSnapshotCleanupController</MenuItemName>
+						<MenuItemType>Action</MenuItemType>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeSnapshotSendController</Name>
+						<MenuItemName>SIMSTSizeSnapshotSendController</MenuItemName>
+						<MenuItemType>Action</MenuItemType>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeDailySeriesSendController</Name>
+						<MenuItemName>SIMSTSizeDailySeriesSendController</MenuItemName>
+						<MenuItemType>Action</MenuItemType>
+					</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeRecommendationSyncController</Name>
+						<MenuItemName>SIMSTSizeRecommendationSyncController</MenuItemName>
+						<MenuItemType>Action</MenuItemType>
+					</AxMenuElement>
+				</Elements>
+			</MenuElement>
+		</AxMenuExtensionElement>
+		<AxMenuExtensionElement xmlns="">
+			<Parent>Setup</Parent>
+			<PositionType>AfterItem</PositionType>
+			<PreviousSibling>DatabaseSetup</PreviousSibling>
+			<MenuElement xmlns=""
+				i:type="AxMenuElementSubMenu">
+				<Name>SIMSTSizeSetup</Name>
+				<Label>@SIMSTSize:MenuGroupSetup</Label>
+				<Elements>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeParameters</Name>
+						<MenuItemName>SIMSTSizeParameters</MenuItemName>
+						</AxMenuElement>
+						<AxMenuElement xmlns=""
+							i:type="AxMenuElementMenuItem">
+							<Name>SIMSTSizeTableSetup</Name>
+							<MenuItemName>SIMSTSizeTableSetup</MenuItemName>
+						</AxMenuElement>
+					<AxMenuElement xmlns=""
+						i:type="AxMenuElementMenuItem">
+						<Name>SIMSTSizeTableGroup</Name>
+						<MenuItemName>SIMSTSizeTableGroup</MenuItemName>
+					</AxMenuElement>
+				</Elements>
+			</MenuElement>
+		</AxMenuExtensionElement>
+	</Elements>
+	<MenuElementModifications />
+	<PropertyModifications />
+</AxMenuExtension>

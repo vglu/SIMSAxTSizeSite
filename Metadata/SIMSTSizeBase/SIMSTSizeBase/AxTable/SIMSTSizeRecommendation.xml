@@ -1,0 +1,501 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeRecommendation</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+public class SIMSTSizeRecommendation extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    public static SIMSTSizeRecommendation find(str _portalId, boolean _forupdate = false)
+    {
+        SIMSTSizeRecommendation recommendation;
+
+        recommendation.selectForUpdate(_forupdate);
+
+        if (_portalId)
+        {
+            select firstonly recommendation
+                where recommendation.PortalId == _portalId;
+        }
+
+        return recommendation;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>targetsText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The tables and groups this recommendation is about, one per line.
+    /// </summary>
+    /// <returns>The names, one per line.</returns>
+    public display Notes targetsText()
+    {
+        SIMSTSizeRecommendationTarget   recommendationTarget;
+        str                             text;
+
+        while select recommendationTarget
+            order by TargetKind, TargetName
+            where recommendationTarget.RecommendationId == this.PortalId
+        {
+            if (text)
+            {
+                text += '\n';
+            }
+
+            text += recommendationTarget.TargetName;
+        }
+
+        return text;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>bestSourceUrl</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The address of the strongest source: the best tier first, then the newest.
+    /// </summary>
+    /// <returns>The address, or an empty string when the recommendation has no source.</returns>
+    public str bestSourceUrl()
+    {
+        SIMSTSizeRecommendationSource recommendationSource;
+
+        select firstonly Url from recommendationSource
+            order by SourceTier, PublishedDate desc
+            where recommendationSource.RecommendationId == this.PortalId;
+
+        return recommendationSource.Url;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sourcesText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The sources, one per line: tier, publisher, title and link. The strongest come first.
+    /// </summary>
+    /// <returns>The sources as text.</returns>
+    public display Notes sourcesText()
+    {
+        SIMSTSizeRecommendationSource   recommendationSource;
+        str                             text;
+        str                             line;
+
+        while select recommendationSource
+            order by SourceTier, PublishedDate desc
+            where recommendationSource.RecommendationId == this.PortalId
+        {
+            line = strFmt('[%1] %2 - %3', enum2Str(recommendationSource.SourceTier), recommendationSource.Publisher, recommendationSource.Title);
+
+            if (recommendationSource.AuthorName)
+            {
+                line += strFmt(' (%1)', recommendationSource.AuthorName);
+            }
+
+            line += ' ' + recommendationSource.Url;
+
+            if (text)
+            {
+                text += '\n';
+            }
+
+            text += line;
+        }
+
+        return text;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<DeveloperDocumentation>Recommendation downloaded from the SIMSTSize portal. A read-only cache: the portal is the source of truth and the whole cache is replaced on every refresh.</DeveloperDocumentation>
+	<Label>@SIMSTSize:TableRecommendation</Label>
+	<SubscriberAccessLevel>
+		<Read>Allow</Read>
+	</SubscriberAccessLevel>
+	<TableGroup>Reference</TableGroup>
+	<TitleField1>Title</TitleField1>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>Header</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>Title</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>RiskLevel</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>BlockingState</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>MethodType</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>Steps</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>Prerequisites</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Steps</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>VerificationHint</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>Parameters</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>Why</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>Summary</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>RiskReason</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IsIrreversible</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>FeatureStatus</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ScheduleHint</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>AppliesToEnv</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>AppliesToVersions</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ArchiveScenario</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>SizeEffectLive</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>SizeEffectHistory</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>SizeEffectDataverse</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>TechnicalName</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>UiPath</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>Sources</Name>
+			<Fields>
+				<AxTableFieldGroupField>
+					<DataField>TrustTier</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ContradictsOfficial</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>ContradictionNote</DataField>
+				</AxTableFieldGroupField>
+			</Fields>
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>PortalId</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldPortalIdHelp</HelpText>
+			<Label>@SIMSTSize:FieldPortalId</Label>
+			<Mandatory>Yes</Mandatory>
+			<StringSize>40</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Title</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldRecTitle</Label>
+			<StringSize>200</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Summary</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>Notes</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldRecSummaryHelp</HelpText>
+			<Label>@SIMSTSize:FieldRecSummary</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>MethodType</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldMethodTypeHelp</HelpText>
+			<Label>@SIMSTSize:FieldMethodType</Label>
+			<EnumType>SIMSTSizeRecommendationMethod</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>TrustTier</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldTrustTierHelp</HelpText>
+			<Label>@SIMSTSize:FieldTrustTier</Label>
+			<EnumType>SIMSTSizeTrustTier</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>RiskLevel</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldRiskLevelHelp</HelpText>
+			<Label>@SIMSTSize:FieldRiskLevel</Label>
+			<EnumType>SIMSTSizeRiskLevel</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>RiskReason</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>Notes</ExtendedDataType>
+			<Label>@SIMSTSize:FieldRiskReason</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsIrreversible</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldIsIrreversibleHelp</HelpText>
+			<Label>@SIMSTSize:FieldIsIrreversible</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Prerequisites</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>Notes</ExtendedDataType>
+			<Label>@SIMSTSize:FieldPrerequisites</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>UiPath</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldUiPathHelp</HelpText>
+			<Label>@SIMSTSize:FieldUiPath</Label>
+			<StringSize>250</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Steps</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>Notes</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldStepsHelp</HelpText>
+			<Label>@SIMSTSize:FieldSteps</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Parameters</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>Notes</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldParametersTextHelp</HelpText>
+			<Label>@SIMSTSize:FieldParametersText</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>VerificationHint</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>Notes</ExtendedDataType>
+			<Label>@SIMSTSize:FieldVerificationHint</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ScheduleHint</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldScheduleHint</Label>
+			<StringSize>250</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>TechnicalName</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldTechnicalNameHelp</HelpText>
+			<Label>@SIMSTSize:FieldTechnicalName</Label>
+			<StringSize>250</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>FeatureStatus</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldFeatureStatus</Label>
+			<EnumType>SIMSTSizeFeatureStatus</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>BlockingState</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldBlockingStateHelp</HelpText>
+			<Label>@SIMSTSize:FieldBlockingState</Label>
+			<EnumType>SIMSTSizeBlockingState</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>AppliesToEnv</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldAppliesToEnvHelp</HelpText>
+			<Label>@SIMSTSize:FieldAppliesToEnv</Label>
+			<EnumType>SIMSTSizeAppliesToEnv</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>AppliesToVersions</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldAppliesToVersions</Label>
+			<StringSize>100</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>MinBuild</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldMinBuild</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ArchiveScenario</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldArchiveScenario</Label>
+			<StringSize>100</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>SizeEffectLive</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldSizeEffectHelp</HelpText>
+			<Label>@SIMSTSize:FieldSizeEffectLive</Label>
+			<EnumType>SIMSTSizeSizeEffect</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>SizeEffectHistory</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldSizeEffectHelp</HelpText>
+			<Label>@SIMSTSize:FieldSizeEffectHistory</Label>
+			<EnumType>SIMSTSizeSizeEffect</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>SizeEffectDataverse</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldSizeEffectHelp</HelpText>
+			<Label>@SIMSTSize:FieldSizeEffectDataverse</Label>
+			<EnumType>SIMSTSizeSizeEffect</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>ContradictsOfficial</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldContradictsOfficial</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ContradictionNote</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>Notes</ExtendedDataType>
+			<Label>@SIMSTSize:FieldContradictionNote</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>VerifiedByHuman</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldVerifiedByHuman</Label>
+			<EnumType>NoYes</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>Revision</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldRevision</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>UsefulCount</Name>
+			<AllowEdit>No</AllowEdit>
+			<HelpText>@SIMSTSize:FieldUsefulCountHelp</HelpText>
+			<Label>@SIMSTSize:FieldUsefulCount</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>PageUrl</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizePortalUrl</ExtendedDataType>
+			<Label>@SIMSTSize:FieldPageUrl</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>SortKey</Name>
+			<AllowEdit>No</AllowEdit>
+			<Label>@SIMSTSize:FieldSortKey</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>PortalIdIdx</Name>
+			<AlternateKey>Yes</AlternateKey>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>PortalId</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+		<AxTableIndex>
+			<Name>SortKeyIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>SortKey</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

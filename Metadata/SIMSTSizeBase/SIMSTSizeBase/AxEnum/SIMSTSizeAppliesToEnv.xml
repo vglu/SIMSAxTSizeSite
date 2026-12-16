@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxEnum xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAppliesToEnv</Name>
+	<Help>@SIMSTSize:EnumAppliesToEnvHelp</Help>
+	<Label>@SIMSTSize:EnumAppliesToEnv</Label>
+	<UseEnumValue>No</UseEnumValue>
+	<EnumValues>
+		<AxEnumValue>
+			<Name>Any</Name>
+			<Label>@SIMSTSize:AppliesToEnvAny</Label>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>CloudProduction</Name>
+			<Label>@SIMSTSize:AppliesToEnvCloudProd</Label>
+			<Value>1</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Sandbox</Name>
+			<Label>@SIMSTSize:AppliesToEnvSandbox</Label>
+			<Value>2</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>OnPremises</Name>
+			<Label>@SIMSTSize:AppliesToEnvOnPrem</Label>
+			<Value>3</Value>
+		</AxEnumValue>
+	</EnumValues>
+	<IsExtensible>true</IsExtensible>
+</AxEnum>

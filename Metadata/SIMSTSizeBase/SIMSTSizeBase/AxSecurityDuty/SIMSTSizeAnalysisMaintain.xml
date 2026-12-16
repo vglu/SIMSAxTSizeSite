@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityDuty xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeAnalysisMaintain</Name>
+	<Description>@SIMSTSize:DutyAnalysisMaintainDescription</Description>
+	<Label>@SIMSTSize:DutyAnalysisMaintain</Label>
+	<Privileges>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSTSizeSnapshotCollectProcess</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSTSizeDailySeriesBuildProcess</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSTSizeDataAgeRefreshProcess</Name>
+		</AxSecurityPrivilegeReference>
+	</Privileges>
+</AxSecurityDuty>

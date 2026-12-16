@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeRecommendationLinkOpen</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Base class of the actions that open an external address of the selected recommendation in a new browser tab.
+/// A subclass names the address; the base class re-reads the record and opens only a web address.
+/// </summary>
+abstract class SIMSTSizeRecommendationLinkOpen
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>url</Name>
+				<Source><![CDATA[
+
+    /// <summary>
+    /// Returns the address that the action opens for a recommendation.
+    /// </summary>
+    /// <param name = "_recommendation">The selected recommendation.</param>
+    /// <returns>The address; empty when the recommendation has none.</returns>
+    protected abstract str url(SIMSTSizeRecommendation _recommendation)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openableUrl</Name>
+				<Source><![CDATA[
+
+    /// <summary>
+    /// Returns the address of a recommendation when it may be opened from this model.
+    /// </summary>
+    /// <param name = "_recommendation">The recommendation.</param>
+    /// <returns>The address; empty when there is none or it is not a web address.</returns>
+    internal str openableUrl(SIMSTSizeRecommendation _recommendation)
+    {
+        str address = this.url(_recommendation);
+
+        if (!SIMSTSizeRecommendationMatcher::isOpenableUrl(address))
+        {
+            return '';
+        }
+
+        return address;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>open</Name>
+				<Source><![CDATA[
+
+    /// <summary>
+    /// Opens the address of the recommendation that the arguments carry; the record is read again on the server.
+    /// </summary>
+    /// <param name = "_args">The arguments of the menu item; the record is a recommendation.</param>
+    /// <returns>True if the address was opened; otherwise, false.</returns>
+    internal boolean open(Args _args)
+    {
+        SIMSTSizeRecommendation selected;
+        SIMSTSizeRecommendation recommendation;
+        str address;
+
+        if (_args)
+        {
+            selected = _args.record() as SIMSTSizeRecommendation;
+        }
+
+        if (selected)
+        {
+            select firstonly recommendation
+                where recommendation.RecId == selected.RecId;
+        }
+
+        address = this.openableUrl(recommendation);
+
+        if (!address)
+        {
+            warning("@SIMSTSize:RecommendationLinkMissing");
+
+            return false;
+        }
+
+        new Browser().navigate(address, true);
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
