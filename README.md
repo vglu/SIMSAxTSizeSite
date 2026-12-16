@@ -2,6 +2,8 @@
 
 **Know which tables fill your Dynamics 365 Finance and Operations database, how fast they grow, and what a copy without transactions will still carry.**
 
+**Product page: [tsize.sims-service.com](https://tsize.sims-service.com)**
+
 ![Table size workspace](docs/images/01-workspace.png)
 
 ## The problem
@@ -74,6 +76,12 @@ SIMSFoundation, SIMSAdvisorBase, SIMSTSizeBase. Besides these, they need Microso
 - On cloud environments some database statistics may be refused. This has not been verified on production.
 
 Installation: [INSTALL.md](INSTALL.md).
+
+## About SIMS
+Table size is made by [SIMS Tech](https://sims-service.com/products). We build tools for the people who run Dynamics 365 Finance and Operations: administrators, DevOps engineers and the managers who pay for the environment. The idea is the same in each of them: take a question that today needs SQL access, a support ticket or a consultant, and answer it on a page inside the system, with the evidence next to the number.
+
+- Product page: [tsize.sims-service.com](https://tsize.sims-service.com)
+- All SIMS products: [sims-service.com/products](https://sims-service.com/products)
 
 ## Licenses
 | Model | License | Use | Modify | Sell |
