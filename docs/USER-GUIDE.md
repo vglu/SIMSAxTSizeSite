@@ -29,6 +29,10 @@ Open the **Table size** workspace and select **Capture size snapshot**. The capt
 - **Tracked index size**: size of the indexes of tracked tables, and the number of open index findings.
 - **Largest tables**: where to start.
 
+The **Indexes** tab shows the index space the open findings point at, split by who can act: your developer or partner, or Microsoft support. **Open findings** on a card opens that part of the list.
+
+![Indexes tab of the workspace](images/11-workspace-indexes.png)
+
 ## 4. Find the large tables
 
 **Table sizes** lists every tracked table with size, share of the database and row count. Sort or filter by any column. The side panel tells you who publishes the table and whether a copy without transactions empties it.
@@ -41,10 +45,11 @@ Select a table and choose **Indexes**. You see:
 
 - each index with its size and key columns
 - the **owner**: Microsoft, a model or table extension, or **Database only** (the index exists in SQL and in no code)
-- **Clustered** and **Unique**
 - **Finding**: *Repeats ...* on an index that duplicates the start of a wider one, *Covers ...* on the wider one
 
-![Indexes of a table](images/09-indexes.png)
+The **Index details** pane on the right follows the selected index: size, owner, key columns in order and included columns. When the index has a finding, **Open index finding** takes you to it.
+
+![Indexes of a table with the Index details pane](images/12-index-details.png)
 
 ## 6. See what grew
 
@@ -57,6 +62,10 @@ Schedule **Capture size snapshot** daily. From the second capture, **Size snapsh
 **Table size advisor findings** is your to-do list. Each finding says what was found, the evidence, the size, who can act and what to check first. **Dismiss** what you have decided to live with.
 
 ![Advisor findings](images/06-advisor-findings.png)
+
+An index finding has its own page: the cause, the two indexes side by side, who acts, the risk and how to verify that the change worked.
+
+![An index finding](images/10-index-finding.png)
 
 ## 8. Before you act on an index finding
 

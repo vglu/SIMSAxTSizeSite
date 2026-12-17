@@ -1,0 +1,798 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+<Name>SIMSTSizeIndexFinding</Name>
+<SourceCode>
+<Methods xmlns="">
+<Method>
+<Name>classDeclaration</Name>
+<Source><![CDATA[
+/// <summary>
+/// Shows one index finding with its cause, the two indexes side by side and what to do.
+/// </summary>
+[Form]
+public class SIMSTSizeIndexFinding extends FormRun
+{
+    private const int BulletCharacter = 8226;
+}
+]]></Source>
+</Method>
+<Method>
+<Name>init</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Sets the show choice, hides it on a page opened for one finding and adds the capacity warning.
+    /// </summary>
+    public void init()
+    {
+        super();
+
+        ShowFilter.selection(enum2int(this.openedFor().RecId ? SIMSAdvFindingShowType::All : SIMSAdvFindingFilter::showOf(element.args())));
+        ShowFilter.visible(!this.openedFor().RecId);
+        SIMSTSizeEntitlementReader::addCapacityWarning();
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>openedFor</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the finding that the page was opened for.
+    /// </summary>
+    /// <returns>The finding; an empty buffer when the page was opened from a menu or a card.</returns>
+    private SIMSAdvFinding openedFor()
+    {
+        Args args = element.args();
+        SIMSAdvFinding finding;
+
+        if (args && args.record() && args.dataset() == tableNum(SIMSAdvFinding))
+        {
+            finding = args.record();
+        }
+
+        return finding;
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>showFinding</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Shows the header, the cause and the comparison of the finding the cursor is on.
+    /// </summary>
+    private void showFinding()
+    {
+        SIMSTSizeIndexFindingText text = SIMSTSizeIndexFindingText::newForFinding(SIMSAdvFinding);
+        SIMSTSizeIndexComparisonTmp comparison = text.comparison();
+
+        SIMSTSizeIndexComparisonTmp.setTmpData(comparison);
+        SIMSTSizeIndexComparisonTmp_ds.executeQuery();
+
+        if (text.hasText())
+        {
+            ComparisonGrid_NarrowValue.label(text.repeatedName());
+            ComparisonGrid_WideValue.label(text.widerName());
+        }
+
+        if (SIMSAdvFinding.ObjectCaption)
+        {
+            element.design().caption(SIMSAdvFinding.ObjectCaption);
+        }
+
+        HeaderTable.text(text.tableName());
+        CauseText.text(SIMSAdvRule.causeText());
+        FootnoteText.text(text.footnote());
+        this.showSideColumn(text);
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>showSideColumn</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Shows who acts, the risk and how to verify beside the finding.
+    /// </summary>
+    /// <param name = "_text">The texts of the finding.</param>
+    private void showSideColumn(SIMSTSizeIndexFindingText _text)
+    {
+        container checks = _text.riskChecks();
+        boolean hasChecks = conLen(checks) == 3;
+
+        WhoActsText.text(_text.whoActs());
+        NoteText.text(_text.whoActsNote());
+        SummaryText.text(_text.riskSummary());
+        CheckOneText.text(hasChecks ? element.listed(conPeek(checks, 1)) : '');
+        CheckTwoText.text(hasChecks ? element.listed(conPeek(checks, 2)) : '');
+        CheckThreeText.text(hasChecks ? element.listed(conPeek(checks, 3)) : '');
+        LeadText.text(_text.verifyLead());
+        CheckText.text(_text.hasText() ? element.listed(_text.verifyCheck()) : '');
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>listed</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Words one line of a short list, with a bullet in front.
+    /// </summary>
+    /// <param name = "_line">The line.</param>
+    /// <returns>The line with the bullet.</returns>
+    private str listed(str _line)
+    {
+        return strFmt('%1 %2', num2Char(BulletCharacter), _line);
+    }
+
+]]></Source>
+</Method>
+</Methods>
+<DataSources xmlns="">
+<DataSource>
+<Name>SIMSAdvFinding</Name>
+<Methods>
+<Method>
+<Name>init</Name>
+<Source><![CDATA[
+        /// <summary>
+        /// Limits the rows to the object of the opened finding, else to the group of the calling card.
+        /// </summary>
+        public void init()
+        {
+            SIMSAdvFinding opened;
+
+            super();
+
+            opened = element.openedFor();
+            this.queryBuildDataSource().addSortField(fieldNum(SIMSAdvFinding, EffectGB), SortOrder::Descending);
+
+            if (opened.RecId)
+            {
+                SIMSAdvFindingFilter::applyObject(this.queryBuildDataSource(), opened.ObjectKey);
+            }
+            else
+            {
+                SIMSTSizeIndexFindingGroup::fromArgs(element.args()).applyTo(this.queryBuildDataSource());
+            }
+        }
+]]></Source>
+</Method>
+<Method>
+<Name>executeQuery</Name>
+<Source><![CDATA[
+        /// <summary>
+        /// Applies the show choice and puts the cursor on the finding the page was opened for.
+        /// </summary>
+        public void executeQuery()
+        {
+            SIMSAdvFinding opened = element.openedFor();
+
+            SIMSAdvFindingFilter::applyShow(this.queryBuildDataSource(), ShowFilter.selection());
+
+            super();
+
+            if (opened.RecId && SIMSAdvFinding.RecId != opened.RecId)
+            {
+                this.positionToRecord(opened);
+            }
+        }
+]]></Source>
+</Method>
+<Method>
+<Name>active</Name>
+<Source><![CDATA[
+        /// <summary>
+        /// Shows the finding the cursor moved to.
+        /// </summary>
+        /// <returns>The result of the base method.</returns>
+        public int active()
+        {
+            int ret = super();
+
+            element.showFinding();
+
+            return ret;
+        }
+]]></Source>
+</Method>
+</Methods>
+<Fields />
+</DataSource>
+<DataSource>
+<Name>SIMSAdvRule</Name>
+<Methods>
+<Method>
+<Name>init</Name>
+<Source><![CDATA[
+        /// <summary>
+        /// Limits the rows on the server to the index rules and to the findings the user may see.
+        /// </summary>
+        public void init()
+        {
+            super();
+
+            SIMSAdvFindingAccess::applyForCurrentUser(SIMSAdvFinding_ds.queryBuildDataSource(), this.queryBuildDataSource(), element.args());
+            SIMSTSizeWorkspaceFacts::applyIndexFindings(this.queryBuildDataSource());
+        }
+
+]]></Source>
+</Method>
+</Methods>
+<Fields />
+</DataSource>
+</DataSources>
+<DataControls xmlns="">
+<Control>
+<Name>ShowFilter</Name>
+<Type>ComboBox</Type>
+<Methods>
+<Method>
+<Name>selectionChange</Name>
+<Source><![CDATA[
+        public int selectionChange()
+        {
+            int ret = super();
+
+            SIMSAdvFinding_ds.executeQuery();
+
+            return ret;
+        }
+]]></Source>
+</Method>
+</Methods>
+</Control>
+<Control>
+<Name>IndexesButton</Name>
+<Type>MenuFunctionButton</Type>
+<Methods>
+<Method>
+<Name>clicked</Name>
+<Source><![CDATA[
+        /// <summary>
+        /// Opens the page with the record of the table of the finding.
+        /// </summary>
+        public void clicked()
+        {
+            SIMSAdvModuleBase module = SIMSAdvModuleBase::forModule(SIMSAdvModuleType::Size);
+
+            SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeIndex)).open(module.relatedRecord(SIMSAdvFinding));
+        }
+]]></Source>
+</Method>
+</Methods>
+</Control>
+<Control>
+<Name>TableSizesButton</Name>
+<Type>MenuFunctionButton</Type>
+<Methods>
+<Method>
+<Name>clicked</Name>
+<Source><![CDATA[
+        /// <summary>
+        /// Opens the page with the record of the table of the finding.
+        /// </summary>
+        public void clicked()
+        {
+            SIMSAdvModuleBase module = SIMSAdvModuleBase::forModule(SIMSAdvModuleType::Size);
+
+            SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeTable)).open(module.relatedRecord(SIMSAdvFinding));
+        }
+]]></Source>
+</Method>
+</Methods>
+</Control>
+</DataControls>
+<Members xmlns="" />
+</SourceCode>
+<DataSources>
+<AxFormDataSource xmlns="">
+<Name>SIMSAdvFinding</Name>
+<Table>SIMSAdvFinding</Table>
+<Fields>
+<AxFormDataSourceField>
+<DataField>RuleId</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>ObjectType</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>ObjectKey</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>ObjectCaption</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>State</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>EffectGB</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>EffectMinutesPerDay</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>EffectIsUpTo</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>OwnerRole</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>Module</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>EvidenceData</DataField>
+</AxFormDataSourceField>
+</Fields>
+<ReferencedDataSources />
+<AllowCreate>No</AllowCreate>
+<AllowDelete>No</AllowDelete>
+<AllowEdit>No</AllowEdit>
+<InsertIfEmpty>No</InsertIfEmpty>
+<DataSourceLinks />
+<DerivedDataSources />
+</AxFormDataSource>
+<AxFormDataSource xmlns="">
+<Name>SIMSAdvRule</Name>
+<Table>SIMSAdvRule</Table>
+<Fields>
+<AxFormDataSourceField>
+<DataField>RuleId</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>TitleLabel</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>CauseLabel</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>EvaluatorKind</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>AdministratorOnly</DataField>
+</AxFormDataSourceField>
+</Fields>
+<ReferencedDataSources />
+<JoinSource>SIMSAdvFinding</JoinSource>
+<LinkType>InnerJoin</LinkType>
+<AllowCreate>No</AllowCreate>
+<AllowDelete>No</AllowDelete>
+<AllowEdit>No</AllowEdit>
+<InsertIfEmpty>No</InsertIfEmpty>
+<DataSourceLinks />
+<DerivedDataSources />
+</AxFormDataSource>
+<AxFormDataSource xmlns="">
+<Name>SIMSTSizeIndexComparisonTmp</Name>
+<Table>SIMSTSizeIndexComparisonTmp</Table>
+<Fields>
+<AxFormDataSourceField>
+<DataField>Attribute</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>LineNum</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>MatchText</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>NarrowValue</DataField>
+</AxFormDataSourceField>
+<AxFormDataSourceField>
+<DataField>WideValue</DataField>
+</AxFormDataSourceField>
+</Fields>
+<ReferencedDataSources />
+<AllowCreate>No</AllowCreate>
+<AllowDelete>No</AllowDelete>
+<AllowEdit>No</AllowEdit>
+<Index>LineNumIdx</Index>
+<InsertIfEmpty>No</InsertIfEmpty>
+<DataSourceLinks />
+<DerivedDataSources />
+</AxFormDataSource>
+</DataSources>
+<Design>
+<Caption xmlns="">@SIMSAdvisor:FormFindings</Caption>
+<DataSource xmlns="">SIMSAdvFinding</DataSource>
+<HideIfEmpty xmlns="">No</HideIfEmpty>
+<Pattern xmlns="">Custom</Pattern>
+<ShowDeleteButton xmlns="">No</ShowDeleteButton>
+<ShowNewButton xmlns="">No</ShowNewButton>
+<Style xmlns="">SimpleListDetails</Style>
+<TitleDataSource xmlns="">SIMSAdvFinding</TitleDataSource>
+<ViewEditMode xmlns="">View</ViewEditMode>
+<Controls xmlns="">
+<AxFormControl xmlns="" i:type="AxFormActionPaneControl">
+<Name>ActionPane</Name>
+<Type>ActionPane</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormButtonGroupControl">
+<Name>DecideGroup</Name>
+<Type>ButtonGroup</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormMenuFunctionButtonControl">
+<Name>DismissButton</Name>
+<Type>MenuFunctionButton</Type>
+<FormControlExtension i:nil="true" />
+<DataSource>SIMSAdvFinding</DataSource>
+<MenuItemName>SIMSAdvFindingDismiss</MenuItemName>
+<MenuItemType>Action</MenuItemType>
+<NeedsRecord>Yes</NeedsRecord>
+<Text>@SIMSAdvisor:ButtonDismiss</Text>
+</AxFormControl>
+</Controls>
+<Caption>@SIMSAdvisor:GroupDecide</Caption>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormButtonGroupControl">
+<Name>RelatedGroup</Name>
+<Type>ButtonGroup</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormMenuFunctionButtonControl">
+<Name>IndexesButton</Name>
+<Type>MenuFunctionButton</Type>
+<FormControlExtension i:nil="true" />
+<DataSource>SIMSAdvFinding</DataSource>
+<MenuItemName>SIMSTSizeIndex</MenuItemName>
+<MenuItemType>Display</MenuItemType>
+<NeedsRecord>Yes</NeedsRecord>
+<Text>@SIMSTSize:IndexFindingIndexesButtonLabel</Text>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormMenuFunctionButtonControl">
+<Name>TableSizesButton</Name>
+<Type>MenuFunctionButton</Type>
+<FormControlExtension i:nil="true" />
+<DataSource>SIMSAdvFinding</DataSource>
+<MenuItemName>SIMSTSizeTable</MenuItemName>
+<MenuItemType>Display</MenuItemType>
+<NeedsRecord>Yes</NeedsRecord>
+</AxFormControl>
+</Controls>
+<Caption>@SIMSAdvisor:GroupRelatedInformation</Caption>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormButtonGroupControl">
+<Name>SetUpGroup</Name>
+<Type>ButtonGroup</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormMenuFunctionButtonControl">
+<Name>RulesButton</Name>
+<Type>MenuFunctionButton</Type>
+<FormControlExtension i:nil="true" />
+<MenuItemName>SIMSAdvRules</MenuItemName>
+<MenuItemType>Display</MenuItemType>
+</AxFormControl>
+</Controls>
+<Caption>@SIMSAdvisor:GroupSetUp</Caption>
+</AxFormControl>
+</Controls>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormGroupControl">
+<Name>GridContainer</Name>
+<HeightMode>SizeToAvailable</HeightMode>
+<Type>Group</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormGroupControl">
+<Name>FilterGroup</Name>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>Group</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormComboBoxControl">
+<Name>ShowFilter</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<HelpText>@SIMSAdvisor:EnumFindingShowHelp</HelpText>
+<Type>ComboBox</Type>
+<FormControlExtension i:nil="true" />
+<EnumType>SIMSAdvFindingShowType</EnumType>
+<Label>@SIMSAdvisor:EnumFindingShow</Label>
+</AxFormControl>
+</Controls>
+<ArrangeMethod>Vertical</ArrangeMethod>
+<FrameType>None</FrameType>
+<Style>CustomFilter</Style>
+<ViewEditMode>Edit</ViewEditMode>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormGridControl">
+<Name>Grid</Name>
+<AllowEdit>No</AllowEdit>
+<WidthMode>SizeToContent</WidthMode>
+<Type>Grid</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>Grid_ObjectCaption</Name>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DataField>ObjectCaption</DataField>
+<DataSource>SIMSAdvFinding</DataSource>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>Grid_effectText</Name>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DataMethod>effectText</DataMethod>
+<DataSource>SIMSAdvFinding</DataSource>
+<Label>@SIMSTSize:IndexFindingCanFreeLabel</Label>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormComboBoxControl">
+<Name>Grid_OwnerRole</Name>
+<Type>ComboBox</Type>
+<FormControlExtension i:nil="true" />
+<DataField>OwnerRole</DataField>
+<DataSource>SIMSAdvFinding</DataSource>
+</AxFormControl>
+</Controls>
+<DataSource>SIMSAdvFinding</DataSource>
+<GridLinesStyle>Vertical</GridLinesStyle>
+<MultiSelect>No</MultiSelect>
+<ShowRowLabels>No</ShowRowLabels>
+<Style>List</Style>
+</AxFormControl>
+</Controls>
+<FrameType>None</FrameType>
+<Style>SidePanel</Style>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormGroupControl">
+<Name>DetailsHeader</Name>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>Group</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormGroupControl">
+<Name>HeaderFields</Name>
+<Type>Group</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>HeaderTable</Name>
+<AllowEdit>No</AllowEdit>
+<AutoDeclaration>Yes</AutoDeclaration>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DisplayLength>30</DisplayLength>
+<DisplayLengthMode>Fixed</DisplayLengthMode>
+<Label>@SIMSTSize:IndexFindingTableLabel</Label>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>HeaderCanFree</Name>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DataMethod>effectText</DataMethod>
+<DataSource>SIMSAdvFinding</DataSource>
+<DisplayLength>12</DisplayLength>
+<DisplayLengthMode>Fixed</DisplayLengthMode>
+<Label>@SIMSTSize:IndexFindingCanFreeLabel</Label>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormComboBoxControl">
+<Name>HeaderOwnerRole</Name>
+<Type>ComboBox</Type>
+<FormControlExtension i:nil="true" />
+<DataField>OwnerRole</DataField>
+<DataSource>SIMSAdvFinding</DataSource>
+<DisplayLength>18</DisplayLength>
+<DisplayLengthMode>Fixed</DisplayLengthMode>
+<Label>@SIMSTSize:IndexFindingWhoActsCaption</Label>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormComboBoxControl">
+<Name>HeaderState</Name>
+<Type>ComboBox</Type>
+<FormControlExtension i:nil="true" />
+<DataField>State</DataField>
+<DataSource>SIMSAdvFinding</DataSource>
+<DisplayLength>12</DisplayLength>
+<DisplayLengthMode>Fixed</DisplayLengthMode>
+</AxFormControl>
+</Controls>
+<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+<FrameType>None</FrameType>
+</AxFormControl>
+</Controls>
+<FrameType>None</FrameType>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormGroupControl">
+<Name>DetailsRow</Name>
+<HeightMode>SizeToContent</HeightMode>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>Group</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormTabControl">
+<Name>Tab</Name>
+<HeightMode>SizeToContent</HeightMode>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>Tab</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormTabPageControl">
+<Name>CauseTab</Name>
+<Type>TabPage</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>CauseText</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>StaticText</Type>
+<FormControlExtension i:nil="true" />
+</AxFormControl>
+</Controls>
+<Caption>@SIMSTSize:IndexFindingCauseTabCaption</Caption>
+<FastTabExpanded>Yes</FastTabExpanded>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormTabPageControl">
+<Name>EvidenceTab</Name>
+<Type>TabPage</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormGridControl">
+<Name>ComparisonGrid</Name>
+<AllowEdit>No</AllowEdit>
+<HeightMode>SizeToContent</HeightMode>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>Grid</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>ComparisonGrid_Attribute</Name>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DataField>Attribute</DataField>
+<DataSource>SIMSTSizeIndexComparisonTmp</DataSource>
+<DisplayLength>8</DisplayLength>
+<DisplayLengthMode>Fixed</DisplayLengthMode>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>ComparisonGrid_NarrowValue</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DataField>NarrowValue</DataField>
+<DataSource>SIMSTSizeIndexComparisonTmp</DataSource>
+<DisplayLength>19</DisplayLength>
+<DisplayLengthMode>Fixed</DisplayLengthMode>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>ComparisonGrid_WideValue</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DataField>WideValue</DataField>
+<DataSource>SIMSTSizeIndexComparisonTmp</DataSource>
+<DisplayLength>19</DisplayLength>
+<DisplayLengthMode>Fixed</DisplayLengthMode>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>ComparisonGrid_MatchText</Name>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DataField>MatchText</DataField>
+<DataSource>SIMSTSizeIndexComparisonTmp</DataSource>
+<DisplayLength>7</DisplayLength>
+<DisplayLengthMode>Fixed</DisplayLengthMode>
+</AxFormControl>
+</Controls>
+<DataSource>SIMSTSizeIndexComparisonTmp</DataSource>
+<ShowRowLabels>No</ShowRowLabels>
+<VisibleRows>6</VisibleRows>
+<VisibleRowsMode>Fixed</VisibleRowsMode>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>FootnoteText</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>StaticText</Type>
+<FormControlExtension i:nil="true" />
+</AxFormControl>
+</Controls>
+<Caption>@SIMSTSize:IndexComparisonTabCaption</Caption>
+<FastTabExpanded>Yes</FastTabExpanded>
+</AxFormControl>
+</Controls>
+<Style>FastTabs</Style>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormTabControl">
+<Name>SideTab</Name>
+<HeightMode>SizeToAvailable</HeightMode>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>Tab</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormTabPageControl">
+<Name>WhoActsPage</Name>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>TabPage</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>WhoActsText</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>StaticText</Type>
+<FormControlExtension i:nil="true" />
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>NoteText</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>StaticText</Type>
+<FormControlExtension i:nil="true" />
+</AxFormControl>
+</Controls>
+<Caption>@SIMSTSize:IndexFindingWhoActsCaption</Caption>
+<FastTabExpanded>Yes</FastTabExpanded>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormTabPageControl">
+<Name>RiskPage</Name>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>TabPage</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>SummaryText</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>StaticText</Type>
+<FormControlExtension i:nil="true" />
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>CheckOneText</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>StaticText</Type>
+<FormControlExtension i:nil="true" />
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>CheckTwoText</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>StaticText</Type>
+<FormControlExtension i:nil="true" />
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>CheckThreeText</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>StaticText</Type>
+<FormControlExtension i:nil="true" />
+</AxFormControl>
+</Controls>
+<Caption>@SIMSTSize:IndexFindingRiskCaption</Caption>
+<FastTabExpanded>Yes</FastTabExpanded>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormTabPageControl">
+<Name>VerifyPage</Name>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>TabPage</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>LeadText</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>StaticText</Type>
+<FormControlExtension i:nil="true" />
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>CheckText</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>StaticText</Type>
+<FormControlExtension i:nil="true" />
+</AxFormControl>
+</Controls>
+<Caption>@SIMSTSize:IndexFindingVerifyCaption</Caption>
+<FastTabExpanded>Yes</FastTabExpanded>
+</AxFormControl>
+</Controls>
+<Style>FastTabs</Style>
+</AxFormControl>
+</Controls>
+<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+<FrameType>None</FrameType>
+</AxFormControl>
+</Controls>
+</Design>
+<Parts />
+</AxForm>

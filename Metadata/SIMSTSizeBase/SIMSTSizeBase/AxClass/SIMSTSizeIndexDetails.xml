@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+<Name>SIMSTSizeIndexDetails</Name>
+<SourceCode>
+<Declaration><![CDATA[
+/// <summary>
+/// Words the details of one index for the column beside the list of indexes.
+/// </summary>
+public final class SIMSTSizeIndexDetails
+{
+    private const str LineEnd = '\n';
+    private SIMSTSizeIndex sizeIndex;
+    private SIMSTSizeIndexColumnNames columnNames;
+}
+]]></Declaration>
+<Methods>
+<Method>
+<Name>new</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Initializes a new instance of the class; use <c>newForIndex</c>.
+    /// </summary>
+    private void new()
+    {
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>newForIndex</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Creates the details of one catalog row.
+    /// </summary>
+    /// <param name = "_sizeIndex">The catalog row.</param>
+    /// <param name = "_columnNames">The column names of the table of the index.</param>
+    /// <returns>The details.</returns>
+    public static SIMSTSizeIndexDetails newForIndex(SIMSTSizeIndex _sizeIndex, SIMSTSizeIndexColumnNames _columnNames)
+    {
+        SIMSTSizeIndexDetails details = new SIMSTSizeIndexDetails();
+
+        details.init(_sizeIndex, _columnNames);
+
+        return details;
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>init</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Keeps the row and the names.
+    /// </summary>
+    /// <param name = "_sizeIndex">The catalog row.</param>
+    /// <param name = "_columnNames">The column names.</param>
+    private void init(SIMSTSizeIndex _sizeIndex, SIMSTSizeIndexColumnNames _columnNames)
+    {
+        sizeIndex = _sizeIndex;
+        columnNames = _columnNames;
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>sizeText</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the used size of the index in gigabytes, with the unit.
+    /// </summary>
+    /// <returns>The text; empty without an index.</returns>
+    public str sizeText()
+    {
+        if (!sizeIndex.RecId)
+        {
+            return '';
+        }
+
+        return strFmt("@SIMSTSize:IndexComparisonSizeValue", num2Str(sizeIndex.sizeGb(), 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto));
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>ownerText</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the model that declares the index, or why there is none.
+    /// </summary>
+    /// <returns>The text; empty without an index.</returns>
+    public str ownerText()
+    {
+        return sizeIndex.RecId ? sizeIndex.ownerName() : '';
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>keyColumnLines</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the key columns, one per line, each after its position in the key.
+    /// </summary>
+    /// <returns>The lines; empty without an index.</returns>
+    public str keyColumnLines()
+    {
+        ListEnumerator enumerator = SIMSTSizeIndexKeyNormaliser::columns(sizeIndex.KeyColumns).getEnumerator();
+        str lines;
+        int position;
+
+        while (enumerator.moveNext())
+        {
+            position++;
+            lines += (lines ? LineEnd : '') + strFmt('%1. %2', position, columnNames.fieldName(enumerator.current()));
+        }
+
+        return lines;
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>includedColumnLines</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the included columns, one per line.
+    /// </summary>
+    /// <returns>The lines; "None" for an index without included columns; empty without an index.</returns>
+    public str includedColumnLines()
+    {
+        ListEnumerator enumerator = SIMSTSizeIndexKeyNormaliser::columns(sizeIndex.IncludedColumns).getEnumerator();
+        str lines;
+
+        if (!sizeIndex.RecId)
+        {
+            return '';
+        }
+
+        if (!sizeIndex.IncludedColumns)
+        {
+            return "@SIMSTSize:IndexDetailsNoIncludedColumnsText";
+        }
+
+        while (enumerator.moveNext())
+        {
+            lines += (lines ? LineEnd : '') + columnNames.fieldName(enumerator.current());
+        }
+
+        return lines;
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>uniqueText</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns whether the index is unique.
+    /// </summary>
+    /// <returns>Yes or No; empty without an index.</returns>
+    public str uniqueText()
+    {
+        return sizeIndex.RecId ? enum2Str(sizeIndex.IsUnique) : '';
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>clusteredText</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns whether the index is the clustered index.
+    /// </summary>
+    /// <returns>Yes or No; empty without an index.</returns>
+    public str clusteredText()
+    {
+        return sizeIndex.RecId ? enum2Str(sizeIndex.IsClustered) : '';
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>findingLine</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Words the finding about the index for the details.
+    /// </summary>
+    /// <param name = "_findingText">The text of the Finding column; empty for an index without a finding.</param>
+    /// <returns>The text of the column, or that there is no open finding.</returns>
+    public str findingLine(str _findingText)
+    {
+        return _findingText ? _findingText : "@SIMSTSize:IndexDetailsNoFindingText";
+    }
+
+]]></Source>
+</Method>
+</Methods>
+</SourceCode>
+</AxClass>

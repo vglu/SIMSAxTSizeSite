@@ -13,6 +13,16 @@ public class SIMSTSizeIndex extends FormRun
     private SIMSTSizeTable sizeTable;
     private Map wideIndexOfRepeat;
     private Map coveredIndexes;
+    private Map findingOfRepeat;
+    private Map columnNamesOfTable;
+
+    // The open finding about the selected index; 0 when the index has none of its own.
+    private RecId selectedFinding;
+
+    private const int NameLines = 4;
+    private const int FindingLines = 3;
+    private const int MaxListLines = 12;
+    private const int CharactersPerLine = 33;
 }
 ]]></Source>
 			</Method>
@@ -33,6 +43,7 @@ public class SIMSTSizeIndex extends FormRun
 
         super();
 
+        columnNamesOfTable = new Map(Types::String, Types::Class);
         element.loadIndexFindings();
     }
 
@@ -73,6 +84,7 @@ public class SIMSTSizeIndex extends FormRun
         SIMSAdvRule rule;
         SIMSTSizeIndex sizeIndex;
         Map wideOfNarrow = new Map(Types::Int64, Types::Int64);
+        Map findingOfNarrow = new Map(Types::Int64, Types::Int64);
         Map names = new Map(Types::Int64, Types::String);
         MapEnumerator pairEnumerator;
         str wideKey;
@@ -80,8 +92,9 @@ public class SIMSTSizeIndex extends FormRun
 
         wideIndexOfRepeat = new Map(Types::String, Types::String);
         coveredIndexes = new Map(Types::String, Types::String);
+        findingOfRepeat = new Map(Types::String, Types::Int64);
 
-        while select ObjectKey, EvidenceData from finding
+        while select RecId, ObjectKey, EvidenceData from finding
             where finding.Module == SIMSAdvModuleType::Size
                && finding.State == SIMSAdvFindingStateType::Found
                && finding.ObjectType == SIMSAdvObjectType::Table
@@ -92,6 +105,7 @@ public class SIMSTSizeIndex extends FormRun
             if (!sizeTable.RecId || SIMSTSizeAdvIndexKeyEvaluator::tableOfObjectKey(finding.ObjectKey) == sizeTable.TableName)
             {
                 wideOfNarrow.insert(SIMSTSizeAdvIndexKeyEvaluator::indexOfObjectKey(finding.ObjectKey), conPeek(finding.EvidenceData, 2));
+                findingOfNarrow.insert(SIMSTSizeAdvIndexKeyEvaluator::indexOfObjectKey(finding.ObjectKey), finding.RecId);
             }
         }
 
@@ -119,6 +133,7 @@ public class SIMSTSizeIndex extends FormRun
             narrowName = names.lookup(pairEnumerator.currentKey());
             wideKey = int642Str(pairEnumerator.currentValue());
             wideIndexOfRepeat.insert(int642Str(pairEnumerator.currentKey()), names.lookup(pairEnumerator.currentValue()));
+            findingOfRepeat.insert(int642Str(pairEnumerator.currentKey()), findingOfNarrow.lookup(pairEnumerator.currentKey()));
             coveredIndexes.insert(wideKey, coveredIndexes.exists(wideKey) ? coveredIndexes.lookup(wideKey) + ', ' + narrowName : narrowName);
         }
     }
@@ -143,6 +158,102 @@ public class SIMSTSizeIndex extends FormRun
         }
 
         return coveredIndexes.exists(indexKey) ? strFmt("@SIMSTSize:IndexFindingCovers", coveredIndexes.lookup(indexKey)) : '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>columnNames</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the column names of a table, read from the metadata once per table.
+    /// </summary>
+    /// <param name = "_tableName">The table.</param>
+    /// <returns>The column names.</returns>
+    public SIMSTSizeIndexColumnNames columnNames(TableName _tableName)
+    {
+        if (!columnNamesOfTable.exists(_tableName))
+        {
+            columnNamesOfTable.insert(_tableName, SIMSTSizeIndexColumnNames::newForTable(_tableName));
+        }
+
+        return columnNamesOfTable.lookup(_tableName);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showDetails</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Fills the column beside the list with the index the cursor is on.
+    /// </summary>
+    private void showDetails()
+    {
+        SIMSTSizeIndexDetails details = SIMSTSizeIndexDetails::newForIndex(SIMSTSizeIndex, element.columnNames(SIMSTSizeIndex.TableName));
+        str indexKey = int642Str(SIMSTSizeIndex.RecId);
+
+        selectedFinding = findingOfRepeat.exists(indexKey) ? findingOfRepeat.lookup(indexKey) : 0;
+
+        element.showLines(DetailsIndexName, SIMSTSizeIndex.IndexName, element.wrappedLines(SIMSTSizeIndex.IndexName, NameLines));
+        element.showLines(DetailsFinding, details.findingLine(element.findingText(SIMSTSizeIndex)), element.wrappedLines(details.findingLine(element.findingText(SIMSTSizeIndex)), FindingLines));
+        OpenFindingButton.enabled(selectedFinding != 0);
+        DetailsSize.text(details.sizeText());
+        DetailsOwner.text(details.ownerText());
+        element.showLines(DetailsKeyColumns, details.keyColumnLines(), element.listLines(details.keyColumnLines()));
+        element.showLines(DetailsIncludedColumns, details.includedColumnLines(), element.listLines(details.includedColumnLines()));
+        DetailsUnique.text(details.uniqueText());
+        DetailsClustered.text(details.clusteredText());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showLines</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows a text in a multiline box of the given height.
+    /// </summary>
+    /// <param name = "_control">The box.</param>
+    /// <param name = "_text">The text.</param>
+    /// <param name = "_lines">The height in lines.</param>
+    private void showLines(FormStringControl _control, str _text, int _lines)
+    {
+        _control.displayHeight(_lines, AutoMode::Fixed);
+        _control.text(_text);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>wrappedLines</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Estimates the height of a text that wraps in the column.
+    /// </summary>
+    /// <param name = "_text">The text.</param>
+    /// <param name = "_maxLines">The largest height.</param>
+    /// <returns>The height in lines.</returns>
+    private int wrappedLines(str _text, int _maxLines)
+    {
+        return min(_maxLines, max(1, (strLen(_text) + CharactersPerLine - 1) div CharactersPerLine));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>listLines</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the height of a list with one entry per line.
+    /// </summary>
+    /// <param name = "_lines">The list.</param>
+    /// <returns>The height in lines; a longer list scrolls.</returns>
+    private int listLines(str _lines)
+    {
+        System.String lines = _lines;
+
+        return min(MaxListLines, strLen(_lines) - strLen(lines.Replace('\n', '')) + 1);
     }
 
 ]]></Source>
@@ -221,6 +332,39 @@ public class SIMSTSizeIndex extends FormRun
 ]]></Source>
 					</Method>
 					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Shows the details of the index the cursor moved to.
+        /// </summary>
+        /// <returns>The result of the base method.</returns>
+        public int active()
+        {
+            int ret = super();
+
+            element.showDetails();
+
+            return ret;
+        }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>keyColumnNames</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Returns the key columns of a row, named as the fields of the table.
+        /// </summary>
+        /// <param name = "_sizeIndex">The catalog row.</param>
+        /// <returns>The key columns on one line.</returns>
+        public display SIMSTSizeIndexKeyColumns keyColumnNames(SIMSTSizeIndex _sizeIndex)
+        {
+            return element.columnNames(_sizeIndex.TableName).listText(_sizeIndex.KeyColumns);
+        }
+
+]]></Source>
+					</Method>
+					<Method>
 						<Name>findingText</Name>
 						<Source><![CDATA[
         /// <summary>
@@ -239,7 +383,37 @@ public class SIMSTSizeIndex extends FormRun
 				<Fields />
 			</DataSource>
 		</DataSources>
-		<DataControls xmlns="" />
+		<DataControls xmlns="">
+			<Control>
+				<Name>OpenFindingButton</Name>
+				<Type>Button</Type>
+				<Methods>
+					<Method>
+						<Name>clicked</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Opens the page of the finding about the selected index.
+        /// </summary>
+        public void clicked()
+        {
+            SIMSAdvFinding finding;
+
+            super();
+
+            select firstonly finding
+                where finding.RecId == selectedFinding;
+
+            if (finding.RecId)
+            {
+                SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeAdvisorIndexFindings)).open(finding);
+            }
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+		</DataControls>
 		<Members xmlns="" />
 	</SourceCode>
 	<DataSources>
@@ -344,176 +518,220 @@ public class SIMSTSizeIndex extends FormRun
 				</Controls>
 				<FrameType>None</FrameType>
 			</AxFormControl>
-			<AxFormControl xmlns=""
-				i:type="AxFormGridControl">
-				<Name>Grid</Name>
-				<Type>Grid</Type>
-				<WidthMode>SizeToAvailable</WidthMode>
-				<FormControlExtension
-					i:nil="true" />
-				<Controls>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>Grid_TableName</Name>
-						<AutoDeclaration>Yes</AutoDeclaration>
-						<Type>String</Type>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>TableName</DataField>
-						<DataSource>SIMSTSizeIndex</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>Grid_IndexName</Name>
-						<Type>String</Type>
-						<Width>260</Width>
-						<WidthMode>Manual</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>IndexName</DataField>
-						<DataSource>SIMSTSizeIndex</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>Grid_Finding</Name>
-						<HelpText>@SIMSTSize:FieldIndexFindingHelp</HelpText>
-						<Type>String</Type>
-						<Width>260</Width>
-						<WidthMode>Manual</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataMethod>findingText</DataMethod>
-						<DataSource>SIMSTSizeIndex</DataSource>
-						<Label>@SIMSTSize:FieldIndexFinding</Label>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormRealControl">
-						<Name>Grid_SizeGb</Name>
-						<HelpText>@SIMSTSize:FieldIndexSizeGbHelp</HelpText>
-						<Type>Real</Type>
-						<FormControlExtension
-							i:nil="true" />
-						<CacheDataMethod>Yes</CacheDataMethod>
-						<DataMethod>sizeGb</DataMethod>
-						<DataSource>SIMSTSizeIndex</DataSource>
-						<Label>@SIMSTSize:FieldIndexSizeGb</Label>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>Grid_Owner</Name>
-						<HelpText>@SIMSTSize:FieldIndexOwnerHelp</HelpText>
-						<Type>String</Type>
-						<Width>150</Width>
-						<WidthMode>Manual</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<CacheDataMethod>Yes</CacheDataMethod>
-						<DataMethod>ownerName</DataMethod>
-						<DataSource>SIMSTSizeIndex</DataSource>
-						<Label>@SIMSTSize:FieldIndexOwner</Label>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>Grid_KeyColumns</Name>
-						<Type>String</Type>
-						<Width>230</Width>
-						<WidthMode>Manual</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>KeyColumns</DataField>
-						<DataSource>SIMSTSizeIndex</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormCheckBoxControl">
-						<Name>Grid_IsUnique</Name>
-						<Type>CheckBox</Type>
-						<Width>60</Width>
-						<WidthMode>Manual</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>IsUnique</DataField>
-						<DataSource>SIMSTSizeIndex</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormCheckBoxControl">
-						<Name>Grid_IsClustered</Name>
-						<Type>CheckBox</Type>
-						<Width>70</Width>
-						<WidthMode>Manual</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>IsClustered</DataField>
-						<DataSource>SIMSTSizeIndex</DataSource>
-					</AxFormControl>
-				</Controls>
-				<DataSource>SIMSTSizeIndex</DataSource>
-				<MultiSelect>No</MultiSelect>
-				<ShowRowLabels>No</ShowRowLabels>
-				<Style>Tabular</Style>
-			</AxFormControl>
-			<AxFormControl xmlns=""
-				i:type="AxFormGroupControl">
-				<Name>DetailsGroup</Name>
-				<Type>Group</Type>
-				<WidthMode>SizeToAvailable</WidthMode>
-				<FormControlExtension
-					i:nil="true" />
-				<Controls>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>Details_IndexName</Name>
-						<Type>String</Type>
-						<WidthMode>SizeToAvailable</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>IndexName</DataField>
-						<DataSource>SIMSTSizeIndex</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>Details_Finding</Name>
-						<HelpText>@SIMSTSize:FieldIndexFindingHelp</HelpText>
-						<Type>String</Type>
-						<WidthMode>SizeToAvailable</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataMethod>findingText</DataMethod>
-						<DataSource>SIMSTSizeIndex</DataSource>
-						<DisplayHeight>2</DisplayHeight>
-						<DisplayHeightMode>Fixed</DisplayHeightMode>
-						<Label>@SIMSTSize:FieldIndexFinding</Label>
-						<MultiLine>Yes</MultiLine>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>Details_KeyColumns</Name>
-						<Type>String</Type>
-						<WidthMode>SizeToAvailable</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>KeyColumns</DataField>
-						<DataSource>SIMSTSizeIndex</DataSource>
-						<DisplayHeight>2</DisplayHeight>
-						<DisplayHeightMode>Fixed</DisplayHeightMode>
-						<MultiLine>Yes</MultiLine>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>Details_IncludedColumns</Name>
-						<Type>String</Type>
-						<WidthMode>SizeToAvailable</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>IncludedColumns</DataField>
-						<DataSource>SIMSTSizeIndex</DataSource>
-						<DisplayHeight>2</DisplayHeight>
-						<DisplayHeightMode>Fixed</DisplayHeightMode>
-						<MultiLine>Yes</MultiLine>
-					</AxFormControl>
-				</Controls>
-				<Caption>@SIMSTSize:IndexDetailsGroup</Caption>
-				<Columns>2</Columns>
-			</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormGroupControl">
+<Name>ListRow</Name>
+<HeightMode>SizeToAvailable</HeightMode>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>Group</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormGridControl">
+<Name>Grid</Name>
+<HeightMode>SizeToAvailable</HeightMode>
+<WidthMode>SizeToAvailable</WidthMode>
+<Type>Grid</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>Grid_TableName</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DataField>TableName</DataField>
+<DataSource>SIMSTSizeIndex</DataSource>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>Grid_IndexName</Name>
+<Type>String</Type>
+<Width>245</Width>
+<WidthMode>Manual</WidthMode>
+<FormControlExtension i:nil="true" />
+<DataField>IndexName</DataField>
+<DataSource>SIMSTSizeIndex</DataSource>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>Grid_KeyColumns</Name>
+<HelpText>@SIMSTSize:FieldIndexKeyColumnsHelp</HelpText>
+<Type>String</Type>
+<Width>260</Width>
+<WidthMode>Manual</WidthMode>
+<FormControlExtension i:nil="true" />
+<CacheDataMethod>Yes</CacheDataMethod>
+<DataMethod>keyColumnNames</DataMethod>
+<DataSource>SIMSTSizeIndex</DataSource>
+<Label>@SIMSTSize:FieldIndexKeyColumns</Label>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>Grid_Owner</Name>
+<HelpText>@SIMSTSize:FieldIndexOwnerHelp</HelpText>
+<Type>String</Type>
+<Width>150</Width>
+<WidthMode>Manual</WidthMode>
+<FormControlExtension i:nil="true" />
+<CacheDataMethod>Yes</CacheDataMethod>
+<DataMethod>ownerName</DataMethod>
+<DataSource>SIMSTSizeIndex</DataSource>
+<Label>@SIMSTSize:FieldIndexOwner</Label>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormRealControl">
+<Name>Grid_SizeGb</Name>
+<HelpText>@SIMSTSize:FieldIndexSizeGbHelp</HelpText>
+<Type>Real</Type>
+<Width>55</Width>
+<WidthMode>Manual</WidthMode>
+<FormControlExtension i:nil="true" />
+<CacheDataMethod>Yes</CacheDataMethod>
+<DataMethod>sizeGb</DataMethod>
+<DataSource>SIMSTSizeIndex</DataSource>
+<Label>@SIMSTSize:FieldIndexSizeGb</Label>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>Grid_Finding</Name>
+<HelpText>@SIMSTSize:FieldIndexFindingHelp</HelpText>
+<Type>String</Type>
+<Width>270</Width>
+<WidthMode>Manual</WidthMode>
+<FormControlExtension i:nil="true" />
+<DataMethod>findingText</DataMethod>
+<DataSource>SIMSTSizeIndex</DataSource>
+<Label>@SIMSTSize:FieldIndexFinding</Label>
+</AxFormControl>
+</Controls>
+<DataSource>SIMSTSizeIndex</DataSource>
+<MultiSelect>No</MultiSelect>
+<ShowRowLabels>No</ShowRowLabels>
+<Style>Tabular</Style>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormGroupControl">
+<Name>SidePanel</Name>
+<HeightMode>SizeToAvailable</HeightMode>
+<Type>Group</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormGroupControl">
+<Name>DetailsGroup</Name>
+<Type>Group</Type>
+<FormControlExtension i:nil="true" />
+<Controls>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>DetailsIndexName</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<AllowEdit>No</AllowEdit>
+<HelpText>@SIMSTSize:FieldIndexNameHelp</HelpText>
+<Width>285</Width>
+<WidthMode>Manual</WidthMode>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DisplayHeight>2</DisplayHeight>
+<DisplayHeightMode>Fixed</DisplayHeightMode>
+<Label>@SIMSTSize:FieldIndexName</Label>
+<MultiLine>Yes</MultiLine>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>DetailsFinding</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<AllowEdit>No</AllowEdit>
+<HelpText>@SIMSTSize:FieldIndexFindingHelp</HelpText>
+<Width>285</Width>
+<WidthMode>Manual</WidthMode>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DisplayHeight>1</DisplayHeight>
+<DisplayHeightMode>Fixed</DisplayHeightMode>
+<Label>@SIMSTSize:FieldIndexFinding</Label>
+<MultiLine>Yes</MultiLine>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormButtonControl">
+<Name>OpenFindingButton</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<Type>Button</Type>
+<FormControlExtension i:nil="true" />
+<NeedsRecord>Yes</NeedsRecord>
+<Text>@SIMSTSize:IndexFindingOpenButtonLabel</Text>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>DetailsSize</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<AllowEdit>No</AllowEdit>
+<HelpText>@SIMSTSize:FieldIndexSizeGbHelp</HelpText>
+<Width>285</Width>
+<WidthMode>Manual</WidthMode>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<Label>@SIMSTSize:IndexComparisonSize</Label>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>DetailsOwner</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<AllowEdit>No</AllowEdit>
+<HelpText>@SIMSTSize:FieldIndexOwnerHelp</HelpText>
+<Width>285</Width>
+<WidthMode>Manual</WidthMode>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<Label>@SIMSTSize:FieldIndexOwner</Label>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>DetailsKeyColumns</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<AllowEdit>No</AllowEdit>
+<HelpText>@SIMSTSize:FieldIndexKeyColumnsHelp</HelpText>
+<Width>285</Width>
+<WidthMode>Manual</WidthMode>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DisplayHeight>4</DisplayHeight>
+<DisplayHeightMode>Fixed</DisplayHeightMode>
+<Label>@SIMSTSize:FieldIndexKeyColumns</Label>
+<MultiLine>Yes</MultiLine>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>DetailsIncludedColumns</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<AllowEdit>No</AllowEdit>
+<HelpText>@SIMSTSize:FieldIndexIncludedColumnsHelp</HelpText>
+<Width>285</Width>
+<WidthMode>Manual</WidthMode>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<DisplayHeight>4</DisplayHeight>
+<DisplayHeightMode>Fixed</DisplayHeightMode>
+<Label>@SIMSTSize:FieldIndexIncludedColumns</Label>
+<MultiLine>Yes</MultiLine>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>DetailsUnique</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<AllowEdit>No</AllowEdit>
+<HelpText>@SIMSTSize:FieldIndexIsUniqueHelp</HelpText>
+<Width>285</Width>
+<WidthMode>Manual</WidthMode>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<Label>@SIMSTSize:FieldIndexIsUnique</Label>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStringControl">
+<Name>DetailsClustered</Name>
+<AutoDeclaration>Yes</AutoDeclaration>
+<AllowEdit>No</AllowEdit>
+<HelpText>@SIMSTSize:FieldIndexIsClusteredHelp</HelpText>
+<Width>285</Width>
+<WidthMode>Manual</WidthMode>
+<Type>String</Type>
+<FormControlExtension i:nil="true" />
+<Label>@SIMSTSize:FieldIndexIsClustered</Label>
+</AxFormControl>
+</Controls>
+<Caption>@SIMSTSize:IndexDetailsTabCaption</Caption>
+</AxFormControl>
+</Controls>
+<FrameType>None</FrameType>
+<Style>SidePanel</Style>
+</AxFormControl>
+</Controls>
+<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+<FrameType>None</FrameType>
+</AxFormControl>
 		</Controls>
 	</Design>
 	<Parts />

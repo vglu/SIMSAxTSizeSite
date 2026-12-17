@@ -47,7 +47,15 @@ One row per table and day. Days between two captures are filled by linear interp
 ### Indexes: what is inside that "index size" number
 Open any table and see its indexes: size, key columns and who owns each one, whether Microsoft, a table extension, or nobody in the code at all because it was created directly in the database. The advisor points at indexes that repeat another index of the same table, with the size, the evidence and who can act. Table size never drops or changes an index.
 
-![Indexes of a table, with owners and repeated indexes](docs/images/09-indexes.png)
+![Indexes of a table, with owners, repeated indexes and the details pane](docs/images/12-index-details.png)
+
+Every repeated index comes as a finding you can hand over: cause, evidence side by side, who acts, risk and how to verify.
+
+![An index finding: cause, evidence, who acts, risk, how to verify](docs/images/10-index-finding.png)
+
+And the workspace tells you how much index space is waiting for your developer and how much for Microsoft support.
+
+![Indexes tab: index space you can act on, by who acts](docs/images/11-workspace-indexes.png)
 
 ### Advisor findings
 Rules check the stored sizes and raise findings with cause, evidence, effect in GB, who can act, and what to do. Examples: the database grows, old batch jobs take space, data management projects pile up, tuning advisor tables take space, a copy without transactions keeps a large table.

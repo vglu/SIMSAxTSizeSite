@@ -55,6 +55,26 @@
     <Folder Include="Tables\" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="AxClass\SIMSTSizeIndexColumnNames">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexColumnNames</Name>
+      <Link>Classes\SIMSTSizeIndexColumnNames</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeIndexDetails">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexDetails</Name>
+      <Link>Classes\SIMSTSizeIndexDetails</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeIndexFindingText">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexFindingText</Name>
+      <Link>Classes\SIMSTSizeIndexFindingText</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeIndexFinding">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexFinding</Name>
+      <Link>Forms\SIMSTSizeIndexFinding</Link>
+    </Content>
     <Content Include="AxMenuItemAction\SIMSTSizeDailySeriesBuildController">
       <SubType>Content</SubType>
       <Name>SIMSTSizeDailySeriesBuildController</Name>
@@ -605,10 +625,20 @@
       <Name>SIMSAdvFindingsSIMSTSize_Extension</Name>
       <Link>Classes\SIMSAdvFindingsSIMSTSize_Extension</Link>
     </Content>
-    <Content Include="AxClass\SIMSAdvFindingsDsSIMSTSize_Extension">
+    <Content Include="AxClass\SIMSAdvFindingsFindingDsSIMSTSize_Extension">
       <SubType>Content</SubType>
-      <Name>SIMSAdvFindingsDsSIMSTSize_Extension</Name>
-      <Link>Classes\SIMSAdvFindingsDsSIMSTSize_Extension</Link>
+      <Name>SIMSAdvFindingsFindingDsSIMSTSize_Extension</Name>
+      <Link>Classes\SIMSAdvFindingsFindingDsSIMSTSize_Extension</Link>
+    </Content>
+    <Content Include="AxFormExtension\SIMSAdvFindings.SIMSTSizeBase">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindings.SIMSTSizeBase</Name>
+      <Link>Form Extensions\SIMSAdvFindings.SIMSTSizeBase</Link>
+    </Content>
+    <Content Include="AxTable\SIMSTSizeIndexComparisonTmp">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexComparisonTmp</Name>
+      <Link>Tables\SIMSTSizeIndexComparisonTmp</Link>
     </Content>
     <Content Include="AxClass\SIMSTSizeAdvModule">
       <SubType>Content</SubType>
@@ -784,6 +814,31 @@
       <SubType>Content</SubType>
       <Name>SIMSTSizeWorkspaceRecommendationsCard</Name>
       <Link>Forms\SIMSTSizeWorkspaceRecommendationsCard</Link>
+    </Content>
+    <Content Include="AxClass\SIMSTSizeIndexFindingGroup">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexFindingGroup</Name>
+      <Link>Classes\SIMSTSizeIndexFindingGroup</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeWorkspaceIndexGroupCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceIndexGroupCard</Name>
+      <Link>Forms\SIMSTSizeWorkspaceIndexGroupCard</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspaceIndexAllCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceIndexAllCard</Name>
+      <Link>Display Menu Items\SIMSTSizeWorkspaceIndexAllCard</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspaceIndexPartnerCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceIndexPartnerCard</Name>
+      <Link>Display Menu Items\SIMSTSizeWorkspaceIndexPartnerCard</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeWorkspaceIndexSupportCard">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeWorkspaceIndexSupportCard</Name>
+      <Link>Display Menu Items\SIMSTSizeWorkspaceIndexSupportCard</Link>
     </Content>
     <Content Include="AxForm\SIMSTSizeWorkspaceIndexCard">
       <SubType>Content</SubType>

@@ -1393,7 +1393,7 @@ AdvSz31Where=The source of the model that declares the narrower index; for an in
  ;Where to act on a repeated index.
 AdvSz31Risk=Low. Check before the change that no query or code names the index in a hint, that month-end and year-end jobs run well on a test environment without it, and that no report reads the database outside the application.
  ;Risk of the rule about a repeated index.
-AdvSz31Verify=After the release, capture a size snapshot. The finding closes itself when the narrower index is no longer in the database, and the index space of the table is down by about its size.
+AdvSz31Verify=After the release, capture a size snapshot. The finding closes itself when the narrower index is no longer in the database.
  ;How to verify the rule about a repeated index.
 EdtUsageCount=Count
  ;Label of the number of times SQL Server used an index.
@@ -1437,10 +1437,100 @@ FieldIndexUsageIsCounterReset=Counters reset
  ;Label of the mark that the counters started again since the previous capture.
 FieldIndexUsageIsCounterResetHelp=SQL Server started again, or the database was copied or restored, since the previous capture, so the counters count from zero again.
  ;Help of the mark that the counters started again since the previous capture.
-IndexDetailsGroup=Selected index
- ;Caption of the group that shows the full names and columns of the selected index below the list.
+IndexDetailsTabCaption=Index details
+IndexDetailsNoIncludedColumnsText=None
+IndexDetailsNoFindingText=No open finding
 MenuAdvisorIndexFindingsHelpText=Advisor findings about indexes that another index of the same table repeats.
 MenuAdvisorIndexFindingsLabel=Index findings
 WorkspaceCardIndexFindingsCount=Open index findings: %1
 WorkspaceCardIndexSizeHelpText=Space used by the nonclustered indexes of the tracked tables, and the number of open advisor findings about indexes.
 WorkspaceCardTitleIndexSize=Tracked index size
+IndexComparisonTmp=Index comparison line
+ ;Table label of the in-memory rows that compare two indexes side by side
+IndexComparisonAttribute=Key
+ ;Column header for the key position or the compared property of two indexes
+IndexComparisonAttributeHelp=The key position, without the partition and company columns, or the compared property.
+ ;Help text of the key column of the index comparison
+IndexComparisonRepeated=Repeated index
+ ;Column header for the value of the index that the finding is about
+IndexComparisonRepeatedHelp=The value of the index that a wider index repeats.
+ ;Help text of the repeated index column of the index comparison
+IndexComparisonWider=Wider index
+ ;Column header for the value of the index that repeats the other one
+IndexComparisonWiderHelp=The value of the wider index that repeats the other index.
+ ;Help text of the wider index column of the index comparison
+IndexComparisonMatch=Match
+ ;Column header for whether two index values are the same
+IndexComparisonMatchHelp=Whether the two indexes have the same value.
+ ;Help text of the match column of the index comparison
+IndexComparisonIncludedColumns=Included
+ ;Row caption for the included columns of two compared indexes
+IndexComparisonSize=Size
+ ;Row caption for the size of two compared indexes
+IndexComparisonSizeValue=%1 GB
+ ;Size value in gigabytes with one decimal in the index comparison
+IndexComparisonUnique=Unique
+ ;Row caption for whether the compared indexes are unique
+IndexComparisonOwner=Owner
+ ;Row caption for the model that declares each compared index
+IndexComparisonSame=Same
+ ;Match text when both indexes have the same value
+IndexComparisonDifferent=Different
+ ;Match text when the two indexes have different values
+IndexComparisonOnlyInWider=Only in the wider index
+ ;Match text for a key column that only the wider index has
+IndexComparisonOnlyInRepeated=Only in the repeated index
+ ;Match text for a key column that only the repeated index has
+IndexComparisonTabCaption=Evidence
+ ;Caption of the tab that compares the two indexes of an index finding
+IndexFindingTableLabel=Table
+ ;Label of the table name in the header of an index finding
+IndexFindingCauseTabCaption=Cause
+ ;Caption of the tab with the cause on the index finding page
+IndexFindingCanFreeLabel=Can free
+ ;Label of the size that the change can free, on the index finding page
+IndexFindingIndexesButtonLabel=Indexes of the table
+ ;Button that opens the indexes of the table of the finding
+IndexFindingOpenButtonLabel=Open index finding
+ ;Button on the advisor findings page that opens the page of an index finding
+IndexFindingWhoActsCaption=Who acts
+ ;Caption of the side group and of the header field that tell who changes the index
+IndexFindingRiskCaption=Risk
+ ;Caption of the group with the risk of the change
+IndexFindingVerifyCaption=How to verify
+ ;Caption of the group that tells how the finding closes
+IndexFindingWhoActsPartner=The developer of model %1, in the source of the model, with the next release.
+ ;Who acts on an index that a model declares; 1 = model name
+IndexFindingWhoActsModelUnknown=The developer of the model that declares this index, in the source of the model, with the next release.
+ ;Who acts on a declared index whose model is not known
+IndexFindingWhoActsSupport=Microsoft support, with a support request and this evidence. No model declares this index.
+ ;Who acts on an index that only the database has
+IndexFindingNoScriptsNote=Table size does not change indexes and writes no scripts.
+ ;Note under who acts on an index finding
+IndexFindingSyncNote=A change made only in SQL comes back at the next database synchronization.
+ ;Note under who acts on an index that a model declares
+IndexFindingRiskSummary=Low. Check before the change:
+ ;Risk level of an index finding, followed by the checks
+IndexFindingRiskHintCheck=No query or code names this index in a hint.
+ ;First check before an index is removed
+IndexFindingRiskJobsCheck=Month-end and year-end jobs run well on a test environment without it.
+ ;Second check before an index is removed
+IndexFindingRiskReportsCheck=No report reads the database outside the application.
+ ;Third check before an index is removed
+IndexFindingVerifyLead=After the release, capture a size snapshot. The finding closes itself when:
+ ;Introduces the condition that closes an index finding
+IndexFindingVerifyGoneCheck=%1 is no longer in the database.
+ ;Condition that closes an index finding; 1 = index name
+IndexFindingFootnote=Sizes: snapshot of %1. PARTITION is left out of the key comparison, DATAAREAID only when both keys carry it.
+ ;Note under the index comparison; 1 = date of the size snapshot
+IndexGroupAllActionText=Found, not yet freed
+IndexGroupAllCaption=You can act on
+IndexGroupCardHelpText=Space that the open advisor findings about repeated indexes point at. Nothing is freed until someone acts on a finding.
+IndexGroupFindingsCount=Open findings: %1
+IndexGroupOpenButtonLabel=Open findings
+IndexGroupPartnerActionText=Remove or merge in the next release
+IndexGroupPartnerCaption=Developer or partner
+IndexGroupSupportActionText=Open a request with the evidence
+IndexGroupSupportCaption=Microsoft support
+WorkspaceIndexesTab=Indexes
+WorkspaceIndexSpaceSection=Index space you can act on

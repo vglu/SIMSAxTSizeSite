@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+<Name>SIMSTSizeIndexFindingText</Name>
+<SourceCode>
+<Declaration><![CDATA[
+/// <summary>
+/// Words the parts of the page of an index finding; every text is empty for a finding of another rule.
+/// </summary>
+public final class SIMSTSizeIndexFindingText
+{
+    private SIMSTSizeIndex narrow;
+    private SIMSTSizeIndex wide;
+    private SIMSAdvOwnerRoleType role;
+}
+]]></Declaration>
+<Methods>
+<Method>
+<Name>new</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Initializes a new instance of the class; use <c>newForFinding</c>.
+    /// </summary>
+    private void new()
+    {
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>newForFinding</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Creates the texts of one finding.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The texts.</returns>
+    public static SIMSTSizeIndexFindingText newForFinding(SIMSAdvFinding _finding)
+    {
+        SIMSTSizeIndexFindingText text = new SIMSTSizeIndexFindingText();
+
+        text.init(_finding);
+
+        return text;
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>init</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Reads the two indexes and the role of the finding.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    private void init(SIMSAdvFinding _finding)
+    {
+        [narrow, wide] = SIMSTSizeIndexComparisonTmp::indexesOfFinding(_finding);
+        role = _finding.OwnerRole;
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>hasText</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the finding names two indexes of the catalog.
+    /// </summary>
+    /// <returns>true for an index finding with both catalog rows; otherwise, false.</returns>
+    public boolean hasText()
+    {
+        return narrow.RecId && wide.RecId;
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>comparison</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the side-by-side rows of the two indexes.
+    /// </summary>
+    /// <returns>The rows; an empty buffer for another finding.</returns>
+    public SIMSTSizeIndexComparisonTmp comparison()
+    {
+        SIMSTSizeIndexComparisonTmp comparison;
+
+        return this.hasText() ? SIMSTSizeIndexComparisonTmp::newForPair(narrow, wide) : comparison;
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>tableName</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the table of the two indexes.
+    /// </summary>
+    /// <returns>The table name.</returns>
+    public str tableName()
+    {
+        return this.hasText() ? narrow.TableName : '';
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>repeatedName</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the name of the repeated index.
+    /// </summary>
+    /// <returns>The index name.</returns>
+    public str repeatedName()
+    {
+        return this.hasText() ? narrow.IndexName : '';
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>widerName</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the name of the wider index.
+    /// </summary>
+    /// <returns>The index name.</returns>
+    public str widerName()
+    {
+        return this.hasText() ? wide.IndexName : '';
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>whoActs</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Words who changes the index and where.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public str whoActs()
+    {
+        if (!this.hasText())
+        {
+            return '';
+        }
+
+        if (role == SIMSAdvOwnerRoleType::MicrosoftSupport)
+        {
+            return "@SIMSTSize:IndexFindingWhoActsSupport";
+        }
+
+        if (!narrow.OwnerModel)
+        {
+            return "@SIMSTSize:IndexFindingWhoActsModelUnknown";
+        }
+
+        return strFmt("@SIMSTSize:IndexFindingWhoActsPartner", narrow.OwnerModel);
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>whoActsNote</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Words what Table size does not do and, for a declared index, the effect of synchronization.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public str whoActsNote()
+    {
+        if (!this.hasText())
+        {
+            return '';
+        }
+
+        if (!narrow.AotIndexName)
+        {
+            return "@SIMSTSize:IndexFindingNoScriptsNote";
+        }
+
+        return strFmt('%1 %2', "@SIMSTSize:IndexFindingNoScriptsNote", "@SIMSTSize:IndexFindingSyncNote");
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>riskSummary</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Words the level of the risk and introduces the checks.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public str riskSummary()
+    {
+        return this.hasText() ? "@SIMSTSize:IndexFindingRiskSummary" : '';
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>riskChecks</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the checks to make before the change, in the order they are made.
+    /// </summary>
+    /// <returns>A container of texts; empty for another finding.</returns>
+    public container riskChecks()
+    {
+        if (!this.hasText())
+        {
+            return conNull();
+        }
+
+        return ["@SIMSTSize:IndexFindingRiskHintCheck", "@SIMSTSize:IndexFindingRiskJobsCheck", "@SIMSTSize:IndexFindingRiskReportsCheck"];
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>verifyLead</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Introduces the condition that closes the finding.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public str verifyLead()
+    {
+        return this.hasText() ? "@SIMSTSize:IndexFindingVerifyLead" : '';
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>verifyCheck</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Words the condition that closes the finding.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public str verifyCheck()
+    {
+        return this.hasText() ? strFmt("@SIMSTSize:IndexFindingVerifyGoneCheck", narrow.IndexName) : '';
+    }
+]]></Source>
+</Method>
+<Method>
+<Name>footnote</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Words where the sizes come from and which columns the key comparison leaves out.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public str footnote()
+    {
+        if (!this.hasText())
+        {
+            return '';
+        }
+
+        return strFmt("@SIMSTSize:IndexFindingFootnote",
+            DateTimeUtil::date(DateTimeUtil::applyTimeZoneOffset(SIMSTSizeAdvSizes::measuredAt(), DateTimeUtil::getUserPreferredTimeZone())));
+    }
+]]></Source>
+</Method>
+</Methods>
+</SourceCode>
+</AxClass>

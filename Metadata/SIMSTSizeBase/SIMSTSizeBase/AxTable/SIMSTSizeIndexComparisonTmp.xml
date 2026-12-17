@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeIndexComparisonTmp</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A row of the side-by-side comparison of a repeated index and the wider index that repeats it, in memory.
+/// </summary>
+public class SIMSTSizeIndexComparisonTmp extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>indexesOfFinding</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the catalog rows of the repeated and the wider index that an index finding names.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>A container of the repeated and the wider index; empty buffers for a finding of another rule.</returns>
+    public static container indexesOfFinding(SIMSAdvFinding _finding)
+    {
+        SIMSTSizeIndex narrow;
+        SIMSTSizeIndex wide;
+        RecId narrowRecId;
+        RecId wideRecId;
+        real wideGB;
+
+        if (SIMSTSizeIndexComparisonTmp::isIndexFinding(_finding))
+        {
+            [narrowRecId, wideRecId, wideGB] = _finding.EvidenceData;
+
+            select firstonly narrow
+                where narrow.RecId == narrowRecId;
+
+            select firstonly wide
+                where wide.RecId == wideRecId;
+        }
+
+        return [narrow, wide];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isIndexFinding</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a finding comes from the rule that compares the keys of two indexes.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>true for an index finding; otherwise, false.</returns>
+    public static boolean isIndexFinding(SIMSAdvFinding _finding)
+    {
+        return _finding.RuleId
+            && SIMSAdvRule::find(_finding.RuleId).EvaluatorKind == SIMSTSizeAdvIndexKeyEvaluator::Kind
+            && conLen(_finding.EvidenceData) == 3;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newForPair</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Builds the comparison rows of two indexes: each key position, then included columns, size, unique and declaring model.
+    /// </summary>
+    /// <param name = "_narrow">The repeated index.</param>
+    /// <param name = "_wide">The wider index that repeats it.</param>
+    /// <returns>The rows in display order.</returns>
+    /// <remarks>
+    /// The key positions leave out the leading partition and company columns, as the rule compares them.
+    /// </remarks>
+    public static SIMSTSizeIndexComparisonTmp newForPair(SIMSTSizeIndex _narrow, SIMSTSizeIndex _wide)
+    {
+        SIMSTSizeIndexComparisonTmp comparison;
+        List narrowColumns = SIMSTSizeIndexKeyNormaliser::businessColumns(_narrow.KeyColumns);
+        List wideColumns = SIMSTSizeIndexKeyNormaliser::businessColumns(_wide.KeyColumns);
+        ListEnumerator narrowEnumerator = narrowColumns.getEnumerator();
+        ListEnumerator wideEnumerator = wideColumns.getEnumerator();
+        int positions = max(narrowColumns.elements(), wideColumns.elements());
+        str narrowColumn;
+        str wideColumn;
+
+        for (int position = 1; position <= positions; position++)
+        {
+            narrowColumn = narrowEnumerator.moveNext() ? narrowEnumerator.current() : '';
+            wideColumn = wideEnumerator.moveNext() ? wideEnumerator.current() : '';
+            comparison.addLine(int2Str(position), narrowColumn, wideColumn, SIMSTSizeIndexComparisonTmp::keyMatch(narrowColumn, wideColumn));
+        }
+
+        comparison.addLine("@SIMSTSize:IndexComparisonIncludedColumns", _narrow.IncludedColumns, _wide.IncludedColumns,
+            SIMSTSizeIndexComparisonTmp::valueMatch(_narrow.IncludedColumns, _wide.IncludedColumns));
+        comparison.addLine("@SIMSTSize:IndexComparisonSize",
+            strFmt("@SIMSTSize:IndexComparisonSizeValue", num2Str(_narrow.sizeGb(), 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto)),
+            strFmt("@SIMSTSize:IndexComparisonSizeValue", num2Str(_wide.sizeGb(), 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto)),
+            '');
+        comparison.addLine("@SIMSTSize:IndexComparisonUnique", enum2Str(_narrow.IsUnique), enum2Str(_wide.IsUnique),
+            SIMSTSizeIndexComparisonTmp::valueMatch(enum2Str(_narrow.IsUnique), enum2Str(_wide.IsUnique)));
+        comparison.addLine("@SIMSTSize:IndexComparisonOwner", _narrow.ownerName(), _wide.ownerName(),
+            SIMSTSizeIndexComparisonTmp::valueMatch(_narrow.ownerName(), _wide.ownerName()));
+
+        return comparison;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>keyMatch</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Words how the columns of two indexes at one key position compare.
+    /// </summary>
+    /// <param name = "_narrowColumn">The column of the repeated index; empty past its last column.</param>
+    /// <param name = "_wideColumn">The column of the wider index; empty past its last column.</param>
+    /// <returns>The match text.</returns>
+    private static str keyMatch(str _narrowColumn, str _wideColumn)
+    {
+        if (!_narrowColumn)
+        {
+            return "@SIMSTSize:IndexComparisonOnlyInWider";
+        }
+
+        if (!_wideColumn)
+        {
+            return "@SIMSTSize:IndexComparisonOnlyInRepeated";
+        }
+
+        return SIMSTSizeIndexComparisonTmp::valueMatch(_narrowColumn, _wideColumn);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>valueMatch</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Words whether two values of the indexes are the same.
+    /// </summary>
+    /// <param name = "_narrowValue">The value of the repeated index.</param>
+    /// <param name = "_wideValue">The value of the wider index.</param>
+    /// <returns>The match text.</returns>
+    private static str valueMatch(str _narrowValue, str _wideValue)
+    {
+        return _narrowValue == _wideValue ? "@SIMSTSize:IndexComparisonSame" : "@SIMSTSize:IndexComparisonDifferent";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addLine</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Inserts one comparison row after the rows already in the buffer.
+    /// </summary>
+    /// <param name = "_attribute">The key position or the name of the compared property.</param>
+    /// <param name = "_narrowValue">The value of the repeated index.</param>
+    /// <param name = "_wideValue">The value of the wider index.</param>
+    /// <param name = "_match">The match text.</param>
+    private void addLine(str _attribute, str _narrowValue, str _wideValue, str _match)
+    {
+        Counter lineNum = this.LineNum + 1;
+
+        this.clear();
+        this.LineNum = lineNum;
+        this.Attribute = _attribute;
+        this.NarrowValue = _narrowValue;
+        this.WideValue = _wideValue;
+        this.MatchText = _match;
+        this.insert();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<Label>@SIMSTSize:IndexComparisonTmp</Label>
+	<TitleField1>Attribute</TitleField1>
+	<TitleField2>MatchText</TitleField2>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<TableType>InMemory</TableType>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>LineNum</Name>
+			<ExtendedDataType>Counter</ExtendedDataType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Attribute</Name>
+			<ExtendedDataType>SIMSTSizeIndexName</ExtendedDataType>
+			<HelpText>@SIMSTSize:IndexComparisonAttributeHelp</HelpText>
+			<Label>@SIMSTSize:IndexComparisonAttribute</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>NarrowValue</Name>
+			<ExtendedDataType>SIMSTSizeIndexKeyColumns</ExtendedDataType>
+			<HelpText>@SIMSTSize:IndexComparisonRepeatedHelp</HelpText>
+			<Label>@SIMSTSize:IndexComparisonRepeated</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>WideValue</Name>
+			<ExtendedDataType>SIMSTSizeIndexKeyColumns</ExtendedDataType>
+			<HelpText>@SIMSTSize:IndexComparisonWiderHelp</HelpText>
+			<Label>@SIMSTSize:IndexComparisonWider</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>MatchText</Name>
+			<ExtendedDataType>SIMSTSizeIndexName</ExtendedDataType>
+			<HelpText>@SIMSTSize:IndexComparisonMatchHelp</HelpText>
+			<Label>@SIMSTSize:IndexComparisonMatch</Label>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>LineNumIdx</Name>
+			<AllowDuplicates>Yes</AllowDuplicates>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>LineNum</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

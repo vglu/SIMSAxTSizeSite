@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+<Name>SIMSAdvFindingsFindingDsSIMSTSize_Extension</Name>
+<SourceCode>
+<Declaration><![CDATA[
+/// <summary>
+/// Offers the page of an index finding on the findings page, for an index finding only.
+/// </summary>
+[ExtensionOf(formDataSourceStr(SIMSAdvFindings, SIMSAdvFinding))]
+final class SIMSAdvFindingsFindingDsSIMSTSize_Extension
+{
+}
+]]></Declaration>
+<Methods>
+<Method>
+<Name>active</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Shows or hides the button for the finding the cursor moved to.
+    /// </summary>
+    /// <returns>The result of the base method.</returns>
+    public int active()
+    {
+        int ret = next active();
+        FormDesign design = this.formRun().design();
+        FormFunctionButtonControl openButton = design.controlName(formControlStr(SIMSAdvFindings, SIMSTSizeOpenIndexFindingButton));
+
+        openButton.visible(SIMSTSizeIndexComparisonTmp::isIndexFinding(this.cursor()));
+
+        return ret;
+    }
+]]></Source>
+</Method>
+</Methods>
+</SourceCode>
+</AxClass>

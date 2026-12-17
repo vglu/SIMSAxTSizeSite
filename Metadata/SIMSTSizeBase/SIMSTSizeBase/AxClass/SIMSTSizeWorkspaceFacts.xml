@@ -60,9 +60,24 @@ public final class SIMSTSizeWorkspaceFacts
     /// <returns>The text, for example 292.3 GB, in the number format of the user.</returns>
     public static str gigabytesText(real _megabytes)
     {
+        return SIMSTSizeWorkspaceFacts::gigabyteValueText(_megabytes / MegabytesPerGigabyte);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>gigabyteValueText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes a size in gigabytes with one decimal and the unit.
+    /// </summary>
+    /// <param name = "_gigabytes">The size in gigabytes.</param>
+    /// <returns>The text, in the number format of the user.</returns>
+    public static str gigabyteValueText(real _gigabytes)
+    {
         return strFmt(
             "@SIMSTSize:WorkspaceGigabytes",
-            num2Str(SIMSTSizeWorkspaceFacts::gigabytes(_megabytes), 0, GigabyteDecimals, DecimalSeparator::Auto, ThousandSeparator::Auto));
+            num2Str(decRound(_gigabytes, GigabyteDecimals), 0, GigabyteDecimals, DecimalSeparator::Auto, ThousandSeparator::Auto));
     }
 
 ]]></Source>
@@ -447,22 +462,22 @@ public final class SIMSTSizeWorkspaceFacts
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>indexFindingCount</Name>
+				<Name>openIndexFindings</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Counts the open index findings that the findings page lists for the current user.
+    /// Builds the query of the open index findings of a group that the current user may see.
     /// </summary>
-    /// <returns>The number of findings.</returns>
-    public int64 indexFindingCount()
+    /// <param name = "_group">The group of findings.</param>
+    /// <returns>The query; it returns the count in RecId and the sum in EffectGB.</returns>
+    private static Query openIndexFindings(SIMSTSizeIndexFindingGroup _group)
     {
         Query query = new Query();
         QueryBuildDataSource findingSource = query.addDataSource(tableNum(SIMSAdvFinding));
         QueryBuildDataSource ruleSource = findingSource.addDataSource(tableNum(SIMSAdvRule));
         Args args = new Args();
-        QueryRun queryRun;
-        SIMSAdvFinding finding;
 
         findingSource.addSelectionField(fieldNum(SIMSAdvFinding, RecId), SelectionField::Count);
+        findingSource.addSelectionField(fieldNum(SIMSAdvFinding, EffectGB), SelectionField::Sum);
         ruleSource.joinMode(JoinMode::ExistsJoin);
         ruleSource.relations(false);
         ruleSource.addLink(fieldNum(SIMSAdvFinding, RuleId), fieldNum(SIMSAdvRule, RuleId));
@@ -472,17 +487,50 @@ public final class SIMSTSizeWorkspaceFacts
         SIMSAdvFindingAccess::applyForCurrentUser(findingSource, ruleSource, args);
         SIMSAdvFindingFilter::applyShow(findingSource, SIMSAdvFindingShowType::Open);
         SIMSTSizeWorkspaceFacts::applyIndexFindings(ruleSource);
+        _group.applyTo(findingSource);
 
-        queryRun = new QueryRun(query);
+        return query;
+    }
 
-        if (!queryRun.next())
+]]></Source>
+			</Method>
+			<Method>
+				<Name>indexFindingTotals</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the open index findings of a group and sums the space they point at.
+    /// </summary>
+    /// <param name = "_group">The group of findings.</param>
+    /// <returns>The number of findings and the sum of their effect in gigabytes.</returns>
+    public container indexFindingTotals(SIMSTSizeIndexFindingGroup _group)
+    {
+        QueryRun queryRun = new QueryRun(SIMSTSizeWorkspaceFacts::openIndexFindings(_group));
+        SIMSAdvFinding finding;
+        int64 findings;
+        real gigabytes;
+
+        if (queryRun.next())
         {
-            return 0;
+            finding = queryRun.get(tableNum(SIMSAdvFinding));
+            findings = finding.RecId;
+            gigabytes = finding.EffectGB;
         }
 
-        finding = queryRun.get(tableNum(SIMSAdvFinding));
+        return [findings, gigabytes];
+    }
 
-        return finding.RecId;
+]]></Source>
+			</Method>
+			<Method>
+				<Name>indexFindingCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the open index findings that the findings page lists for the current user.
+    /// </summary>
+    /// <returns>The number of findings.</returns>
+    public int64 indexFindingCount()
+    {
+        return conPeek(this.indexFindingTotals(SIMSTSizeIndexFindingGroup::newAll()), 1);
     }
 
 ]]></Source>

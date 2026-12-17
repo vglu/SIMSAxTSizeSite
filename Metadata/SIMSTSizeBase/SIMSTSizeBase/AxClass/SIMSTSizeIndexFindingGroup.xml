@@ -1,0 +1,201 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeIndexFindingGroup</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Names a group of index findings by who acts on them: all of them or those of one role.
+/// </summary>
+public final class SIMSTSizeIndexFindingGroup
+{
+    private boolean allRoles;
+    private SIMSAdvOwnerRoleType ownerRole;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    private void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newAll</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the group of all index findings.
+    /// </summary>
+    /// <returns>The findingGroup.</returns>
+    public static SIMSTSizeIndexFindingGroup newAll()
+    {
+        SIMSTSizeIndexFindingGroup findingGroup = new SIMSTSizeIndexFindingGroup();
+
+        findingGroup.allRoles = true;
+
+        return findingGroup;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newForRole</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the group of the index findings of one role.
+    /// </summary>
+    /// <param name = "_role">The role that acts on the findings.</param>
+    /// <returns>The findingGroup.</returns>
+    public static SIMSTSizeIndexFindingGroup newForRole(SIMSAdvOwnerRoleType _role)
+    {
+        SIMSTSizeIndexFindingGroup findingGroup = new SIMSTSizeIndexFindingGroup();
+
+        findingGroup.ownerRole = _role;
+
+        return findingGroup;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fromArgs</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the group that a page or a card was opened for.
+    /// </summary>
+    /// <param name = "_args">The arguments of the page; may be null.</param>
+    /// <returns>The passed group, else the group of the passed role, else all findings.</returns>
+    public static SIMSTSizeIndexFindingGroup fromArgs(Args _args)
+    {
+        if (!_args)
+        {
+            return SIMSTSizeIndexFindingGroup::newAll();
+        }
+
+        if (_args.parmObject() is SIMSTSizeIndexFindingGroup)
+        {
+            return _args.parmObject() as SIMSTSizeIndexFindingGroup;
+        }
+
+        if (_args.parmEnumType() == enumNum(SIMSAdvOwnerRoleType))
+        {
+            return SIMSTSizeIndexFindingGroup::newForRole(_args.parmEnum());
+        }
+
+        return SIMSTSizeIndexFindingGroup::newAll();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isAll</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether the group holds the findings of every role.
+    /// </summary>
+    /// <returns>true for all findings; otherwise, false.</returns>
+    public boolean isAll()
+    {
+        return allRoles;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>role</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the role of the group; meaningless for the group of all findings.
+    /// </summary>
+    /// <returns>The role.</returns>
+    public SIMSAdvOwnerRoleType role()
+    {
+        return ownerRole;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>applyTo</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Limits a findings query to the findings of the findingGroup.
+    /// </summary>
+    /// <param name = "_findingSource">The data source of <c>SIMSAdvFinding</c>.</param>
+    public void applyTo(QueryBuildDataSource _findingSource)
+    {
+        QueryBuildRange range;
+
+        if (allRoles)
+        {
+            return;
+        }
+
+        range = SysQuery::findOrCreateRange(_findingSource, fieldNum(SIMSAdvFinding, OwnerRole));
+        range.value(SysQuery::value(ownerRole));
+        range.status(RangeStatus::Locked);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>caption</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the name of the group for a card.
+    /// </summary>
+    /// <returns>The name; the label of the role for a role without its own card.</returns>
+    public str caption()
+    {
+        if (allRoles)
+        {
+            return "@SIMSTSize:IndexGroupAllCaption";
+        }
+
+        switch (ownerRole)
+        {
+            case SIMSAdvOwnerRoleType::Partner:
+                return "@SIMSTSize:IndexGroupPartnerCaption";
+
+            case SIMSAdvOwnerRoleType::MicrosoftSupport:
+                return "@SIMSTSize:IndexGroupSupportCaption";
+        }
+
+        return enum2Str(ownerRole);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>actionText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the line that says what is done with the findings of the findingGroup.
+    /// </summary>
+    /// <returns>The text; empty for a role without its own card.</returns>
+    public str actionText()
+    {
+        if (allRoles)
+        {
+            return "@SIMSTSize:IndexGroupAllActionText";
+        }
+
+        switch (ownerRole)
+        {
+            case SIMSAdvOwnerRoleType::Partner:
+                return "@SIMSTSize:IndexGroupPartnerActionText";
+
+            case SIMSAdvOwnerRoleType::MicrosoftSupport:
+                return "@SIMSTSize:IndexGroupSupportActionText";
+        }
+
+        return '';
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

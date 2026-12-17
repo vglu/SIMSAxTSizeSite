@@ -23,6 +23,11 @@ What exists today and what we plan next. This is a plan, not a promise: items an
 - [x] Index size and open index findings on the workspace
 - [x] Read and write counters are collected, ready for 1.2
 
+## Available now: 1.1.2, acting on indexes
+- [x] Workspace tab with index space by who can act
+- [x] A page per index finding: cause, evidence, who acts, risk, how to verify
+- [x] Index details pane with field names
+
 ## Next: 1.2, index usage
 A claim that nobody reads an index is only honest after weeks of observation that include a month end, so this comes after the counters have had time to collect.
 - [ ] Reads and writes per index, always shown with the observation period

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2 (2026-12-17)
+Indexes, easier to read and to act on.
+- New **Indexes** tab on the workspace: index space you can act on, split between your developer or partner and Microsoft support. Each card opens its findings.
+- New page for an index finding: cause, side-by-side evidence, who acts, risk and how to verify, on one screen.
+- New **Index details** pane on Indexes of a table: size, owner, key and included columns with field names, and a button to open the finding.
+- Indexes of a table: key columns are shown with field names. Clustered and Unique are no longer columns of the list.
+
+Upgrade: install the three models and synchronize the database.
+
 ## 1.1.1 (2026-12-16)
 - The advisor's own-publisher category is now **SIMS**. Models of any other vendor are reported as another vendor.
 - Publishers of tracked tables are recalculated on the next **Capture size snapshot**.

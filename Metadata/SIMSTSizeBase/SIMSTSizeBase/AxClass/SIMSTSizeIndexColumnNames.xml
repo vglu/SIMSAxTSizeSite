@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+<Name>SIMSTSizeIndexColumnNames</Name>
+<SourceCode>
+<Declaration><![CDATA[
+/// <summary>
+/// Names the SQL columns of a table as the application names its fields.
+/// </summary>
+public final class SIMSTSizeIndexColumnNames
+{
+    private const str DescendingSuffix = ' DESC';
+    private Map fieldNames;
+}
+]]></Declaration>
+<Methods>
+<Method>
+<Name>new</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Initializes a new instance of the class; use <c>newForTable</c>.
+    /// </summary>
+    private void new()
+    {
+        fieldNames = new Map(Types::String, Types::String);
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>newForTable</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Creates the names for one table.
+    /// </summary>
+    /// <param name = "_tableName">The application name of the table.</param>
+    /// <returns>The names; for a table without metadata every column keeps its SQL name.</returns>
+    public static SIMSTSizeIndexColumnNames newForTable(TableName _tableName)
+    {
+        SIMSTSizeIndexColumnNames names = new SIMSTSizeIndexColumnNames();
+
+        names.load(tableName2Id(_tableName));
+
+        return names;
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>load</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Reads the SQL name and the field name of every field of the table.
+    /// </summary>
+    /// <param name = "_tableId">The table; 0 for a table without metadata.</param>
+    private void load(TableId _tableId)
+    {
+        DictTable dictTable;
+        DictField dictField;
+        FieldId fieldId;
+
+        if (!_tableId)
+        {
+            return;
+        }
+
+        dictTable = new DictTable(_tableId);
+
+        for (int position = 1; position <= dictTable.fieldCnt(); position++)
+        {
+            fieldId = dictTable.fieldCnt2Id(position);
+            dictField = new DictField(_tableId, fieldId);
+
+            if (dictField.arraySize() > 1)
+            {
+                for (int element = 1; element <= dictField.arraySize(); element++)
+                {
+                    fieldNames.insert(strUpr(dictField.name(DbBackend::Sql, element)), strFmt('%1[%2]', dictField.name(), element));
+                }
+            }
+            else
+            {
+                fieldNames.insert(strUpr(dictField.name(DbBackend::Sql)), dictField.name());
+            }
+        }
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>fieldName</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the field name of an SQL column, keeping the mark of a descending column.
+    /// </summary>
+    /// <param name = "_sqlColumn">The SQL column.</param>
+    /// <returns>The field name; the SQL name when the metadata has no such field.</returns>
+    public str fieldName(str _sqlColumn)
+    {
+        str column = _sqlColumn;
+        str suffix;
+
+        if (strEndsWith(column, DescendingSuffix))
+        {
+            column = subStr(column, 1, strLen(column) - strLen(DescendingSuffix));
+            suffix = DescendingSuffix;
+        }
+
+        if (!fieldNames.exists(column))
+        {
+            return _sqlColumn;
+        }
+
+        return fieldNames.lookup(column) + suffix;
+    }
+
+]]></Source>
+</Method>
+<Method>
+<Name>listText</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns a stored column list on one line, with field names.
+    /// </summary>
+    /// <param name = "_columnList">The SQL columns, separated by commas.</param>
+    /// <returns>The names, separated by commas.</returns>
+    public str listText(str _columnList)
+    {
+        ListEnumerator enumerator = SIMSTSizeIndexKeyNormaliser::columns(_columnList).getEnumerator();
+        str text;
+
+        while (enumerator.moveNext())
+        {
+            text += (text ? ', ' : '') + this.fieldName(enumerator.current());
+        }
+
+        return text;
+    }
+
+]]></Source>
+</Method>
+</Methods>
+</SourceCode>
+</AxClass>
