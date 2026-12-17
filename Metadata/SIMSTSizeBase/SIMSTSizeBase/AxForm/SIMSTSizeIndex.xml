@@ -573,6 +573,24 @@ public class SIMSTSizeIndex extends FormRun
 <DataSource>SIMSTSizeIndex</DataSource>
 <Label>@SIMSTSize:FieldIndexOwner</Label>
 </AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormCheckBoxControl">
+<Name>Grid_IsUnique</Name>
+<Type>CheckBox</Type>
+<Width>60</Width>
+<WidthMode>Manual</WidthMode>
+<FormControlExtension i:nil="true" />
+<DataField>IsUnique</DataField>
+<DataSource>SIMSTSizeIndex</DataSource>
+</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormCheckBoxControl">
+<Name>Grid_IsClustered</Name>
+<Type>CheckBox</Type>
+<Width>70</Width>
+<WidthMode>Manual</WidthMode>
+<FormControlExtension i:nil="true" />
+<DataField>IsClustered</DataField>
+<DataSource>SIMSTSizeIndex</DataSource>
+</AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormRealControl">
 <Name>Grid_SizeGb</Name>
 <HelpText>@SIMSTSize:FieldIndexSizeGbHelp</HelpText>

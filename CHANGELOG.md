@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 (2026-12-17)
+- Index finding page: key and included columns in the evidence are shown with field names.
+- Indexes of a table: **Unique** and **Clustered** are columns of the list again.
+- Who can act is worded the same everywhere: **Developer or partner** or **Microsoft support**.
+
+Upgrade: install the three models and synchronize the database.
+
 ## 1.1.2 (2026-12-17)
 Indexes, easier to read and to act on.
 - New **Indexes** tab on the workspace: index space you can act on, split between your developer or partner and Microsoft support. Each card opens its findings.

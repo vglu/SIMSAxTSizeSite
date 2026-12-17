@@ -75,6 +75,7 @@ public class SIMSTSizeIndexComparisonTmp extends common
     public static SIMSTSizeIndexComparisonTmp newForPair(SIMSTSizeIndex _narrow, SIMSTSizeIndex _wide)
     {
         SIMSTSizeIndexComparisonTmp comparison;
+        SIMSTSizeIndexColumnNames names = SIMSTSizeIndexColumnNames::newForTable(_narrow.TableName);
         List narrowColumns = SIMSTSizeIndexKeyNormaliser::businessColumns(_narrow.KeyColumns);
         List wideColumns = SIMSTSizeIndexKeyNormaliser::businessColumns(_wide.KeyColumns);
         ListEnumerator narrowEnumerator = narrowColumns.getEnumerator();
@@ -87,10 +88,10 @@ public class SIMSTSizeIndexComparisonTmp extends common
         {
             narrowColumn = narrowEnumerator.moveNext() ? narrowEnumerator.current() : '';
             wideColumn = wideEnumerator.moveNext() ? wideEnumerator.current() : '';
-            comparison.addLine(int2Str(position), narrowColumn, wideColumn, SIMSTSizeIndexComparisonTmp::keyMatch(narrowColumn, wideColumn));
+            comparison.addLine(int2Str(position), names.fieldName(narrowColumn), names.fieldName(wideColumn), SIMSTSizeIndexComparisonTmp::keyMatch(narrowColumn, wideColumn));
         }
 
-        comparison.addLine("@SIMSTSize:IndexComparisonIncludedColumns", _narrow.IncludedColumns, _wide.IncludedColumns,
+        comparison.addLine("@SIMSTSize:IndexComparisonIncludedColumns", names.listText(_narrow.IncludedColumns), names.listText(_wide.IncludedColumns),
             SIMSTSizeIndexComparisonTmp::valueMatch(_narrow.IncludedColumns, _wide.IncludedColumns));
         comparison.addLine("@SIMSTSize:IndexComparisonSize",
             strFmt("@SIMSTSize:IndexComparisonSizeValue", num2Str(_narrow.sizeGb(), 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto)),

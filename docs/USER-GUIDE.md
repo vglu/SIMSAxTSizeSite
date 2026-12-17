@@ -45,6 +45,7 @@ Select a table and choose **Indexes**. You see:
 
 - each index with its size and key columns
 - the **owner**: Microsoft, a model or table extension, or **Database only** (the index exists in SQL and in no code)
+- **Unique** and **Clustered**
 - **Finding**: *Repeats ...* on an index that duplicates the start of a wider one, *Covers ...* on the wider one
 
 The **Index details** pane on the right follows the selected index: size, owner, key columns in order and included columns. When the index has a finding, **Open index finding** takes you to it.

@@ -1499,9 +1499,9 @@ IndexFindingRiskCaption=Risk
  ;Caption of the group with the risk of the change
 IndexFindingVerifyCaption=How to verify
  ;Caption of the group that tells how the finding closes
-IndexFindingWhoActsPartner=The developer of model %1, in the source of the model, with the next release.
+IndexFindingWhoActsPartner=The developer or partner of model %1, in the source of the model, with the next release.
  ;Who acts on an index that a model declares; 1 = model name
-IndexFindingWhoActsModelUnknown=The developer of the model that declares this index, in the source of the model, with the next release.
+IndexFindingWhoActsModelUnknown=The developer or partner of the model that declares this index, in the source of the model, with the next release.
  ;Who acts on a declared index whose model is not known
 IndexFindingWhoActsSupport=Microsoft support, with a support request and this evidence. No model declares this index.
  ;Who acts on an index that only the database has
