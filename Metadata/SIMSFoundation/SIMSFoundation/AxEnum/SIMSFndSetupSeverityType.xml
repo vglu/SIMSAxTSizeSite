@@ -14,5 +14,10 @@
 			<Label>@SIMSFoundation:SeverityWarning</Label>
 			<Value>2</Value>
 		</AxEnumValue>
+		<AxEnumValue>
+			<Name>Ok</Name>
+			<Label>@SIMSFoundation:SeverityOk</Label>
+			<Value>3</Value>
+		</AxEnumValue>
 	</EnumValues>
 </AxEnum>

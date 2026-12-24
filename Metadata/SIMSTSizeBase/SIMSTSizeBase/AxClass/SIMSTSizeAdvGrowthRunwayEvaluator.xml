@@ -142,6 +142,20 @@ public final class SIMSTSizeAdvGrowthRunwayEvaluator extends SIMSAdvEvaluator
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>measureUnitText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns gigabytes a month, the unit of the measured growth.
+    /// </summary>
+    /// <returns>The unit.</returns>
+    public str measureUnitText()
+    {
+        return "@SIMSTSize:AdvMeasureUnitGBPerMonth";
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

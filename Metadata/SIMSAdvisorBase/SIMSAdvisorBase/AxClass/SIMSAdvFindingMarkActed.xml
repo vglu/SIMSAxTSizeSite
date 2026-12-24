@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvFindingMarkActed</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Marks the selected findings of the findings page as done, clears the mark, or saves the note.
+/// </summary>
+/// <remarks>
+/// The note is saved only for a user who may run the Mark as done menu item.
+/// </remarks>
+internal final class SIMSAdvFindingMarkActed
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Marks or clears the selected findings of the caller with one statement, without a dialog, and refreshes the page.
+    /// </summary>
+    /// <param name = "_args">The arguments; the record is the finding, the enumeration parameter Yes marks and No clears.</param>
+    public static void main(Args _args)
+    {
+        SIMSAdvFinding finding;
+        FormDataSource dataSource;
+        container findingRecIds;
+
+        if (!_args || !_args.record() || _args.dataset() != tableNum(SIMSAdvFinding))
+        {
+            throw error("@SIMSAdvisor:ErrorNoFindingSelected");
+        }
+
+        finding = _args.record();
+        dataSource = FormDataUtil::getFormDataSource(finding);
+
+        if (!dataSource)
+        {
+            SIMSAdvFindingWriter::construct().markActed(finding.RecId, _args.parmEnum() == NoYes::Yes);
+            return;
+        }
+
+        for (finding = dataSource.getFirst(true); finding; finding = dataSource.getNext())
+        {
+            findingRecIds += finding.RecId;
+        }
+
+        if (!findingRecIds)
+        {
+            findingRecIds = [_args.record().RecId];
+        }
+
+        SIMSAdvFindingWriter::construct().markActedAll(findingRecIds, _args.parmEnum() == NoYes::Yes);
+        dataSource.research(true);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>saveNote</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Saves the note on what was done for an open finding when the user may mark findings as done.
+    /// </summary>
+    /// <param name = "_findingRecId">The record ID of the finding.</param>
+    /// <param name = "_note">The note.</param>
+    public static void saveNote(RecId _findingRecId, Description255 _note)
+    {
+        if (!SIMSAdvFindingMarkActed::canMark())
+        {
+            throw error("@SIMSAdvisor:ErrorNoMarkAccess");
+        }
+
+        SIMSAdvFindingWriter::construct().noteActed(_findingRecId, _note);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canMark</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the user may run the Mark as done menu item.
+    /// </summary>
+    /// <returns>true if the user may mark findings as done; otherwise, false.</returns>
+    public static boolean canMark()
+    {
+        return hasMenuItemAccess(menuItemActionStr(SIMSAdvFindingMarkActed), MenuItemType::Action);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

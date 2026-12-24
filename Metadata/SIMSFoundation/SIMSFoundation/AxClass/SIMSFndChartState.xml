@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSFndChartState</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Shows a SIMS chart, or its empty state when every value of its series is zero.
+/// </summary>
+/// <remarks>
+/// A chart of zeros draws no slices or bars but label lines and axes that read as measured zeros.
+/// Every chart part of the SIMS models decides through this class, so the rule is the same everywhere.
+/// </remarks>
+public final class SIMSFndChartState
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>hasValue</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether any row of a chart series has a measure that is not zero.
+    /// </summary>
+    /// <param name = "_series">The temporary buffer that holds the series of the chart.</param>
+    /// <param name = "_measureFields">The field ids of the measures that the chart draws.</param>
+    /// <returns>true if a row has a measure other than zero; otherwise, false.</returns>
+    public static boolean hasValue(Common _series, container _measureFields)
+    {
+        Common row = new DictTable(_series.TableId).makeRecord();
+        int position;
+
+        if (_series.getTableType() == TableType::TempDB)
+        {
+            row.linkPhysicalTableInstance(_series);
+        }
+        else
+        {
+            row.setTmpData(_series);
+        }
+
+        while select row
+        {
+            for (position = 1; position <= conLen(_measureFields); position++)
+            {
+                if (any2Real(row.(conPeek(_measureFields, position))) != 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showSeries</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the chart when its series has a value; otherwise hides it and shows the empty state.
+    /// </summary>
+    /// <param name = "_chart">The control of the chart.</param>
+    /// <param name = "_emptyState">The read-only field above the chart that tells that there is nothing to draw.</param>
+    /// <param name = "_emptyText">The words of the empty state.</param>
+    /// <param name = "_series">The temporary buffer that holds the series of the chart.</param>
+    /// <param name = "_measureFields">The field ids of the measures that the chart draws.</param>
+    /// <returns>true if the chart is shown; otherwise, false.</returns>
+    /// <remarks>
+    /// The empty state is a field, not a static text: the chart part pattern allows only fields above the chart.
+    /// </remarks>
+    public static boolean showSeries(
+        FormControl _chart,
+        FormStringControl _emptyState,
+        str _emptyText,
+        Common _series,
+        container _measureFields)
+    {
+        boolean shown = SIMSFndChartState::hasValue(_series, _measureFields);
+
+        _chart.visible(shown);
+        _emptyState.text(shown ? '' : _emptyText);
+        _emptyState.visible(!shown);
+
+        return shown;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

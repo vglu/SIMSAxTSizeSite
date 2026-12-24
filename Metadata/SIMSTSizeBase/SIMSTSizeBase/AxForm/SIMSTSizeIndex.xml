@@ -32,13 +32,26 @@ public class SIMSTSizeIndex extends FormRun
     /// <summary>
     /// Remembers the table the page was opened for, before the data source builds its query.
     /// </summary>
+    /// <remarks>
+    /// The caller passes the table, or one of its indexes to stand on.
+    /// </remarks>
     public void init()
     {
-        if (element.args()
-            && element.args().dataset() == tableNum(SIMSTSizeTable)
-            && element.args().record())
+        SIMSTSizeIndex callerIndex;
+
+        if (element.args() && element.args().record())
         {
-            sizeTable = element.args().record() as SIMSTSizeTable;
+            switch (element.args().dataset())
+            {
+                case tableNum(SIMSTSizeTable):
+                    sizeTable = element.args().record() as SIMSTSizeTable;
+                    break;
+
+                case tableNum(SIMSTSizeIndex):
+                    callerIndex = element.args().record() as SIMSTSizeIndex;
+                    sizeTable = SIMSTSizeTable::find(callerIndex.SchemaName, callerIndex.TableName);
+                    break;
+            }
         }
 
         super();
@@ -403,10 +416,7 @@ public class SIMSTSizeIndex extends FormRun
             select firstonly finding
                 where finding.RecId == selectedFinding;
 
-            if (finding.RecId)
-            {
-                SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeAdvisorIndexFindings)).open(finding);
-            }
+            SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeAdvisorIndexFindings)).openRecord(finding, SIMSTSizeIndex.IndexName);
         }
 
 ]]></Source>
@@ -457,8 +467,8 @@ public class SIMSTSizeIndex extends FormRun
 							<AxFormControl xmlns=""
 								i:type="AxFormRealControl">
 								<Name>TableSizeGb</Name>
-								<AutoDeclaration>Yes</AutoDeclaration>
 								<AllowEdit>No</AllowEdit>
+								<AutoDeclaration>Yes</AutoDeclaration>
 								<HelpText>@SIMSTSize:FieldTableSizeGbHelp</HelpText>
 								<Type>Real</Type>
 								<FormControlExtension
@@ -469,8 +479,8 @@ public class SIMSTSizeIndex extends FormRun
 							<AxFormControl xmlns=""
 								i:type="AxFormRealControl">
 								<Name>DataGb</Name>
-								<AutoDeclaration>Yes</AutoDeclaration>
 								<AllowEdit>No</AllowEdit>
+								<AutoDeclaration>Yes</AutoDeclaration>
 								<HelpText>@SIMSTSize:FieldTableDataGbHelp</HelpText>
 								<Type>Real</Type>
 								<FormControlExtension
@@ -481,8 +491,8 @@ public class SIMSTSizeIndex extends FormRun
 							<AxFormControl xmlns=""
 								i:type="AxFormRealControl">
 								<Name>IndexesGb</Name>
-								<AutoDeclaration>Yes</AutoDeclaration>
 								<AllowEdit>No</AllowEdit>
+								<AutoDeclaration>Yes</AutoDeclaration>
 								<HelpText>@SIMSTSize:FieldTableIndexesGbHelp</HelpText>
 								<Type>Real</Type>
 								<FormControlExtension
@@ -493,8 +503,8 @@ public class SIMSTSizeIndex extends FormRun
 							<AxFormControl xmlns=""
 								i:type="AxFormRealControl">
 								<Name>NotListedGb</Name>
-								<AutoDeclaration>Yes</AutoDeclaration>
 								<AllowEdit>No</AllowEdit>
+								<AutoDeclaration>Yes</AutoDeclaration>
 								<HelpText>@SIMSTSize:FieldIndexesNotListedGbHelp</HelpText>
 								<Type>Real</Type>
 								<FormControlExtension
@@ -521,21 +531,23 @@ public class SIMSTSizeIndex extends FormRun
 <AxFormControl xmlns="" i:type="AxFormGroupControl">
 <Name>ListRow</Name>
 <HeightMode>SizeToAvailable</HeightMode>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>Group</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormGridControl">
 <Name>Grid</Name>
 <HeightMode>SizeToAvailable</HeightMode>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>Grid</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
 <Name>Grid_TableName</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
 <Type>String</Type>
+<Width>500</Width>
+<WidthMode>Manual</WidthMode>
 <FormControlExtension i:nil="true" />
 <DataField>TableName</DataField>
 <DataSource>SIMSTSizeIndex</DataSource>
@@ -544,7 +556,7 @@ public class SIMSTSizeIndex extends FormRun
 <Name>Grid_IndexName</Name>
 <Type>String</Type>
 <Width>245</Width>
-<WidthMode>Manual</WidthMode>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <DataField>IndexName</DataField>
 <DataSource>SIMSTSizeIndex</DataSource>
@@ -554,7 +566,7 @@ public class SIMSTSizeIndex extends FormRun
 <HelpText>@SIMSTSize:FieldIndexKeyColumnsHelp</HelpText>
 <Type>String</Type>
 <Width>260</Width>
-<WidthMode>Manual</WidthMode>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <CacheDataMethod>Yes</CacheDataMethod>
 <DataMethod>keyColumnNames</DataMethod>
@@ -565,7 +577,7 @@ public class SIMSTSizeIndex extends FormRun
 <Name>Grid_Owner</Name>
 <HelpText>@SIMSTSize:FieldIndexOwnerHelp</HelpText>
 <Type>String</Type>
-<Width>150</Width>
+<Width>130</Width>
 <WidthMode>Manual</WidthMode>
 <FormControlExtension i:nil="true" />
 <CacheDataMethod>Yes</CacheDataMethod>
@@ -595,8 +607,7 @@ public class SIMSTSizeIndex extends FormRun
 <Name>Grid_SizeGb</Name>
 <HelpText>@SIMSTSize:FieldIndexSizeGbHelp</HelpText>
 <Type>Real</Type>
-<Width>55</Width>
-<WidthMode>Manual</WidthMode>
+<WidthMode>SizeToContent</WidthMode>
 <FormControlExtension i:nil="true" />
 <CacheDataMethod>Yes</CacheDataMethod>
 <DataMethod>sizeGb</DataMethod>
@@ -608,7 +619,7 @@ public class SIMSTSizeIndex extends FormRun
 <HelpText>@SIMSTSize:FieldIndexFindingHelp</HelpText>
 <Type>String</Type>
 <Width>270</Width>
-<WidthMode>Manual</WidthMode>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <DataMethod>findingText</DataMethod>
 <DataSource>SIMSTSizeIndex</DataSource>
@@ -633,12 +644,12 @@ public class SIMSTSizeIndex extends FormRun
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
 <Name>DetailsIndexName</Name>
-<AutoDeclaration>Yes</AutoDeclaration>
 <AllowEdit>No</AllowEdit>
+<AutoDeclaration>Yes</AutoDeclaration>
 <HelpText>@SIMSTSize:FieldIndexNameHelp</HelpText>
+<Type>String</Type>
 <Width>285</Width>
 <WidthMode>Manual</WidthMode>
-<Type>String</Type>
 <FormControlExtension i:nil="true" />
 <DisplayHeight>2</DisplayHeight>
 <DisplayHeightMode>Fixed</DisplayHeightMode>
@@ -647,12 +658,12 @@ public class SIMSTSizeIndex extends FormRun
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
 <Name>DetailsFinding</Name>
-<AutoDeclaration>Yes</AutoDeclaration>
 <AllowEdit>No</AllowEdit>
+<AutoDeclaration>Yes</AutoDeclaration>
 <HelpText>@SIMSTSize:FieldIndexFindingHelp</HelpText>
+<Type>String</Type>
 <Width>285</Width>
 <WidthMode>Manual</WidthMode>
-<Type>String</Type>
 <FormControlExtension i:nil="true" />
 <DisplayHeight>1</DisplayHeight>
 <DisplayHeightMode>Fixed</DisplayHeightMode>
@@ -669,34 +680,34 @@ public class SIMSTSizeIndex extends FormRun
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
 <Name>DetailsSize</Name>
-<AutoDeclaration>Yes</AutoDeclaration>
 <AllowEdit>No</AllowEdit>
+<AutoDeclaration>Yes</AutoDeclaration>
 <HelpText>@SIMSTSize:FieldIndexSizeGbHelp</HelpText>
+<Type>String</Type>
 <Width>285</Width>
 <WidthMode>Manual</WidthMode>
-<Type>String</Type>
 <FormControlExtension i:nil="true" />
 <Label>@SIMSTSize:IndexComparisonSize</Label>
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
 <Name>DetailsOwner</Name>
-<AutoDeclaration>Yes</AutoDeclaration>
 <AllowEdit>No</AllowEdit>
+<AutoDeclaration>Yes</AutoDeclaration>
 <HelpText>@SIMSTSize:FieldIndexOwnerHelp</HelpText>
+<Type>String</Type>
 <Width>285</Width>
 <WidthMode>Manual</WidthMode>
-<Type>String</Type>
 <FormControlExtension i:nil="true" />
 <Label>@SIMSTSize:FieldIndexOwner</Label>
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
 <Name>DetailsKeyColumns</Name>
-<AutoDeclaration>Yes</AutoDeclaration>
 <AllowEdit>No</AllowEdit>
+<AutoDeclaration>Yes</AutoDeclaration>
 <HelpText>@SIMSTSize:FieldIndexKeyColumnsHelp</HelpText>
+<Type>String</Type>
 <Width>285</Width>
 <WidthMode>Manual</WidthMode>
-<Type>String</Type>
 <FormControlExtension i:nil="true" />
 <DisplayHeight>4</DisplayHeight>
 <DisplayHeightMode>Fixed</DisplayHeightMode>
@@ -705,12 +716,12 @@ public class SIMSTSizeIndex extends FormRun
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
 <Name>DetailsIncludedColumns</Name>
-<AutoDeclaration>Yes</AutoDeclaration>
 <AllowEdit>No</AllowEdit>
+<AutoDeclaration>Yes</AutoDeclaration>
 <HelpText>@SIMSTSize:FieldIndexIncludedColumnsHelp</HelpText>
+<Type>String</Type>
 <Width>285</Width>
 <WidthMode>Manual</WidthMode>
-<Type>String</Type>
 <FormControlExtension i:nil="true" />
 <DisplayHeight>4</DisplayHeight>
 <DisplayHeightMode>Fixed</DisplayHeightMode>
@@ -719,23 +730,23 @@ public class SIMSTSizeIndex extends FormRun
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
 <Name>DetailsUnique</Name>
-<AutoDeclaration>Yes</AutoDeclaration>
 <AllowEdit>No</AllowEdit>
+<AutoDeclaration>Yes</AutoDeclaration>
 <HelpText>@SIMSTSize:FieldIndexIsUniqueHelp</HelpText>
+<Type>String</Type>
 <Width>285</Width>
 <WidthMode>Manual</WidthMode>
-<Type>String</Type>
 <FormControlExtension i:nil="true" />
 <Label>@SIMSTSize:FieldIndexIsUnique</Label>
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
 <Name>DetailsClustered</Name>
-<AutoDeclaration>Yes</AutoDeclaration>
 <AllowEdit>No</AllowEdit>
+<AutoDeclaration>Yes</AutoDeclaration>
 <HelpText>@SIMSTSize:FieldIndexIsClusteredHelp</HelpText>
+<Type>String</Type>
 <Width>285</Width>
 <WidthMode>Manual</WidthMode>
-<Type>String</Type>
 <FormControlExtension i:nil="true" />
 <Label>@SIMSTSize:FieldIndexIsClustered</Label>
 </AxFormControl>

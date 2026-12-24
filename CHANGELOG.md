@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.4 (2026-12-24)
+- Workspace with growth charts, top tables and a daily series; charts of the growth of one table.
+- Advisor: a finding of a table that left its rule is withdrawn at the next evaluation. The advice on old batch jobs names the switch "Delete by end datetime" of the clean up.
+- Table size parameters, section Status: names missing jobs and parameters.
+- Vendor classification of tables is recomputed on every snapshot.
+
+Upgrade: install the three models and synchronize the database. Cloud environments: read [INSTALL.md](INSTALL.md) first, the models belong in your one combined package. Known limits are listed in the [release](https://github.com/vglu/SIMSAxTSizeSite/releases/tag/v1.1.4).
+
 ## 1.1.3 (2026-12-17)
 - Index finding page: key and included columns in the evidence are shown with field names.
 - Indexes of a table: **Unique** and **Clustered** are columns of the list again.

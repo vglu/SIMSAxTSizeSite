@@ -1,0 +1,410 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>SIMSTSizeTableGrowthDeltaChart</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+[Form]
+public class SIMSTSizeTableGrowthDeltaChart extends FormRun
+{
+}
+
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>SIMSTSizeWorkspaceTmp</Name>
+				<Methods>
+					<Method>
+						<Name>init</Name>
+						<Source><![CDATA[
+        public void init()
+        {
+            super();
+
+            this.queryBuildDataSource().addSortField(fieldNum(SIMSTSizeWorkspaceTmp, SortOrder), SortOrder::Ascending);
+        }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>executeQuery</Name>
+						<Source><![CDATA[
+        public void executeQuery()
+        {
+            SIMSTSizeWorkspaceFacts facts = SIMSTSizeWorkspaceFacts::construct();
+            SIMSTSizeWorkspaceTmp series = facts.tableGrowthDelta();
+            SysChartTitle title = Chart.Title();
+            str note;
+
+            SIMSTSizeWorkspaceTmp.setTmpData(series);
+
+            super();
+
+            title.parmText(facts.growthTitleText("@SIMSTSize:WorkspaceTableGrowthDeltaChart"));
+            Chart.Title(title);
+
+            if (SIMSFndChartState::showSeries(Chart, EmptyState, facts.tableGrowthDeltaEmptyText(series), series, [fieldNum(SIMSTSizeWorkspaceTmp, SizeGb)]))
+            {
+                note = facts.growthNoteText();
+                SeriesNote.text(note);
+                SeriesNote.visible(note != '');
+                return;
+            }
+
+            SeriesNote.visible(false);
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</DataSource>
+		</DataSources>
+		<DataControls xmlns="" />
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSTSizeWorkspaceTmp</Name>
+			<Table>SIMSTSizeWorkspaceTmp</Table>
+			<Fields />
+			<ReferencedDataSources />
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<InsertIfEmpty>No</InsertIfEmpty>
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+	</DataSources>
+	<Design>
+		<Caption xmlns="">@SIMSTSize:WorkspaceTableGrowthDeltaChart</Caption>
+		<Pattern xmlns="">HubPartChart</Pattern>
+		<PatternVersion xmlns="">1.0</PatternVersion>
+		<Style xmlns="">FormPart</Style>
+		<ViewEditMode xmlns="">View</ViewEditMode>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>ChartState</Name>
+				<ExtendedStyle>hubPartGrid_header</ExtendedStyle>
+				<Pattern>FiltersAndToolbarInline</Pattern>
+				<PatternVersion>1.0</PatternVersion>
+				<Type>Group</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormGroupControl">
+						<Name>ChartStateTexts</Name>
+						<Type>Group</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>EmptyState</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<Skip>Yes</Skip>
+								<Type>String</Type>
+								<Visible>No</Visible>
+								<FormControlExtension
+									i:nil="true" />
+								<DisplayLength>120</DisplayLength>
+								<DisplayLengthMode>Fixed</DisplayLengthMode>
+								<ShowLabel>No</ShowLabel>
+								<ViewEditMode>View</ViewEditMode>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>SeriesNote</Name>
+								<AllowEdit>No</AllowEdit>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<HeightMode>SizeToContent</HeightMode>
+								<Skip>Yes</Skip>
+								<Type>String</Type>
+								<Visible>No</Visible>
+								<WidthMode>SizeToContent</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<DisplayLength>200</DisplayLength>
+								<DisplayLengthMode>Fixed</DisplayLengthMode>
+								<Multiline>Yes</Multiline>
+								<ShowLabel>No</ShowLabel>
+								<ViewEditMode>View</ViewEditMode>
+							</AxFormControl>
+						</Controls>
+						<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+						<FrameType>None</FrameType>
+						<ViewEditMode>Edit</ViewEditMode>
+					</AxFormControl>
+				</Controls>
+				<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+				<Breakable>No</Breakable>
+				<FrameType>None</FrameType>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormContainerControl">
+				<Name>Chart</Name>
+				<AutoDeclaration>Yes</AutoDeclaration>
+				<Height>360</Height>
+				<HeightMode>Manual</HeightMode>
+				<Type>Container</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension>
+					<Name>SysChart</Name>
+					<ExtensionComponents>
+						<AxFormControlExtensionComponent xmlns=""
+							i:type="AxFormControlExtensionComponentComposite">
+							<Name>parmDataSets</Name>
+							<ExtensionComponents>
+								<AxFormControlExtensionComponent xmlns=""
+									i:type="AxFormControlExtensionComponentLeaf">
+									<Name>ChartDataSet</Name>
+									<ComponentType>SysBuildChartDataSet</ComponentType>
+									<ExtensionProperties>
+										<AxFormControlExtensionProperty>
+											<Name>parmDataSource</Name>
+											<Type>String</Type>
+											<Value>SIMSTSizeWorkspaceTmp</Value>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmCategoryField</Name>
+											<Type>String</Type>
+											<Value>Category</Value>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmGroupBy</Name>
+											<Type>String</Type>
+										</AxFormControlExtensionProperty>
+									</ExtensionProperties>
+								</AxFormControlExtensionComponent>
+							</ExtensionComponents>
+						</AxFormControlExtensionComponent>
+						<AxFormControlExtensionComponent xmlns=""
+							i:type="AxFormControlExtensionComponentComposite">
+							<Name>parmMeasures</Name>
+							<ExtensionComponents>
+								<AxFormControlExtensionComponent xmlns=""
+									i:type="AxFormControlExtensionComponentLeaf">
+									<Name>SizeMeasure</Name>
+									<ComponentType>SysBuildChartMeasure</ComponentType>
+									<ExtensionProperties>
+										<AxFormControlExtensionProperty>
+											<Name>parmChartType</Name>
+											<Type>Enum</Type>
+											<TypeName>SysChartType</TypeName>
+											<Value>Bar</Value>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmMeasureField</Name>
+											<Type>String</Type>
+											<Value>SizeGb</Value>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmTitle</Name>
+											<Type>String</Type>
+											<Value>@SIMSTSize:WorkspaceGrowthGb</Value>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmDataLabels</Name>
+											<Type>Enum</Type>
+											<TypeName>SysChartDataLabels</TypeName>
+											<Value>Outside</Value>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmDataLabelsFormat</Name>
+											<Type>String</Type>
+											<Value>{point.y:.1f}</Value>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmDataSet</Name>
+											<Type>String</Type>
+											<Value>ChartDataSet</Value>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmUseSecondaryYAxis</Name>
+											<Type>Enum</Type>
+											<TypeName>boolean</TypeName>
+											<Value>False</Value>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmSecondaryYAxisName</Name>
+											<Type>String</Type>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmClickMenuItemType</Name>
+											<Type>Enum</Type>
+											<TypeName>MenuItemType</TypeName>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmClickMenuItemName</Name>
+											<Type>ExtendedDataType</Type>
+											<TypeName>MenuItemName</TypeName>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmKeyField</Name>
+											<Type>String</Type>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmParameter1</Name>
+											<Type>String</Type>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmParameter2</Name>
+											<Type>String</Type>
+										</AxFormControlExtensionProperty>
+										<AxFormControlExtensionProperty>
+											<Name>parmColor</Name>
+											<Type>String</Type>
+										</AxFormControlExtensionProperty>
+									</ExtensionProperties>
+								</AxFormControlExtensionComponent>
+							</ExtensionComponents>
+						</AxFormControlExtensionComponent>
+						<AxFormControlExtensionComponent xmlns=""
+							i:type="AxFormControlExtensionComponentComposite">
+							<Name>parmSecondaryYAxes</Name>
+							<ExtensionComponents />
+						</AxFormControlExtensionComponent>
+					</ExtensionComponents>
+					<ExtensionProperties>
+						<AxFormControlExtensionProperty>
+							<Name>parmLegendEnabled</Name>
+							<Type>Enum</Type>
+							<TypeName>boolean</TypeName>
+							<Value>False</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmLegendAlignment</Name>
+							<Type>Enum</Type>
+							<TypeName>SysChartHorizontalAlignment</TypeName>
+							<Value>Right</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmLegendPosition</Name>
+							<Type>Enum</Type>
+							<TypeName>SysChartVerticalAlignment</TypeName>
+							<Value>Middle</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmLegendLayout</Name>
+							<Type>Enum</Type>
+							<TypeName>SysChartLegendLayout</TypeName>
+							<Value>Vertical</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmTitleAlignment</Name>
+							<Type>Enum</Type>
+							<TypeName>SysChartHorizontalAlignment</TypeName>
+							<Value>Auto</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmText</Name>
+							<Type>String</Type>
+							<Value>@SIMSTSize:WorkspaceTableGrowthDeltaChart</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmTitlePosition</Name>
+							<Type>Enum</Type>
+							<TypeName>SysChartVerticalAlignment</TypeName>
+							<Value>Auto</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmSerializedButtons</Name>
+							<Type>String</Type>
+							<Value>Bar;Column</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmYAxisTitle</Name>
+							<Type>String</Type>
+							<Value>@SIMSTSize:WorkspaceGrowthGb</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmYAxisVisible</Name>
+							<Type>Enum</Type>
+							<TypeName>boolean</TypeName>
+							<Value>True</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmYAxisLabelsHidden</Name>
+							<Type>Enum</Type>
+							<TypeName>boolean</TypeName>
+							<Value>False</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmYAxisMinValue</Name>
+							<Type>String</Type>
+							<Value>0</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmYAxisMaxValue</Name>
+							<Type>String</Type>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmXAxisTitle</Name>
+							<Type>String</Type>
+							<Value>@SIMSTSize:FieldTableName</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmClickMenuItemType</Name>
+							<Type>Enum</Type>
+							<TypeName>MenuItemType</TypeName>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmClickMenuItemName</Name>
+							<Type>ExtendedDataType</Type>
+							<TypeName>MenuItemName</TypeName>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmInteractionsDisabled</Name>
+							<Type>Enum</Type>
+							<TypeName>boolean</TypeName>
+							<Value>False</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmZoomLimit</Name>
+							<Type>Enum</Type>
+							<TypeName>SysChartDateTimeInterval</TypeName>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmToolbarEnabled</Name>
+							<Type>Enum</Type>
+							<TypeName>boolean</TypeName>
+							<Value>False</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmPadMargin</Name>
+							<Type>Int32</Type>
+							<Value>0</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmCrosshairsEnabled</Name>
+							<Type>Enum</Type>
+							<TypeName>boolean</TypeName>
+							<Value>False</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmTooltipShared</Name>
+							<Type>Enum</Type>
+							<TypeName>boolean</TypeName>
+							<Value>False</Value>
+						</AxFormControlExtensionProperty>
+						<AxFormControlExtensionProperty>
+							<Name>parmPlotLineEnabled</Name>
+							<Type>Enum</Type>
+							<TypeName>boolean</TypeName>
+							<Value>False</Value>
+						</AxFormControlExtensionProperty>
+					</ExtensionProperties>
+				</FormControlExtension>
+				<Controls />
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

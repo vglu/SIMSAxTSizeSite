@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
 	<Name>SIMSTSizeWorkspace</Name>
 	<SourceCode>
@@ -22,7 +22,7 @@ public class SIMSTSizeWorkspace extends FormRun
 
         this.applyState();
         AdvisorFindingsTab.visible(SIMSAdvCardFacts::hasOnCard(SIMSAdvModuleType::Size));
-        SIMSTSizeEntitlementReader::addCapacityWarning();
+        this.showOneMessage();
     }
 
 ]]></Source>
@@ -34,14 +34,7 @@ public class SIMSTSizeWorkspace extends FormRun
     {
         super();
 
-        SIMSTSizeNextStep::showSnapshotStep(SIMSTSizeWorkspaceFacts::construct());
-
-        if (ChartsSection.visible())
-        {
-            ChartsSection.expand();
-        }
-
-        TablesCard.setFocus();
+        SummarySection.setFocus();
     }
 
 ]]></Source>
@@ -50,14 +43,60 @@ public class SIMSTSizeWorkspace extends FormRun
 				<Name>applyState</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Shows the list and the chart only when the registry has tables.
+    /// Shows the list when the registry has tables; the growth charts need two days.
     /// </summary>
     private void applyState()
     {
         boolean hasTables = SIMSTSizeWorkspaceFacts::construct().registeredTableCount() > 0;
 
+        boolean hasGrowthHistory = SIMSTSizeWorkspaceFacts::construct().hasGrowthHistory();
+
         LargestSection.visible(hasTables);
-        ChartsSection.visible(hasTables);
+        GrowthPage.visible(hasGrowthHistory);
+        GrowthDeltaPage.visible(hasGrowthHistory);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showOneMessage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows one bar message: setup issues with each on its own line, else the capacity warning, else the snapshot step.
+    /// </summary>
+    private void showOneMessage()
+    {
+        SIMSFndSetupStatusId setupStatusId = 'SIMSTSizeBase';
+        SIMSFndISetupStatus status = SIMSFndSetupStatusRegistry::find(setupStatusId);
+        SIMSFndSetupIssueList issues = SIMSFndSetupStatusCollector::collect(setupStatusId);
+        int issueCount = issues.count();
+        str statusMenuItem = status ? status.statusMenuItem() : '';
+
+        if (issueCount)
+        {
+            SysInfoAction action = statusMenuItem && hasMenuItemAccess(statusMenuItem, MenuItemType::Display)
+                ? SysInfoAction_MenuFunction::newMenuItem(statusMenuItem, MenuItemType::Display)
+                : null;
+            ListEnumerator issueEnumerator = issues.getEnumerator();
+            str issueTexts;
+
+            while (issueEnumerator.moveNext())
+            {
+                SIMSFndSetupIssue issue = issueEnumerator.current();
+                issueTexts += (issueTexts ? '\n' : '') + issue.text();
+            }
+
+            warning(strFmt("@SIMSTSize:WorkspaceSetupIssuesMessage", issueCount, issueTexts), '', action);
+
+            return;
+        }
+
+        if (SIMSTSizeEntitlementReader::addCapacityWarning())
+        {
+            return;
+        }
+
+        SIMSTSizeNextStep::showSnapshotStep(SIMSTSizeWorkspaceFacts::construct());
     }
 
 ]]></Source>
@@ -131,52 +170,33 @@ public class SIMSTSizeWorkspace extends FormRun
 										i:type="AxFormTabPageControl">
 										<Name>SummarySection</Name>
 										<AutoDeclaration>Yes</AutoDeclaration>
-										<ExtendedStyle>workspace_tileLayout</ExtendedStyle>
-										<Pattern>SectionTiles</Pattern>
-										<PatternVersion>1.1</PatternVersion>
 										<Type>TabPage</Type>
 										<FormControlExtension
 											i:nil="true" />
 										<Controls>
-											<AxFormControl xmlns=""
-												i:type="AxFormContainerControl">
-												<Name>SetupStatusCard</Name>
-												<AutoDeclaration>Yes</AutoDeclaration>
-												<Type>Container</Type>
-												<FormControlExtension>
-													<Name>FormPartControl</Name>
-													<ExtensionComponents>
-														<AxFormControlExtensionComponent xmlns=""
-															i:type="AxFormControlExtensionComponentComposite">
-															<Name>dataLinks</Name>
-															<ExtensionComponents />
-														</AxFormControlExtensionComponent>
-													</ExtensionComponents>
-													<ExtensionProperties>
-														<AxFormControlExtensionProperty>
-															<Name>targetName</Name>
-															<Type>String</Type>
-															<Value>SIMSTSizeSetupStatusCard</Value>
-														</AxFormControlExtensionProperty>
-														<AxFormControlExtensionProperty>
-															<Name>autoRefreshInterval</Name>
-															<Type>Int32</Type>
-															<Value>0</Value>
-														</AxFormControlExtensionProperty>
-														<AxFormControlExtensionProperty>
-															<Name>parmRunMode</Name>
-															<Type>Enum</Type>
-															<TypeName>FormPartControlRunMode</TypeName>
-															<Value>Local</Value>
-														</AxFormControlExtensionProperty>
-													</ExtensionProperties>
-												</FormControlExtension>
-											</AxFormControl>
+<AxFormControl xmlns=""
+	i:type="AxFormGroupControl">
+	<Name>SummaryCards</Name>
+	<Type>Group</Type>
+	<WidthMode>SizeToAvailable</WidthMode>
+	<FormControlExtension
+		i:nil="true" />
+	<Controls>
+<AxFormControl xmlns=""
+	i:type="AxFormGroupControl">
+	<Name>SummaryCardsTop</Name>
+	<AutoDeclaration>Yes</AutoDeclaration>
+	<Type>Group</Type>
+	<WidthMode>SizeToContent</WidthMode>
+	<FormControlExtension
+		i:nil="true" />
+	<Controls>
 											<AxFormControl xmlns=""
 												i:type="AxFormContainerControl">
 												<Name>DatabaseCard</Name>
 												<AutoDeclaration>Yes</AutoDeclaration>
 												<Type>Container</Type>
+												<WidthMode>SizeToContent</WidthMode>
 												<FormControlExtension>
 													<Name>FormPartControl</Name>
 													<ExtensionComponents>
@@ -211,6 +231,7 @@ public class SIMSTSizeWorkspace extends FormRun
 												<Name>KeepsCard</Name>
 												<AutoDeclaration>Yes</AutoDeclaration>
 												<Type>Container</Type>
+												<WidthMode>SizeToContent</WidthMode>
 												<FormControlExtension>
 													<Name>FormPartControl</Name>
 													<ExtensionComponents>
@@ -245,6 +266,7 @@ public class SIMSTSizeWorkspace extends FormRun
 												<Name>AdvisorCard</Name>
 												<AutoDeclaration>Yes</AutoDeclaration>
 												<Type>Container</Type>
+												<WidthMode>SizeToContent</WidthMode>
 												<FormControlExtension>
 													<Name>FormPartControl</Name>
 													<ExtensionComponents>
@@ -274,11 +296,27 @@ public class SIMSTSizeWorkspace extends FormRun
 													</ExtensionProperties>
 												</FormControlExtension>
 											</AxFormControl>
+	</Controls>
+	<ArrangeMethod>HorizontalWrap</ArrangeMethod>
+	<Columns>3</Columns>
+	<Breakable>No</Breakable>
+	<FrameType>None</FrameType>
+</AxFormControl>
+<AxFormControl xmlns=""
+	i:type="AxFormGroupControl">
+	<Name>SummaryCardsBottom</Name>
+	<AutoDeclaration>Yes</AutoDeclaration>
+	<Type>Group</Type>
+	<WidthMode>SizeToContent</WidthMode>
+	<FormControlExtension
+		i:nil="true" />
+	<Controls>
 											<AxFormControl xmlns=""
 												i:type="AxFormContainerControl">
 												<Name>TablesCard</Name>
 												<AutoDeclaration>Yes</AutoDeclaration>
 												<Type>Container</Type>
+												<WidthMode>SizeToContent</WidthMode>
 												<FormControlExtension>
 													<Name>FormPartControl</Name>
 													<ExtensionComponents>
@@ -310,43 +348,10 @@ public class SIMSTSizeWorkspace extends FormRun
 											</AxFormControl>
 											<AxFormControl xmlns=""
 												i:type="AxFormContainerControl">
-												<Name>IndexCard</Name>
-												<AutoDeclaration>Yes</AutoDeclaration>
-												<Type>Container</Type>
-												<FormControlExtension>
-													<Name>FormPartControl</Name>
-													<ExtensionComponents>
-														<AxFormControlExtensionComponent xmlns=""
-															i:type="AxFormControlExtensionComponentComposite">
-															<Name>dataLinks</Name>
-															<ExtensionComponents />
-														</AxFormControlExtensionComponent>
-													</ExtensionComponents>
-													<ExtensionProperties>
-														<AxFormControlExtensionProperty>
-															<Name>targetName</Name>
-															<Type>String</Type>
-															<Value>SIMSTSizeWorkspaceIndexCard</Value>
-														</AxFormControlExtensionProperty>
-														<AxFormControlExtensionProperty>
-															<Name>autoRefreshInterval</Name>
-															<Type>Int32</Type>
-															<Value>0</Value>
-														</AxFormControlExtensionProperty>
-														<AxFormControlExtensionProperty>
-															<Name>parmRunMode</Name>
-															<Type>Enum</Type>
-															<TypeName>FormPartControlRunMode</TypeName>
-															<Value>Local</Value>
-														</AxFormControlExtensionProperty>
-													</ExtensionProperties>
-												</FormControlExtension>
-											</AxFormControl>
-											<AxFormControl xmlns=""
-												i:type="AxFormContainerControl">
 												<Name>SnapshotCard</Name>
 												<AutoDeclaration>Yes</AutoDeclaration>
 												<Type>Container</Type>
+												<WidthMode>SizeToContent</WidthMode>
 												<FormControlExtension>
 													<Name>FormPartControl</Name>
 													<ExtensionComponents>
@@ -381,6 +386,7 @@ public class SIMSTSizeWorkspace extends FormRun
 												<Name>RecommendationsCard</Name>
 												<AutoDeclaration>Yes</AutoDeclaration>
 												<Type>Container</Type>
+												<WidthMode>SizeToContent</WidthMode>
 												<FormControlExtension>
 													<Name>FormPartControl</Name>
 													<ExtensionComponents>
@@ -410,8 +416,19 @@ public class SIMSTSizeWorkspace extends FormRun
 													</ExtensionProperties>
 												</FormControlExtension>
 											</AxFormControl>
-										</Controls>
-										<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+	</Controls>
+	<ArrangeMethod>HorizontalWrap</ArrangeMethod>
+	<Columns>3</Columns>
+	<Breakable>No</Breakable>
+	<FrameType>None</FrameType>
+</AxFormControl>
+	</Controls>
+	<ArrangeMethod>Vertical</ArrangeMethod>
+	<ColumnsMode>Fill</ColumnsMode>
+	<FrameType>None</FrameType>
+</AxFormControl>
+</Controls>
+										<ArrangeMethod>Vertical</ArrangeMethod>
 										<Caption>@SIMSTSize:WorkspaceSummary</Caption>
 										<FastTabExpanded>Yes</FastTabExpanded>
 									</AxFormControl>
@@ -419,19 +436,27 @@ public class SIMSTSizeWorkspace extends FormRun
 										i:type="AxFormTabPageControl">
 										<Name>LargestSection</Name>
 										<AutoDeclaration>Yes</AutoDeclaration>
-										<Pattern>SectionTabbedList</Pattern>
-										<PatternVersion>1.1</PatternVersion>
 										<Type>TabPage</Type>
 										<FormControlExtension
 											i:nil="true" />
 										<Controls>
+<AxFormControl xmlns=""
+	i:type="AxFormGroupControl">
+	<Name>LargestRow</Name>
+	<AutoDeclaration>Yes</AutoDeclaration>
+	<Type>Group</Type>
+	<WidthMode>SizeToAvailable</WidthMode>
+	<FormControlExtension
+		i:nil="true" />
+	<Controls>
 											<AxFormControl xmlns=""
 												i:type="AxFormTabControl">
 												<Name>LargestTab</Name>
 												<AutoDeclaration>Yes</AutoDeclaration>
-												<Height>500</Height>
+												<Height>474</Height>
 												<HeightMode>Manual</HeightMode>
 												<Type>Tab</Type>
+												<WidthMode>SizeToAvailable</WidthMode>
 												<FormControlExtension
 													i:nil="true" />
 												<Controls>
@@ -443,6 +468,16 @@ public class SIMSTSizeWorkspace extends FormRun
 														<FormControlExtension
 															i:nil="true" />
 														<Controls>
+<AxFormControl xmlns=""
+	i:type="AxFormGroupControl">
+	<Name>LargestPair</Name>
+	<Height>400</Height>
+	<HeightMode>Manual</HeightMode>
+	<Type>Group</Type>
+	<WidthMode>SizeToAvailable</WidthMode>
+	<FormControlExtension
+		i:nil="true" />
+	<Controls>
 													<AxFormControl xmlns=""
 														i:type="AxFormContainerControl">
 														<Name>LargestList</Name>
@@ -479,6 +514,46 @@ public class SIMSTSizeWorkspace extends FormRun
 															</ExtensionProperties>
 														</FormControlExtension>
 													</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormContainerControl">
+												<Name>DatabaseShareChart</Name>
+												<AutoDeclaration>Yes</AutoDeclaration>
+												<Type>Container</Type>
+												<Width>520</Width>
+												<WidthMode>Manual</WidthMode>
+												<FormControlExtension>
+													<Name>FormPartControl</Name>
+													<ExtensionComponents>
+														<AxFormControlExtensionComponent xmlns=""
+															i:type="AxFormControlExtensionComponentComposite">
+															<Name>dataLinks</Name>
+															<ExtensionComponents />
+														</AxFormControlExtensionComponent>
+													</ExtensionComponents>
+													<ExtensionProperties>
+														<AxFormControlExtensionProperty>
+															<Name>targetName</Name>
+															<Type>String</Type>
+															<Value>SIMSTSizeDatabaseShareChart</Value>
+														</AxFormControlExtensionProperty>
+														<AxFormControlExtensionProperty>
+															<Name>autoRefreshInterval</Name>
+															<Type>Int32</Type>
+															<Value>0</Value>
+														</AxFormControlExtensionProperty>
+														<AxFormControlExtensionProperty>
+															<Name>parmRunMode</Name>
+															<Type>Enum</Type>
+															<TypeName>FormPartControlRunMode</TypeName>
+															<Value>Local</Value>
+														</AxFormControlExtensionProperty>
+													</ExtensionProperties>
+												</FormControlExtension>
+											</AxFormControl>
+	</Controls>
+	<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+	<FrameType>None</FrameType>
+</AxFormControl>
 														</Controls>
 														<Caption>@SIMSTSize:WorkspaceLargestTables</Caption>
 													</AxFormControl>
@@ -529,29 +604,20 @@ public class SIMSTSizeWorkspace extends FormRun
 														</Controls>
 														<Caption>@SIMSAdvisor:TabAdvisorFindings</Caption>
 													</AxFormControl>
-												</Controls>
-												<ArrangeMethod>Vertical</ArrangeMethod>
-												<Style>VerticalTabs</Style>
-											</AxFormControl>
-										</Controls>
-										<Caption>@SIMSTSize:WorkspaceLargestTables</Caption>
-										<FastTabExpanded>Yes</FastTabExpanded>
-									</AxFormControl>
-									<AxFormControl xmlns=""
-										i:type="AxFormTabPageControl">
-										<Name>ChartsSection</Name>
-										<AutoDeclaration>Yes</AutoDeclaration>
-										<Pattern>SectionStackedChart</Pattern>
-										<PatternVersion>1.1</PatternVersion>
-										<Type>TabPage</Type>
-										<FormControlExtension
-											i:nil="true" />
-										<Controls>
+												<AxFormControl xmlns=""
+	i:type="AxFormTabPageControl">
+	<Name>GrowthPage</Name>
+	<AutoDeclaration>Yes</AutoDeclaration>
+	<Type>TabPage</Type>
+	<FormControlExtension
+		i:nil="true" />
+	<Controls>
 											<AxFormControl xmlns=""
 												i:type="AxFormContainerControl">
-												<Name>DatabaseShareChart</Name>
+												<Name>TableGrowthChart</Name>
 												<AutoDeclaration>Yes</AutoDeclaration>
 												<Type>Container</Type>
+												<WidthMode>SizeToAvailable</WidthMode>
 												<FormControlExtension>
 													<Name>FormPartControl</Name>
 													<ExtensionComponents>
@@ -565,7 +631,7 @@ public class SIMSTSizeWorkspace extends FormRun
 														<AxFormControlExtensionProperty>
 															<Name>targetName</Name>
 															<Type>String</Type>
-															<Value>SIMSTSizeDatabaseShareChart</Value>
+															<Value>SIMSTSizeTableGrowthChart</Value>
 														</AxFormControlExtensionProperty>
 														<AxFormControlExtensionProperty>
 															<Name>autoRefreshInterval</Name>
@@ -581,9 +647,65 @@ public class SIMSTSizeWorkspace extends FormRun
 													</ExtensionProperties>
 												</FormControlExtension>
 											</AxFormControl>
+	</Controls>
+	<Caption>@SIMSTSize:WorkspaceTableGrowthChart</Caption>
+</AxFormControl>
+<AxFormControl xmlns=""
+	i:type="AxFormTabPageControl">
+	<Name>GrowthDeltaPage</Name>
+	<AutoDeclaration>Yes</AutoDeclaration>
+	<Type>TabPage</Type>
+	<FormControlExtension
+		i:nil="true" />
+	<Controls>
+											<AxFormControl xmlns=""
+												i:type="AxFormContainerControl">
+												<Name>TableGrowthDeltaChart</Name>
+												<AutoDeclaration>Yes</AutoDeclaration>
+												<Type>Container</Type>
+												<WidthMode>SizeToAvailable</WidthMode>
+												<FormControlExtension>
+													<Name>FormPartControl</Name>
+													<ExtensionComponents>
+														<AxFormControlExtensionComponent xmlns=""
+															i:type="AxFormControlExtensionComponentComposite">
+															<Name>dataLinks</Name>
+															<ExtensionComponents />
+														</AxFormControlExtensionComponent>
+													</ExtensionComponents>
+													<ExtensionProperties>
+														<AxFormControlExtensionProperty>
+															<Name>targetName</Name>
+															<Type>String</Type>
+															<Value>SIMSTSizeTableGrowthDeltaChart</Value>
+														</AxFormControlExtensionProperty>
+														<AxFormControlExtensionProperty>
+															<Name>autoRefreshInterval</Name>
+															<Type>Int32</Type>
+															<Value>0</Value>
+														</AxFormControlExtensionProperty>
+														<AxFormControlExtensionProperty>
+															<Name>parmRunMode</Name>
+															<Type>Enum</Type>
+															<TypeName>FormPartControlRunMode</TypeName>
+															<Value>Local</Value>
+														</AxFormControlExtensionProperty>
+													</ExtensionProperties>
+												</FormControlExtension>
+											</AxFormControl>
+	</Controls>
+	<Caption>@SIMSTSize:WorkspaceTableGrowthDeltaChart</Caption>
+</AxFormControl>
+</Controls>
+												
+												<Style>Tabs</Style>
+											</AxFormControl>
+	</Controls>
+	<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+	<FrameType>None</FrameType>
+</AxFormControl>
 										</Controls>
-										<ColumnsMode>Fill</ColumnsMode>
-										<Caption>@SIMSTSize:WorkspaceCharts</Caption>
+										<Caption>@SIMSTSize:WorkspaceLargestTables</Caption>
 										<FastTabExpanded>Yes</FastTabExpanded>
 									</AxFormControl>
 									<AxFormControl xmlns=""
@@ -774,13 +896,53 @@ public class SIMSTSizeWorkspace extends FormRun
 								<AxFormControl xmlns=""
 									i:type="AxFormTabPageControl">
 									<Name>IndexSpaceSection</Name>
-									<ExtendedStyle>workspace_tileLayout</ExtendedStyle>
-									<Pattern>SectionTiles</Pattern>
-									<PatternVersion>1.1</PatternVersion>
 									<Type>TabPage</Type>
 									<FormControlExtension
 										i:nil="true" />
 									<Controls>
+<AxFormControl xmlns=""
+	i:type="AxFormGroupControl">
+	<Name>IndexCards</Name>
+	<AutoDeclaration>Yes</AutoDeclaration>
+	<Type>Group</Type>
+	<WidthMode>SizeToAvailable</WidthMode>
+	<FormControlExtension
+		i:nil="true" />
+	<Controls>
+											<AxFormControl xmlns=""
+												i:type="AxFormContainerControl">
+												<Name>IndexCard</Name>
+												<AutoDeclaration>Yes</AutoDeclaration>
+												<Type>Container</Type>
+												<FormControlExtension>
+													<Name>FormPartControl</Name>
+													<ExtensionComponents>
+														<AxFormControlExtensionComponent xmlns=""
+															i:type="AxFormControlExtensionComponentComposite">
+															<Name>dataLinks</Name>
+															<ExtensionComponents />
+														</AxFormControlExtensionComponent>
+													</ExtensionComponents>
+													<ExtensionProperties>
+														<AxFormControlExtensionProperty>
+															<Name>targetName</Name>
+															<Type>String</Type>
+															<Value>SIMSTSizeWorkspaceIndexCard</Value>
+														</AxFormControlExtensionProperty>
+														<AxFormControlExtensionProperty>
+															<Name>autoRefreshInterval</Name>
+															<Type>Int32</Type>
+															<Value>0</Value>
+														</AxFormControlExtensionProperty>
+														<AxFormControlExtensionProperty>
+															<Name>parmRunMode</Name>
+															<Type>Enum</Type>
+															<TypeName>FormPartControlRunMode</TypeName>
+															<Value>Local</Value>
+														</AxFormControlExtensionProperty>
+													</ExtensionProperties>
+												</FormControlExtension>
+											</AxFormControl>
 				<AxFormControl xmlns=""
 					i:type="AxFormContainerControl">
 					<Name>IndexesAllCard</Name>
@@ -880,41 +1042,61 @@ public class SIMSTSizeWorkspace extends FormRun
 						</ExtensionProperties>
 					</FormControlExtension>
 				</AxFormControl>
-				<AxFormControl xmlns=""
-					i:type="AxFormContainerControl">
-					<Name>IndexesSizeCard</Name>
-					<Type>Container</Type>
-					<FormControlExtension>
-						<Name>FormPartControl</Name>
-						<ExtensionComponents>
-							<AxFormControlExtensionComponent xmlns=""
-								i:type="AxFormControlExtensionComponentComposite">
-								<Name>dataLinks</Name>
-								<ExtensionComponents />
-							</AxFormControlExtensionComponent>
-						</ExtensionComponents>
-						<ExtensionProperties>
-							<AxFormControlExtensionProperty>
-								<Name>targetName</Name>
-								<Type>String</Type>
-								<Value>SIMSTSizeWorkspaceIndexCard</Value>
-							</AxFormControlExtensionProperty>
-							<AxFormControlExtensionProperty>
-								<Name>autoRefreshInterval</Name>
-								<Type>Int32</Type>
-								<Value>0</Value>
-							</AxFormControlExtensionProperty>
-							<AxFormControlExtensionProperty>
-								<Name>parmRunMode</Name>
-								<Type>Enum</Type>
-								<TypeName>FormPartControlRunMode</TypeName>
-								<Value>Local</Value>
-							</AxFormControlExtensionProperty>
-						</ExtensionProperties>
-					</FormControlExtension>
-				</AxFormControl>
-									</Controls>
-									<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+	</Controls>
+	<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+	<FrameType>None</FrameType>
+</AxFormControl>
+<AxFormControl xmlns=""
+	i:type="AxFormGroupControl">
+	<Name>IndexFindingsSection</Name>
+	<HeightMode>SizeToAvailable</HeightMode>
+	<Type>Group</Type>
+	<WidthMode>SizeToAvailable</WidthMode>
+	<FormControlExtension
+		i:nil="true" />
+	<Controls>
+		<AxFormControl xmlns=""
+			i:type="AxFormContainerControl">
+			<Name>IndexFindingsPartControl</Name>
+			<AutoDeclaration>Yes</AutoDeclaration>
+			<HeightMode>SizeToAvailable</HeightMode>
+			<Type>Container</Type>
+			<WidthMode>SizeToAvailable</WidthMode>
+			<FormControlExtension>
+				<Name>FormPartControl</Name>
+				<ExtensionComponents>
+					<AxFormControlExtensionComponent xmlns=""
+						i:type="AxFormControlExtensionComponentComposite">
+						<Name>dataLinks</Name>
+						<ExtensionComponents />
+					</AxFormControlExtensionComponent>
+				</ExtensionComponents>
+				<ExtensionProperties>
+					<AxFormControlExtensionProperty>
+						<Name>targetName</Name>
+						<Type>String</Type>
+						<Value>SIMSTSizeIndexFindingsPart</Value>
+					</AxFormControlExtensionProperty>
+					<AxFormControlExtensionProperty>
+						<Name>autoRefreshInterval</Name>
+						<Type>Int32</Type>
+						<Value>0</Value>
+					</AxFormControlExtensionProperty>
+					<AxFormControlExtensionProperty>
+						<Name>parmRunMode</Name>
+						<Type>Enum</Type>
+						<TypeName>FormPartControlRunMode</TypeName>
+						<Value>Local</Value>
+					</AxFormControlExtensionProperty>
+				</ExtensionProperties>
+			</FormControlExtension>
+		</AxFormControl>
+	</Controls>
+	<Caption>@SIMSTSize:IndexFindingsSectionCaption</Caption>
+	<FrameType>None</FrameType>
+</AxFormControl>
+</Controls>
+									<ArrangeMethod>Vertical</ArrangeMethod>
 									<Caption>@SIMSTSize:WorkspaceIndexSpaceSection</Caption>
 									<FastTabExpanded>Yes</FastTabExpanded>
 								</AxFormControl>

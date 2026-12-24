@@ -20,7 +20,7 @@ public class SIMSTSizeIndexFinding extends FormRun
 <Name>init</Name>
 <Source><![CDATA[
     /// <summary>
-    /// Sets the show choice, hides it on a page opened for one finding and adds the capacity warning.
+    /// Sets the show choice, and hides it on a page opened for one finding.
     /// </summary>
     public void init()
     {
@@ -28,7 +28,6 @@ public class SIMSTSizeIndexFinding extends FormRun
 
         ShowFilter.selection(enum2int(this.openedFor().RecId ? SIMSAdvFindingShowType::All : SIMSAdvFindingFilter::showOf(element.args())));
         ShowFilter.visible(!this.openedFor().RecId);
-        SIMSTSizeEntitlementReader::addCapacityWarning();
     }
 ]]></Source>
 </Method>
@@ -221,6 +220,24 @@ public class SIMSTSizeIndexFinding extends FormRun
 </DataSources>
 <DataControls xmlns="">
 <Control>
+<Name>RulesButton</Name>
+<Type>MenuFunctionButton</Type>
+<Methods>
+<Method>
+<Name>clicked</Name>
+<Source><![CDATA[
+        /// <summary>
+        /// Opens all rules; a passed finding would limit the page to its rule.
+        /// </summary>
+        public void clicked()
+        {
+            new MenuFunction(menuItemDisplayStr(SIMSAdvRules), MenuItemType::Display).run(new Args());
+        }
+]]></Source>
+</Method>
+</Methods>
+</Control>
+<Control>
 <Name>ShowFilter</Name>
 <Type>ComboBox</Type>
 <Methods>
@@ -253,7 +270,7 @@ public class SIMSTSizeIndexFinding extends FormRun
         {
             SIMSAdvModuleBase module = SIMSAdvModuleBase::forModule(SIMSAdvModuleType::Size);
 
-            SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeIndex)).open(module.relatedRecord(SIMSAdvFinding));
+            SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeIndex)).openRecord(module.relatedRecord(SIMSAdvFinding), SIMSAdvFinding.listTitleText());
         }
 ]]></Source>
 </Method>
@@ -271,9 +288,9 @@ public class SIMSTSizeIndexFinding extends FormRun
         /// </summary>
         public void clicked()
         {
-            SIMSAdvModuleBase module = SIMSAdvModuleBase::forModule(SIMSAdvModuleType::Size);
+            SIMSTSizeAdvModule module = new SIMSTSizeAdvModule();
 
-            SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeTable)).open(module.relatedRecord(SIMSAdvFinding));
+            SIMSAdvPageLink::newDisplay(menuItemDisplayStr(SIMSTSizeTable)).openRecord(module.tableOfFinding(SIMSAdvFinding), SIMSAdvFinding.listTitleText());
         }
 ]]></Source>
 </Method>
@@ -475,8 +492,8 @@ public class SIMSTSizeIndexFinding extends FormRun
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormGroupControl">
 <Name>FilterGroup</Name>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>Group</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormComboBoxControl">
@@ -497,8 +514,8 @@ public class SIMSTSizeIndexFinding extends FormRun
 <AxFormControl xmlns="" i:type="AxFormGridControl">
 <Name>Grid</Name>
 <AllowEdit>No</AllowEdit>
-<WidthMode>SizeToContent</WidthMode>
 <Type>Grid</Type>
+<WidthMode>SizeToContent</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
@@ -536,8 +553,8 @@ public class SIMSTSizeIndexFinding extends FormRun
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormGroupControl">
 <Name>DetailsHeader</Name>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>Group</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormGroupControl">
@@ -594,15 +611,15 @@ public class SIMSTSizeIndexFinding extends FormRun
 <AxFormControl xmlns="" i:type="AxFormGroupControl">
 <Name>DetailsRow</Name>
 <HeightMode>SizeToContent</HeightMode>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>Group</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormTabControl">
 <Name>Tab</Name>
 <HeightMode>SizeToContent</HeightMode>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>Tab</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormTabPageControl">
@@ -613,8 +630,8 @@ public class SIMSTSizeIndexFinding extends FormRun
 <AxFormControl xmlns="" i:type="AxFormStaticTextControl">
 <Name>CauseText</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>StaticText</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 </AxFormControl>
 </Controls>
@@ -630,8 +647,8 @@ public class SIMSTSizeIndexFinding extends FormRun
 <Name>ComparisonGrid</Name>
 <AllowEdit>No</AllowEdit>
 <HeightMode>SizeToContent</HeightMode>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>Grid</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormStringControl">
@@ -681,8 +698,8 @@ public class SIMSTSizeIndexFinding extends FormRun
 <AxFormControl xmlns="" i:type="AxFormStaticTextControl">
 <Name>FootnoteText</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>StaticText</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 </AxFormControl>
 </Controls>
@@ -695,28 +712,28 @@ public class SIMSTSizeIndexFinding extends FormRun
 <AxFormControl xmlns="" i:type="AxFormTabControl">
 <Name>SideTab</Name>
 <HeightMode>SizeToAvailable</HeightMode>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>Tab</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormTabPageControl">
 <Name>WhoActsPage</Name>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>TabPage</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormStaticTextControl">
 <Name>WhoActsText</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>StaticText</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStaticTextControl">
 <Name>NoteText</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>StaticText</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 </AxFormControl>
 </Controls>
@@ -725,36 +742,36 @@ public class SIMSTSizeIndexFinding extends FormRun
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormTabPageControl">
 <Name>RiskPage</Name>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>TabPage</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormStaticTextControl">
 <Name>SummaryText</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>StaticText</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStaticTextControl">
 <Name>CheckOneText</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>StaticText</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStaticTextControl">
 <Name>CheckTwoText</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>StaticText</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStaticTextControl">
 <Name>CheckThreeText</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>StaticText</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 </AxFormControl>
 </Controls>
@@ -763,22 +780,22 @@ public class SIMSTSizeIndexFinding extends FormRun
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormTabPageControl">
 <Name>VerifyPage</Name>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>TabPage</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 <Controls>
 <AxFormControl xmlns="" i:type="AxFormStaticTextControl">
 <Name>LeadText</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>StaticText</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 </AxFormControl>
 <AxFormControl xmlns="" i:type="AxFormStaticTextControl">
 <Name>CheckText</Name>
 <AutoDeclaration>Yes</AutoDeclaration>
-<WidthMode>SizeToAvailable</WidthMode>
 <Type>StaticText</Type>
+<WidthMode>SizeToAvailable</WidthMode>
 <FormControlExtension i:nil="true" />
 </AxFormControl>
 </Controls>

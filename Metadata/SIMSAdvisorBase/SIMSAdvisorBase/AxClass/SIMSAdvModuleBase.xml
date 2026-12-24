@@ -169,6 +169,36 @@ public abstract class SIMSAdvModuleBase implements SIMSAdvIModule
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>cardScopeText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the line of the card that names the part of the found gigabytes that production does not free.
+    /// </summary>
+    /// <param name = "_foundGB">The gigabytes found.</param>
+    /// <returns>The text; empty by default.</returns>
+    public str cardScopeText(real _foundGB)
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cardScopeHelpText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the sentence that the tooltip of the card note adds on the scope of the found gigabytes.
+    /// </summary>
+    /// <param name = "_foundGB">The gigabytes found.</param>
+    /// <returns>The text; empty by default.</returns>
+    public str cardScopeHelpText(real _foundGB)
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>findingMoneyText</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -198,6 +228,20 @@ public abstract class SIMSAdvModuleBase implements SIMSAdvIModule
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>measureSourceText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns which figure of the database the measurements of the module read.
+    /// </summary>
+    /// <returns>The text; empty by default.</returns>
+    public str measureSourceText()
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>relatedPage</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -220,6 +264,9 @@ public abstract class SIMSAdvModuleBase implements SIMSAdvIModule
     /// </summary>
     /// <param name = "_finding">The finding.</param>
     /// <returns>The record; null by default.</returns>
+    /// <remarks>
+    /// A module that gives a related page gives its record too; without one the user gets a warning and no page.
+    /// </remarks>
     public Common relatedRecord(SIMSAdvFinding _finding)
     {
         return null;
@@ -278,6 +325,20 @@ public abstract class SIMSAdvModuleBase implements SIMSAdvIModule
     /// </summary>
     /// <returns>The text; empty by default.</returns>
     public str hiddenNamesNote()
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>notApplicableReason</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the reason why the rules of the module may not apply on this environment.
+    /// </summary>
+    /// <returns>The text; empty by default, which keeps the plain empty line.</returns>
+    public str notApplicableReason()
     {
         return '';
     }

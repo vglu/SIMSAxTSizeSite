@@ -17,6 +17,9 @@
 		<AxSecurityDutyReference>
 			<Name>SIMSAdvAdvisorMaintain</Name>
 		</AxSecurityDutyReference>
+		<AxSecurityDutyReference>
+			<Name>SelfHealingWorkspaceMaintain</Name>
+		</AxSecurityDutyReference>
 	</Duties>
 	<Privileges />
 	<SubRoles />

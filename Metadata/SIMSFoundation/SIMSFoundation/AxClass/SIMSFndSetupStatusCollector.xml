@@ -60,21 +60,39 @@ public final class SIMSFndSetupStatusCollector
 				<Name>fill</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Fills an in-memory table with the setup issues of a model, in the order they were found.
+    /// Fills an in-memory table with the setup issues of a model and, on request, its passed checks.
     /// </summary>
     /// <param name = "_issueTmp">The in-memory table</param>
     /// <param name = "_setupStatusId">The setup status</param>
-    public static void fill(SIMSFndSetupIssueTmp _issueTmp, SIMSFndSetupStatusId _setupStatusId)
+    /// <param name = "_withPassed">True to add the checks that passed after the issues; false by default.</param>
+    public static void fill(SIMSFndSetupIssueTmp _issueTmp, SIMSFndSetupStatusId _setupStatusId, boolean _withPassed = false)
     {
-        ListEnumerator enumerator = SIMSFndSetupStatusCollector::collect(_setupStatusId).getEnumerator();
-        SIMSFndSetupIssue issue;
+        SIMSFndSetupIssueList found = SIMSFndSetupStatusCollector::collect(_setupStatusId);
         int lineNumber;
 
         delete_from _issueTmp;
 
-        while (enumerator.moveNext())
+        lineNumber = SIMSFndSetupStatusCollector::insertRows(_issueTmp, _setupStatusId, found.getEnumerator(), lineNumber);
+
+        if (_withPassed)
         {
-            issue = enumerator.current();
+            SIMSFndSetupStatusCollector::insertRows(_issueTmp, _setupStatusId, found.getPassedEnumerator(), lineNumber);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertRows</Name>
+				<Source><![CDATA[
+    private static int insertRows(SIMSFndSetupIssueTmp _issueTmp, SIMSFndSetupStatusId _setupStatusId, ListEnumerator _enumerator, int _lineNumber)
+    {
+        SIMSFndSetupIssue issue;
+        int lineNumber = _lineNumber;
+
+        while (_enumerator.moveNext())
+        {
+            issue = _enumerator.current();
             lineNumber++;
 
             _issueTmp.clear();
@@ -88,6 +106,8 @@ public final class SIMSFndSetupStatusCollector
             _issueTmp.FixCaption = issue.fixMenuItemName() ? new MenuFunction(issue.fixMenuItemName(), issue.fixMenuItemType()).label() : '';
             _issueTmp.insert();
         }
+
+        return lineNumber;
     }
 
 ]]></Source>

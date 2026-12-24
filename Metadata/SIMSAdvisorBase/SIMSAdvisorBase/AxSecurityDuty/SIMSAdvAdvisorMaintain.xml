@@ -17,6 +17,9 @@
 			<Name>SIMSAdvFindingsDismiss</Name>
 		</AxSecurityPrivilegeReference>
 		<AxSecurityPrivilegeReference>
+			<Name>SIMSAdvFindingsMarkActed</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
 			<Name>SIMSAdvRulesMaintain</Name>
 		</AxSecurityPrivilegeReference>
 		<AxSecurityPrivilegeReference>

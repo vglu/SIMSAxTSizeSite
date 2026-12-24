@@ -333,7 +333,7 @@ public class SIMSFndSetupStatusPart extends FormRun
 						i:type="AxFormStringControl">
 						<Name>Grid_FixCaption</Name>
 						<Type>String</Type>
-						<WidthMode>SizeToAvailable</WidthMode>
+						<WidthMode>SizeToContent</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>FixCaption</DataField>

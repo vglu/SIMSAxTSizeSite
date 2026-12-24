@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSTSizeColumnVisibility</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tells whether a column or field has a value, so a page shows only what has data.
+/// </summary>
+public final class SIMSTSizeColumnVisibility
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>hasValue</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether any row of a table has a value in a field.
+    /// </summary>
+    /// <param name = "_tableId">The table to read.</param>
+    /// <param name = "_fieldId">The field to test.</param>
+    /// <returns>true if at least one row has a value that is not empty or zero; otherwise, false.</returns>
+    public static boolean hasValue(TableId _tableId, FieldId _fieldId)
+    {
+        Query query = new Query();
+        QueryBuildDataSource dataSource = query.addDataSource(_tableId);
+        QueryRun queryRun;
+
+        if (new DictField(_tableId, _fieldId).baseType() == Types::String)
+        {
+            dataSource.addRange(_fieldId).value(SysQuery::valueNotEmptyString());
+        }
+        else
+        {
+            dataSource.addRange(_fieldId).value(SysQuery::valueNot(0));
+        }
+
+        dataSource.firstOnly(true);
+        queryRun = new QueryRun(query);
+
+        return queryRun.next();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isFilled</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether a field of a record has a value; a No flag counts as empty.
+    /// </summary>
+    /// <param name = "_record">The record to read.</param>
+    /// <param name = "_fieldId">The field to test.</param>
+    /// <returns>false if the field is an empty string, a null date and time or a zero number; otherwise, true.</returns>
+    public static boolean isFilled(Common _record, FieldId _fieldId)
+    {
+        anytype     fieldValue = _record.(_fieldId);
+        DictField   dictField = new DictField(_record.TableId, _fieldId);
+
+        switch (dictField.baseType())
+        {
+            case Types::String:
+                return fieldValue != '';
+
+            case Types::UtcDateTime:
+                return fieldValue != utcDateTimeNull();
+
+            case Types::Integer:
+            case Types::Int64:
+            case Types::Real:
+                return fieldValue != 0;
+
+            case Types::Enum:
+                return dictField.enumId() != enumNum(NoYes) || fieldValue != 0;
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

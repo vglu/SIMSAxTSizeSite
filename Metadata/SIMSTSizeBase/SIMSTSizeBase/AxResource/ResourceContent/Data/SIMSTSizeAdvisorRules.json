@@ -229,7 +229,7 @@
   },
   {
     "RuleId": "SZ-12",
-    "Version": "1",
+    "Version": "2",
     "Family": "Storage",
     "EvaluatorKind": "TableSize",
     "Mode": "A",
@@ -258,7 +258,7 @@
     "Name": "Pattern",
     "Unit": "Text",
     "DefaultValue": "0",
-    "TextValue": "Prefix:PURCHPARM;Prefix:SALESPARM"
+    "TextValue": "Prefix:PURCHPARM"
   },
   {
     "Row": "Setting",
@@ -285,12 +285,69 @@
     "TextValue": ""
   },
   {
-    "RuleId": "SZ-23",
+    "RuleId": "SZ-12S",
     "Version": "1",
+    "Family": "Storage",
+    "EvaluatorKind": "TableSize",
+    "Mode": "A",
+    "OwnerRole": "ClientAdministrator",
+    "Confidence": "Proven",
+    "IsEvidenceBased": "1",
+    "ForbiddenActions": "",
+    "ManagedApplicability": "ClientCan",
+    "AdministratorOnly": "0",
+    "Enabled": "1",
+    "TitleLabel": "@SIMSTSize:AdvSz12SalesTitle",
+    "CauseLabel": "@SIMSTSize:AdvSz12SalesCause",
+    "ActionLabel": "@SIMSTSize:AdvSz12SalesAction",
+    "WhereLabel": "@SIMSTSize:AdvSz12SalesWhere",
+    "RiskLabel": "@SIMSTSize:AdvSz12SalesRisk",
+    "VerifyLabel": "@SIMSTSize:AdvSz12SalesVerify",
+    "WhereMenuItem": "SalesParmCleanUp",
+    "WhereMenuItemType": "Action",
+    "RecommendationPortalId": "",
+    "TelemetryGapRuleId": "",
+    "AliasRuleId": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SZ-12S",
+    "Name": "Pattern",
+    "Unit": "Text",
+    "DefaultValue": "0",
+    "TextValue": "Prefix:SALESPARM"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SZ-12S",
+    "Name": "MinRows",
+    "Unit": "Rows",
+    "DefaultValue": "1000000",
+    "TextValue": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SZ-12S",
+    "Name": "MinGB",
+    "Unit": "GB",
+    "DefaultValue": "1",
+    "TextValue": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SZ-12S",
+    "Name": "EffectIsUpTo",
+    "Unit": "Count",
+    "DefaultValue": "1",
+    "TextValue": ""
+  },
+  {
+    "RuleId": "SZ-23",
+    "Version": "2",
     "Family": "Storage",
     "EvaluatorKind": "CopyKeepsTable",
     "Mode": "A",
-    "OwnerRole": "SimsProduct",
+    "OwnerRole": "Partner",
     "Confidence": "Proven",
     "IsEvidenceBased": "1",
     "ForbiddenActions": "",

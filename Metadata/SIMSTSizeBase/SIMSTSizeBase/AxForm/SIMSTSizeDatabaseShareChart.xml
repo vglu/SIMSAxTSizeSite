@@ -35,9 +35,13 @@ public class SIMSTSizeDatabaseShareChart extends FormRun
 						<Source><![CDATA[
         public void executeQuery()
         {
-            SIMSTSizeWorkspaceTmp.setTmpData(SIMSTSizeWorkspaceFacts::construct().databaseShares());
+            SIMSTSizeWorkspaceTmp series = SIMSTSizeWorkspaceFacts::construct().databaseShares();
+
+            SIMSTSizeWorkspaceTmp.setTmpData(series);
 
             super();
+
+            SIMSFndChartState::showSeries(Chart, EmptyState, "@SIMSTSize:WorkspaceDatabaseShareEmpty", series, [fieldNum(SIMSTSizeWorkspaceTmp, SizeGb)]);
         }
 
 ]]></Source>
@@ -70,10 +74,53 @@ public class SIMSTSizeDatabaseShareChart extends FormRun
 		<ViewEditMode xmlns="">View</ViewEditMode>
 		<Controls xmlns="">
 			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>ChartState</Name>
+				<ExtendedStyle>hubPartGrid_header</ExtendedStyle>
+				<Pattern>FiltersAndToolbarInline</Pattern>
+				<PatternVersion>1.0</PatternVersion>
+				<Type>Group</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormGroupControl">
+						<Name>ChartStateTexts</Name>
+						<Type>Group</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>EmptyState</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<Skip>Yes</Skip>
+								<Type>String</Type>
+								<Visible>No</Visible>
+								<FormControlExtension
+									i:nil="true" />
+								<DisplayLength>120</DisplayLength>
+								<DisplayLengthMode>Fixed</DisplayLengthMode>
+								<ShowLabel>No</ShowLabel>
+								<ViewEditMode>View</ViewEditMode>
+							</AxFormControl>
+						</Controls>
+						<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+						<FrameType>None</FrameType>
+						<ViewEditMode>Edit</ViewEditMode>
+					</AxFormControl>
+				</Controls>
+				<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+				<Breakable>No</Breakable>
+				<FrameType>None</FrameType>
+			</AxFormControl>
+			<AxFormControl xmlns=""
 				i:type="AxFormContainerControl">
 				<Name>Chart</Name>
-				<ExtendedStyle>chart_4x4</ExtendedStyle>
-				<HeightMode>SizeToAvailable</HeightMode>
+				<AutoDeclaration>Yes</AutoDeclaration>
+				<Height>360</Height>
+				<HeightMode>Manual</HeightMode>
 				<Type>Container</Type>
 				<WidthMode>SizeToAvailable</WidthMode>
 				<FormControlExtension>
@@ -207,19 +254,19 @@ public class SIMSTSizeDatabaseShareChart extends FormRun
 							<Name>parmLegendAlignment</Name>
 							<Type>Enum</Type>
 							<TypeName>SysChartHorizontalAlignment</TypeName>
-							<Value>Right</Value>
+							<Value>Center</Value>
 						</AxFormControlExtensionProperty>
 						<AxFormControlExtensionProperty>
 							<Name>parmLegendPosition</Name>
 							<Type>Enum</Type>
 							<TypeName>SysChartVerticalAlignment</TypeName>
-							<Value>Middle</Value>
+							<Value>Bottom</Value>
 						</AxFormControlExtensionProperty>
 						<AxFormControlExtensionProperty>
 							<Name>parmLegendLayout</Name>
 							<Type>Enum</Type>
 							<TypeName>SysChartLegendLayout</TypeName>
-							<Value>Vertical</Value>
+							<Value>Horizontal</Value>
 						</AxFormControlExtensionProperty>
 						<AxFormControlExtensionProperty>
 							<Name>parmTitleAlignment</Name>

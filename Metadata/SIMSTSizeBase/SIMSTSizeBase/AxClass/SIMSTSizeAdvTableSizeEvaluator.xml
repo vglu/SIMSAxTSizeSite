@@ -91,13 +91,16 @@ public final class SIMSTSizeAdvTableSizeEvaluator extends SIMSAdvEvaluator
     /// </summary>
     /// <param name = "_ctx">The rule and its settings.</param>
     /// <param name = "_finding">The finding.</param>
-    /// <returns>The measurement; gone when the table is no longer tracked.</returns>
+    /// <returns>The measurement; gone when the table is no longer tracked or is no target of the rule.</returns>
     public SIMSAdvMeasureResult remeasure(SIMSAdvRuleContext _ctx, SIMSAdvFinding _finding)
     {
         SIMSTSizeTable sizeTable = SIMSTSizeAdvSizes::registry(_finding.ObjectKey);
+        container patterns = _ctx.settingList(SettingPattern);
         real gigabytes;
+        // A portal rule cannot judge a table whose recommendations are not counted yet.
+        boolean judged = conLen(patterns) || sizeTable.RecommendationCount > 0;
 
-        if (!sizeTable.RecId)
+        if (!sizeTable.RecId || (judged && !this.isTarget(sizeTable, patterns, _ctx.rule().RecommendationPortalId)))
         {
             return SIMSAdvMeasureResult::gone();
         }
@@ -179,6 +182,19 @@ public final class SIMSTSizeAdvTableSizeEvaluator extends SIMSAdvEvaluator
 
 ]]></Source>
 			</Method>
+<Method>
+<Name>measureUnitText</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns gigabytes, the unit of the measured size and of its threshold.
+    /// </summary>
+    /// <returns>The unit.</returns>
+    public str measureUnitText()
+    {
+        return "@SIMSAdvisor:EnumUnitGB";
+    }
+]]></Source>
+</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

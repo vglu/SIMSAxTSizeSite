@@ -129,7 +129,9 @@ public class SIMSTSizeLargestTableFormPart extends FormRun
 			<AxFormControl xmlns=""
 				i:type="AxFormGridControl">
 				<Name>Grid</Name>
+				<HeightMode>SizeToAvailable</HeightMode>
 				<Type>Grid</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
 				<FormControlExtension
 					i:nil="true" />
 				<Controls>
@@ -137,6 +139,7 @@ public class SIMSTSizeLargestTableFormPart extends FormRun
 						i:type="AxFormStringControl">
 						<Name>Grid_Category</Name>
 						<Type>String</Type>
+						<WidthMode>SizeToAvailable</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>Category</DataField>
@@ -146,6 +149,7 @@ public class SIMSTSizeLargestTableFormPart extends FormRun
 						i:type="AxFormRealControl">
 						<Name>Grid_SizeGb</Name>
 						<Type>Real</Type>
+						<WidthMode>SizeToAvailable</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>SizeGb</DataField>
@@ -155,6 +159,7 @@ public class SIMSTSizeLargestTableFormPart extends FormRun
 						i:type="AxFormRealControl">
 						<Name>Grid_SharePercent</Name>
 						<Type>Real</Type>
+						<WidthMode>SizeToAvailable</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>SharePercent</DataField>
@@ -165,6 +170,7 @@ public class SIMSTSizeLargestTableFormPart extends FormRun
 						i:type="AxFormRealControl">
 						<Name>Grid_RecordCount</Name>
 						<Type>Real</Type>
+						<WidthMode>SizeToAvailable</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataMethod>recordCountReal</DataMethod>
@@ -172,6 +178,7 @@ public class SIMSTSizeLargestTableFormPart extends FormRun
 					</AxFormControl>
 				</Controls>
 				<DataSource>SIMSTSizeWorkspaceTmp</DataSource>
+				<Style>Tabular</Style>
 			</AxFormControl>
 		</Controls>
 	</Design>

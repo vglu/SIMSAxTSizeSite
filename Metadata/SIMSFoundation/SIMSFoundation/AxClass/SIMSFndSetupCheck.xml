@@ -14,6 +14,9 @@ public final class SIMSFndSetupCheck
     private const str CodeJobOnHold = 'JobOnHold';
     private const str CodeJobRelease = 'JobRelease';
     private const str CodeJobError = 'JobError';
+    private const str CodeJobNotScheduled = 'JobNotScheduled';
+    private const str CodeJobScheduled = 'JobScheduled';
+    private const str CodeJobHeldByDesign = 'JobHeldByDesign';
     private const str CodeObsoleteTask = 'ObsoleteTask';
     private const str CodeNumberSequenceMissing = 'NumberSequenceMissing';
     private const str CodeNumberSequencesNotLoaded = 'NumberSequencesNotLoaded';
@@ -103,7 +106,7 @@ public final class SIMSFndSetupCheck
 				<Name>job</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Adds the issue of a batch job of the model that is missing, on hold or ended with an error.
+    /// Adds the issue of a batch job that is missing, on hold, in error or not scheduled.
     /// </summary>
     /// <param name = "_issues">The list of issues</param>
     /// <param name = "_taskClass">The class of the task of the job</param>
@@ -113,7 +116,25 @@ public final class SIMSFndSetupCheck
     /// <remarks>An outbound job on hold is an issue only once the channel may send; until then the hold is intended.</remarks>
     public static void job(SIMSFndSetupIssueList _issues, ClassId _taskClass, SIMSFndJobReachType _reach, str _jobTitle, SIMSFndChannelId _channelId = '')
     {
-        BatchJob batchJob = SIMSFndSetupJob::findJob(_taskClass);
+        SIMSFndSetupCheck::jobFound(_issues, SIMSFndSetupJob::findJob(_taskClass), _reach, _jobTitle, _channelId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>jobFound</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds the issue of a found batch job that is missing, on hold, in error or not scheduled.
+    /// </summary>
+    /// <param name = "_issues">The list of issues</param>
+    /// <param name = "_batchJob">The found job; an empty buffer when none exists</param>
+    /// <param name = "_reach">The reach of the job</param>
+    /// <param name = "_jobTitle">The caption of the job as the user knows it</param>
+    /// <param name = "_channelId">The channel of an outbound job; optional</param>
+    public static void jobFound(SIMSFndSetupIssueList _issues, BatchJob _batchJob, SIMSFndJobReachType _reach, str _jobTitle, SIMSFndChannelId _channelId = '')
+    {
+        BatchJob batchJob = _batchJob;
 
         if (!batchJob.RecId)
         {
@@ -127,6 +148,12 @@ public final class SIMSFndSetupCheck
                 _issues.addError(CodeJobError, strFmt("@SIMSFoundation:IssueJobError", _jobTitle), menuItemDisplayStr(BatchJob));
                 break;
 
+            case BatchStatus::Finished:
+            case BatchStatus::Canceled:
+            case BatchStatus::NotRun:
+                _issues.addWarning(CodeJobNotScheduled, strFmt("@SIMSFoundation:IssueJobNotScheduled", _jobTitle), menuItemDisplayStr(BatchJob));
+                break;
+
             case BatchStatus::Hold:
                 if (_reach == SIMSFndJobReachType::Local)
                 {
@@ -136,6 +163,14 @@ public final class SIMSFndSetupCheck
                 {
                     _issues.addWarning(CodeJobRelease, strFmt("@SIMSFoundation:IssueJobRelease", _jobTitle), menuItemDisplayStr(BatchJob));
                 }
+                else
+                {
+                    _issues.addPassed(CodeJobHeldByDesign, strFmt("@SIMSFoundation:IssueJobHeldOk", _jobTitle));
+                }
+                break;
+
+            default:
+                _issues.addPassed(CodeJobScheduled, strFmt("@SIMSFoundation:IssueJobScheduledOk", _jobTitle));
                 break;
         }
     }

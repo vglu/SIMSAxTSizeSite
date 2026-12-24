@@ -16,8 +16,57 @@ public class SIMSTSizeTableDetailsPart extends FormRun
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>hideEmptyFields</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows only the fields of the selected table that have a value.
+    /// </summary>
+    public void hideEmptyFields()
+    {
+        FormGroupControl    fieldsGroup = element.control(element.controlId(formControlStr(SIMSTSizeTableDetailsPart, Fields))) as FormGroupControl;
+        FormControl         fieldControl;
+        FieldId             fieldId;
+        int                 controlIndex;
+        str                 prefix = fieldsGroup.name() + '_';
+
+        for (controlIndex = 1; controlIndex <= fieldsGroup.controlCount(); controlIndex++)
+        {
+            fieldControl = fieldsGroup.controlNum(controlIndex);
+            fieldId = fieldName2Id(tableNum(SIMSTSizeTable), subStr(fieldControl.name(), strLen(prefix) + 1, strLen(fieldControl.name())));
+
+            if (fieldId)
+            {
+                fieldControl.visible(SIMSTSizeColumnVisibility::isFilled(SIMSTSizeTable, fieldId));
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
-		<DataSources xmlns="" />
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>SIMSTSizeTable</Name>
+				<Methods>
+					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+    public int active()
+    {
+        int ret = super();
+
+        element.hideEmptyFields();
+
+        return ret;
+    }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
 		<DataControls xmlns="" />
 		<Members xmlns="" />
 	</SourceCode>
@@ -39,6 +88,7 @@ public class SIMSTSizeTableDetailsPart extends FormRun
 		<Pattern xmlns="">FormPartFactboxCard</Pattern>
 		<PatternVersion xmlns="">UX7 1.0</PatternVersion>
 		<Style xmlns="">FormPart</Style>
+		<ViewEditMode xmlns="">View</ViewEditMode>
 		<Controls xmlns="">
 			<AxFormControl xmlns=""
 				i:type="AxFormGroupControl">

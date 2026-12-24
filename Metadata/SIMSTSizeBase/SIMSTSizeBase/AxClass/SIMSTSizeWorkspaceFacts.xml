@@ -13,11 +13,17 @@ public final class SIMSTSizeWorkspaceFacts
 {
     public const int LargestTableCount = 10;
     public const int StaleAfterDays = 7;
+    public const int GrowthPeriodDays = 90;
+    public const int MinGrowthPointCount = 2;
+    public const int GrowthLineCount = 5;
 
     private const real MegabytesPerGigabyte = 1024;
     private const int SecondsPerDay = 86400;
     private const int GigabyteDecimals = 1;
+    private const real SmallSizeGigabytes = 0.1;
+    private const int ChangedTablesSharePercent = 20;
     private const int ShareDecimals = 1;
+    private const int ChangeDecimals = 2;
 }
 ]]></Declaration>
 		<Methods>
@@ -51,6 +57,21 @@ public final class SIMSTSizeWorkspaceFacts
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>changeGigabytes</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Converts a change of size in megabytes to gigabytes with two decimals, so a small change stays visible.
+    /// </summary>
+    /// <param name = "_megabytes">The change in megabytes.</param>
+    /// <returns>The change in gigabytes, rounded to two decimals.</returns>
+    public static real changeGigabytes(real _megabytes)
+    {
+        return decRound(_megabytes / MegabytesPerGigabyte, ChangeDecimals);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>gigabytesText</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -61,6 +82,28 @@ public final class SIMSTSizeWorkspaceFacts
     public static str gigabytesText(real _megabytes)
     {
         return SIMSTSizeWorkspaceFacts::gigabyteValueText(_megabytes / MegabytesPerGigabyte);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sizeText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes a size in megabytes with one decimal, in megabytes below a tenth of a gigabyte and in gigabytes above.
+    /// </summary>
+    /// <param name = "_megabytes">The size in megabytes.</param>
+    /// <returns>The text with the unit, so a small table never reads as 0.0 GB.</returns>
+    public static str sizeText(real _megabytes)
+    {
+        if (_megabytes >= MegabytesPerGigabyte * SmallSizeGigabytes)
+        {
+            return SIMSTSizeWorkspaceFacts::gigabytesText(_megabytes);
+        }
+
+        return strFmt(
+            "@SIMSTSize:WorkspaceMegabytes",
+            num2Str(decRound(_megabytes, GigabyteDecimals), 0, GigabyteDecimals, DecimalSeparator::Auto, ThousandSeparator::Auto));
     }
 
 ]]></Source>
@@ -293,15 +336,70 @@ public final class SIMSTSizeWorkspaceFacts
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>tablesTrackedText</Name>
+				<Name>snapshotTablesText</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Tells how many tables the registry tracks, for the note line of the card of the snapshot.
+    /// Tells how many table sizes the latest snapshot stored, for the note line of the card of the snapshot.
     /// </summary>
     /// <returns>The text.</returns>
-    public str tablesTrackedText()
+    public str snapshotTablesText()
     {
-        return strFmt("@SIMSTSize:WorkspaceTablesTracked", this.registeredTableCount());
+        return strFmt("@SIMSTSize:WorkspaceSnapshotTables", num2Str(this.snapshotTableCount(), 0, 0, DecimalSeparator::Auto, ThousandSeparator::Auto));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>snapshotTableCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the distinct tables that the captures of the day of the latest snapshot stored up to it.
+    /// </summary>
+    /// <returns>The number of tables; 0 when no snapshot was measured.</returns>
+    public int64 snapshotTableCount()
+    {
+        return SIMSTSizeWorkspaceFacts::storedTableCountOfCaptureDay(this.lastSnapshotDateTime());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>storedTableCountOfCaptureDay</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the distinct tables measured on the calendar day of a capture up to the capture.
+    /// </summary>
+    /// <param name = "_capture">The moment of the capture.</param>
+    /// <returns>The number of tables; 0 for the null moment.</returns>
+    /// <remarks>
+    /// A later capture of the same day stores only the tables that changed, often none, so the tables of the day are counted, each once however many captures stored it.
+    /// </remarks>
+    public static int64 storedTableCountOfCaptureDay(utcdatetime _capture)
+    {
+        SIMSTSizeSnapshot snapshot;
+        Timezone tz = SIMSTSizeDailyInterpolation::calendarTimeZone();
+        utcdatetime dayBegin;
+        int64 tableCount;
+
+        if (_capture == utcDateTimeNull())
+        {
+            return 0;
+        }
+
+        dayBegin = SIMSTSizeDailyInterpolation::calendarDayBeginUtc(
+            DateTimeUtil::date(DateTimeUtil::applyTimeZoneOffset(_capture, tz)),
+            tz);
+
+        while select SchemaName, TableName from snapshot
+            group by SchemaName, TableName
+            where snapshot.SnapshotDateTime >= dayBegin
+               && snapshot.SnapshotDateTime <= _capture
+               && snapshot.MeasureKind == SIMSTSizeMeasureKind::ActualSnapshot
+        {
+            tableCount++;
+        }
+
+        return tableCount;
     }
 
 ]]></Source>
@@ -321,7 +419,7 @@ public final class SIMSTSizeWorkspaceFacts
         SIMSTSizeSizeMB listed;
         int position;
 
-        while select TableName, TotalSize, RecordCount from sizeTable
+        while select TableName, TotalSize, DataSize, IndexSize, RecordCount from sizeTable
             order by sizeTable.TotalSize desc
         {
             position++;
@@ -331,6 +429,8 @@ public final class SIMSTSizeWorkspaceFacts
             _tmp.Category = sizeTable.TableName;
             _tmp.DrillValue = sizeTable.TableName;
             _tmp.SizeGb = SIMSTSizeWorkspaceFacts::gigabytes(sizeTable.TotalSize);
+            _tmp.DataGb = SIMSTSizeWorkspaceFacts::gigabytes(sizeTable.DataSize);
+            _tmp.IndexGb = SIMSTSizeWorkspaceFacts::gigabytes(sizeTable.IndexSize);
             _tmp.SharePercent = decRound(SIMSTSizeTable::sharePercent(sizeTable.TotalSize, denominator), ShareDecimals);
             _tmp.RecordCount = sizeTable.RecordCount;
             _tmp.insert();
@@ -445,6 +545,137 @@ public final class SIMSTSizeWorkspaceFacts
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>databaseGrowthText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// States the change of the sum of the tables present on both ends of the growth period.
+    /// </summary>
+    /// <returns>The text; empty when the series spans less than two days; a not comparable note when the tracked tables changed much.</returns>
+    public str databaseGrowthText()
+    {
+        SIMSTSizeDailySeries dailySeries;
+        TransDate lastDate = this.growthLastDate();
+        TransDate firstDate;
+        real firstMb;
+        real lastMb;
+
+        if (!lastDate)
+        {
+            return '';
+        }
+
+        select minof(CalendarDate) from dailySeries
+            where dailySeries.CalendarDate >= lastDate - GrowthPeriodDays;
+
+        firstDate = dailySeries.CalendarDate;
+
+        if (firstDate >= lastDate)
+        {
+            return '';
+        }
+
+        if (this.tablesChangedBetween(firstDate, lastDate))
+        {
+            return "@SIMSTSize:WorkspaceDatabaseGrowthNotComparable";
+        }
+
+        firstMb = this.sameTablesSizeMb(firstDate, lastDate);
+        lastMb = this.sameTablesSizeMb(lastDate, firstDate);
+
+        return strFmt(
+            "@SIMSTSize:WorkspaceDatabaseGrowth",
+            (lastMb >= firstMb ? '+' : '-') + num2Str(abs(SIMSTSizeWorkspaceFacts::gigabytes(lastMb - firstMb)), 0, GigabyteDecimals, DecimalSeparator::Auto, ThousandSeparator::Auto),
+            lastDate - firstDate);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sameTablesSizeMb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sums the size of a day over the tables that the other day also has.
+    /// </summary>
+    /// <param name = "_dayDate">The day to sum.</param>
+    /// <param name = "_otherDate">The day whose table set restricts the sum.</param>
+    /// <returns>The size in megabytes.</returns>
+    private real sameTablesSizeMb(TransDate _dayDate, TransDate _otherDate)
+    {
+        SIMSTSizeDailySeries dailySeries;
+        SIMSTSizeDailySeries otherSeries;
+
+        select sum(TotalSize) from dailySeries
+            where dailySeries.CalendarDate == _dayDate
+            exists join otherSeries
+                where otherSeries.CalendarDate == _otherDate
+                   && otherSeries.SchemaName == dailySeries.SchemaName
+                   && otherSeries.TableName == dailySeries.TableName;
+
+        return dailySeries.TotalSize;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tablesChangedBetween</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether the tables of the two days differ by more than the allowed share.
+    /// </summary>
+    /// <param name = "_firstDate">The first day.</param>
+    /// <param name = "_lastDate">The last day.</param>
+    /// <returns>True when the tables present on only one of the days exceed the allowed share of the larger day.</returns>
+    private boolean tablesChangedBetween(TransDate _firstDate, TransDate _lastDate)
+    {
+        SIMSTSizeDailySeries dailySeries;
+        SIMSTSizeDailySeries otherSeries;
+        int64 firstCount;
+        int64 lastCount;
+        int64 commonCount;
+
+        select count(RecId) from dailySeries
+            where dailySeries.CalendarDate == _firstDate;
+
+        firstCount = dailySeries.RecId;
+
+        select count(RecId) from dailySeries
+            where dailySeries.CalendarDate == _lastDate;
+
+        lastCount = dailySeries.RecId;
+
+        select count(RecId) from dailySeries
+            where dailySeries.CalendarDate == _firstDate
+            exists join otherSeries
+                where otherSeries.CalendarDate == _lastDate
+                   && otherSeries.SchemaName == dailySeries.SchemaName
+                   && otherSeries.TableName == dailySeries.TableName;
+
+        commonCount = dailySeries.RecId;
+
+        return (max(firstCount, lastCount) - commonCount) * 100 > max(firstCount, lastCount) * ChangedTablesSharePercent;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>growthLastDate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the latest day of the daily series, the end of the period of the growth charts.
+    /// </summary>
+    /// <returns>The day; the null date when the daily series is empty.</returns>
+    private TransDate growthLastDate()
+    {
+        SIMSTSizeDailySeries dailySeries;
+
+        select maxof(CalendarDate) from dailySeries;
+
+        return dailySeries.CalendarDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>applyIndexFindings</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -474,7 +705,6 @@ public final class SIMSTSizeWorkspaceFacts
         Query query = new Query();
         QueryBuildDataSource findingSource = query.addDataSource(tableNum(SIMSAdvFinding));
         QueryBuildDataSource ruleSource = findingSource.addDataSource(tableNum(SIMSAdvRule));
-        Args args = new Args();
 
         findingSource.addSelectionField(fieldNum(SIMSAdvFinding, RecId), SelectionField::Count);
         findingSource.addSelectionField(fieldNum(SIMSAdvFinding, EffectGB), SelectionField::Sum);
@@ -482,14 +712,32 @@ public final class SIMSTSizeWorkspaceFacts
         ruleSource.relations(false);
         ruleSource.addLink(fieldNum(SIMSAdvFinding, RuleId), fieldNum(SIMSAdvRule, RuleId));
 
-        args.parmEnumType(enumNum(SIMSAdvModuleType));
-        args.parmEnum(SIMSAdvModuleType::Size);
-        SIMSAdvFindingAccess::applyForCurrentUser(findingSource, ruleSource, args);
-        SIMSAdvFindingFilter::applyShow(findingSource, SIMSAdvFindingShowType::Open);
-        SIMSTSizeWorkspaceFacts::applyIndexFindings(ruleSource);
-        _group.applyTo(findingSource);
+        SIMSTSizeWorkspaceFacts::applyOpenIndexFindings(findingSource, ruleSource, _group);
 
         return query;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>applyOpenIndexFindings</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Limits a findings query to the open index findings of a group that the current user may see.
+    /// </summary>
+    /// <param name = "_findingSource">The data source of <c>SIMSAdvFinding</c>.</param>
+    /// <param name = "_ruleSource">The data source of <c>SIMSAdvRule</c> joined to the findings.</param>
+    /// <param name = "_group">The group of findings.</param>
+    public static void applyOpenIndexFindings(QueryBuildDataSource _findingSource, QueryBuildDataSource _ruleSource, SIMSTSizeIndexFindingGroup _group)
+    {
+        Args args = new Args();
+
+        args.parmEnumType(enumNum(SIMSAdvModuleType));
+        args.parmEnum(SIMSAdvModuleType::Size);
+        SIMSAdvFindingAccess::applyForCurrentUser(_findingSource, _ruleSource, args);
+        SIMSAdvFindingFilter::applyShow(_findingSource, SIMSAdvFindingShowType::Open);
+        SIMSTSizeWorkspaceFacts::applyIndexFindings(_ruleSource);
+        _group.applyTo(_findingSource);
     }
 
 ]]></Source>
@@ -522,6 +770,88 @@ public final class SIMSTSizeWorkspaceFacts
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>hasGrowthHistory</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tells whether the daily series spans at least two days in the growth period.
+    /// </summary>
+    /// <returns>true if a growth can be drawn; otherwise, false.</returns>
+    public boolean hasGrowthHistory()
+    {
+        SIMSTSizeDailySeries dailySeries;
+        TransDate lastDate = this.growthLastDate();
+
+        if (!lastDate)
+        {
+            return false;
+        }
+
+        select minof(CalendarDate) from dailySeries
+            where dailySeries.CalendarDate >= lastDate - GrowthPeriodDays;
+
+        return dailySeries.CalendarDate < lastDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tableGrowthSeries</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the size in gigabytes of the largest tables for each day of the growth period.
+    /// One series per table, at most the number of lines a chart can tell apart. A table with one day of data is named as such in the legend.
+    /// </summary>
+    /// <returns>The rows in the order of the day; empty when the daily series is empty.</returns>
+    public SIMSTSizeWorkspaceTmp tableGrowthSeries()
+    {
+        str seriesName;
+        SIMSTSizeWorkspaceTmp tmp;
+        SIMSTSizeWorkspaceTmp tables = this.largestTables();
+        SIMSTSizeDailySeries dailySeries;
+        TransDate lastDate = this.growthLastDate();
+        TransDate firstDate = lastDate - GrowthPeriodDays;
+        int lineCount;
+
+        if (!lastDate)
+        {
+            return tmp;
+        }
+
+        while select DrillValue from tables
+            order by tables.SortOrder
+        {
+            lineCount++;
+
+            if (lineCount > GrowthLineCount)
+            {
+                break;
+            }
+
+            seriesName = this.growthPointCount(tables.DrillValue, firstDate, lastDate) == 1
+                ? strFmt("@SIMSTSize:WorkspaceGrowthOnePoint", tables.DrillValue)
+                : tables.DrillValue;
+
+            while select CalendarDate, TotalSize from dailySeries
+                order by dailySeries.CalendarDate
+                where dailySeries.TableName == tables.DrillValue
+                    && dailySeries.CalendarDate >= firstDate
+                    && dailySeries.CalendarDate <= lastDate
+            {
+                tmp.clear();
+                tmp.SortOrder = dailySeries.CalendarDate - firstDate + 1;
+                tmp.Category = date2StrUsr(dailySeries.CalendarDate, DateFlags::FormatAll);
+                tmp.DrillValue = seriesName;
+                tmp.SizeGb = SIMSTSizeWorkspaceFacts::gigabytes(dailySeries.TotalSize);
+                tmp.insert();
+            }
+        }
+
+        return tmp;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>indexFindingCount</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -531,6 +861,205 @@ public final class SIMSTSizeWorkspaceFacts
     public int64 indexFindingCount()
     {
         return conPeek(this.indexFindingTotals(SIMSTSizeIndexFindingGroup::newAll()), 1);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tableGrowthDelta</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the growth in gigabytes of each of the largest tables over the growth period.
+    /// The growth is the size on the last day of the period less the size on the first day.
+    /// A table with fewer than two days of data in the period has no growth and no row, never a 0.
+    /// </summary>
+    /// <returns>The rows, the largest table first; empty when the daily series is empty.</returns>
+    public SIMSTSizeWorkspaceTmp tableGrowthDelta()
+    {
+        SIMSTSizeWorkspaceTmp tmp;
+        SIMSTSizeWorkspaceTmp tables = this.largestTables();
+        SIMSTSizeDailySeries firstDay;
+        SIMSTSizeDailySeries lastDay;
+        TransDate lastDate = this.growthLastDate();
+        TransDate firstDate = lastDate - GrowthPeriodDays;
+
+        if (!lastDate)
+        {
+            return tmp;
+        }
+
+        while select SortOrder, DrillValue from tables
+            order by tables.SortOrder
+        {
+            select firstonly RecId, TotalSize from firstDay
+                order by firstDay.CalendarDate
+                where firstDay.TableName == tables.DrillValue
+                    && firstDay.CalendarDate >= firstDate
+                    && firstDay.CalendarDate <= lastDate;
+
+            select firstonly RecId, TotalSize from lastDay
+                order by lastDay.CalendarDate desc
+                where lastDay.TableName == tables.DrillValue
+                    && lastDay.CalendarDate >= firstDate
+                    && lastDay.CalendarDate <= lastDate;
+
+            if (!firstDay.RecId || firstDay.RecId == lastDay.RecId)
+            {
+                continue;
+            }
+
+            tmp.clear();
+            tmp.SortOrder = tables.SortOrder;
+            tmp.Category = tables.DrillValue;
+            tmp.DrillValue = tables.DrillValue;
+            tmp.SizeGb = SIMSTSizeWorkspaceFacts::gigabytes(lastDay.TotalSize - firstDay.TotalSize);
+            tmp.insert();
+        }
+
+        return tmp;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>growthPointCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the days of the daily series of a table in the growth period.
+    /// </summary>
+    /// <param name = "_tableName">The table.</param>
+    /// <param name = "_firstDate">The first day of the period.</param>
+    /// <param name = "_lastDate">The last day of the period.</param>
+    /// <returns>The number of days with a size.</returns>
+    private int growthPointCount(TableName _tableName, TransDate _firstDate, TransDate _lastDate)
+    {
+        SIMSTSizeDailySeries dailySeries;
+
+        select count(RecId) from dailySeries
+            where dailySeries.TableName == _tableName
+                && dailySeries.CalendarDate >= _firstDate
+                && dailySeries.CalendarDate <= _lastDate;
+
+        return int642int(dailySeries.RecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>growthTitleText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Appends the days that the growth charts really span to the title of a growth chart.
+    /// </summary>
+    /// <param name = "_chartTitle">The title of the chart.</param>
+    /// <returns>The title with its period; the title alone when the daily series is empty.</returns>
+    /// <remarks>
+    /// The axis of the charts runs over the days with data, which can be far fewer than the period.
+    /// </remarks>
+    public str growthTitleText(str _chartTitle)
+    {
+        SIMSTSizeDailySeries dailySeries;
+        TransDate lastDate = this.growthLastDate();
+
+        if (!lastDate)
+        {
+            return _chartTitle;
+        }
+
+        select minof(CalendarDate) from dailySeries
+            where dailySeries.CalendarDate >= lastDate - GrowthPeriodDays
+                && dailySeries.CalendarDate <= lastDate;
+
+        return strFmt(
+            "@SIMSTSize:WorkspaceGrowthTitle",
+            _chartTitle,
+            lastDate - dailySeries.CalendarDate + 1,
+            date2StrUsr(dailySeries.CalendarDate, DateFlags::FormatAll),
+            date2StrUsr(lastDate, DateFlags::FormatAll));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>growthNoteText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Names the largest tables without a growth in the period of the growth charts.
+    /// </summary>
+    /// <returns>The note; empty when every largest table has a growth or the daily series is empty.</returns>
+    /// <remarks>
+    /// A table with one day of data has no growth yet; a table with none is named as no data.
+    /// </remarks>
+    public str growthNoteText()
+    {
+        SIMSTSizeWorkspaceTmp tables = this.largestTables();
+        TransDate lastDate = this.growthLastDate();
+        TransDate firstDate = lastDate - GrowthPeriodDays;
+        str noDataTables;
+        str onePointTables;
+        str note;
+        int pointCount;
+        int lineCount;
+
+        if (!lastDate)
+        {
+            return '';
+        }
+
+        while select SortOrder, DrillValue from tables
+            order by tables.SortOrder
+        {
+            lineCount++;
+
+            if (lineCount > GrowthLineCount)
+            {
+                break;
+            }
+
+            pointCount = this.growthPointCount(tables.DrillValue, firstDate, lastDate);
+
+            if (pointCount == 0)
+            {
+                noDataTables += (noDataTables ? ', ' : '') + tables.DrillValue;
+            }
+            else if (pointCount < MinGrowthPointCount)
+            {
+                onePointTables += (onePointTables ? ', ' : '') + tables.DrillValue;
+            }
+        }
+
+        if (onePointTables)
+        {
+            note = strFmt("@SIMSTSize:WorkspaceGrowthOnePointOnly", onePointTables);
+        }
+
+        if (noDataTables)
+        {
+            note += (note ? ' ' : '') + strFmt("@SIMSTSize:WorkspaceGrowthNoData", noDataTables);
+        }
+
+        return note;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tableGrowthDeltaEmptyText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Chooses the words of the empty growth chart: no table with a growth, or every growth zero.
+    /// </summary>
+    /// <param name = "_deltaWorkspaceTmp">The rows of the growth of the largest tables.</param>
+    /// <returns>The text of the empty state.</returns>
+    public str tableGrowthDeltaEmptyText(SIMSTSizeWorkspaceTmp _deltaWorkspaceTmp)
+    {
+        SIMSTSizeWorkspaceTmp workspaceTmp;
+
+        workspaceTmp.setTmpData(_deltaWorkspaceTmp);
+
+        select firstonly RecId from workspaceTmp;
+
+        return workspaceTmp.RecId ? "@SIMSTSize:WorkspaceTableGrowthDeltaFlat" : "@SIMSTSize:WorkspaceTableGrowthDeltaEmpty";
     }
 
 ]]></Source>

@@ -70,6 +70,22 @@ public class SIMSTSizeTableGroup extends FormRun
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>showTablesEmptyText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the empty text instead of the tables grid while the group has no table.
+    /// </summary>
+    public void showTablesEmptyText()
+    {
+        boolean hasRows = SIMSTSizeTable_ds.getFirst() != null;
+
+        TablesGrid.visible(hasRows);
+        TablesEmptyText.visible(!hasRows);
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 				<DataSources xmlns="">
 					<DataSource>
@@ -97,6 +113,42 @@ public class SIMSTSizeTableGroup extends FormRun
         element.removeEmptyListMessage();
 
         return ret;
+    }
+
+]]></Source>
+							</Method>
+						</Methods>
+						<Fields />
+					</DataSource>
+					<DataSource>
+						<Name>SIMSTSizeTable</Name>
+						<Methods>
+							<Method>
+								<Name>init</Name>
+								<Source><![CDATA[
+    /// <summary>
+    /// Lists the tables of the current group, the largest first.
+    /// </summary>
+    public void init()
+    {
+        super();
+
+        SIMSTSizeTable_ds.queryBuildDataSource().addOrderByField(fieldNum(SIMSTSizeTable, TotalSize), SortOrder::Descending);
+    }
+
+]]></Source>
+							</Method>
+							<Method>
+								<Name>executeQuery</Name>
+								<Source><![CDATA[
+    /// <summary>
+    /// Shows the empty text when the group has no table.
+    /// </summary>
+    public void executeQuery()
+    {
+        super();
+
+        element.showTablesEmptyText();
     }
 
 ]]></Source>
@@ -139,6 +191,32 @@ public class SIMSTSizeTableGroup extends FormRun
 			<DataSourceLinks />
 			<DerivedDataSources />
 		</AxFormDataSource>
+		<AxFormDataSource xmlns="">
+			<Name>SIMSTSizeTable</Name>
+			<Table>SIMSTSizeTable</Table>
+			<Fields>
+				<AxFormDataSourceField>
+					<DataField>TableName</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>TableGroupId</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>TotalSize</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>RecordCount</DataField>
+				</AxFormDataSourceField>
+			</Fields>
+			<ReferencedDataSources />
+			<JoinSource>SIMSTSizeTableGroup</JoinSource>
+			<LinkType>Delayed</LinkType>
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
 	</DataSources>
 	<Design>
 		<Caption xmlns="">@SIMSTSize:MenuTableGroups</Caption>
@@ -152,6 +230,8 @@ public class SIMSTSizeTableGroup extends FormRun
 				<FilterExpression>%1</FilterExpression>
 				<Type>ActionPane</Type>
 				<VerticalSpacing>-1</VerticalSpacing>
+				<VisibleRows>5</VisibleRows>
+				<VisibleRowsMode>Fixed</VisibleRowsMode>
 				<FormControlExtension
 					i:nil="true" />
 				<Controls>
@@ -204,15 +284,22 @@ public class SIMSTSizeTableGroup extends FormRun
 				<Name>Grid</Name>
 				<ElementPosition>1431655764</ElementPosition>
 				<FilterExpression>%1</FilterExpression>
+				<HeightMode>SizeToContent</HeightMode>
 				<Type>Grid</Type>
 				<VerticalSpacing>-1</VerticalSpacing>
+				<WidthMode>SizeToAvailable</WidthMode>
 				<FormControlExtension
 					i:nil="true" />
 				<Controls>
-					<AxFormControl xmlns=""
+<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>SIMSTSizeTableGroup_TableGroupId</Name>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
+						<Width>160</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>TableGroupId</DataField>
@@ -221,29 +308,39 @@ public class SIMSTSizeTableGroup extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>SIMSTSizeTableGroup_Description</Name>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
+						<Width>360</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>Description</DataField>
 						<DataSource>SIMSTSizeTableGroup</DataSource>
 					</AxFormControl>
 					<AxFormControl xmlns=""
-						i:type="AxFormIntegerControl">
-						<Name>SIMSTSizeTableGroup_DisplayOrder</Name>
-						<Type>Integer</Type>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>DisplayOrder</DataField>
-						<DataSource>SIMSTSizeTableGroup</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>SIMSTSizeTableGroup_TableNameRange</Name>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
+						<Width>240</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>TableNameRange</DataField>
 						<DataSource>SIMSTSizeTableGroup</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormIntegerControl">
+						<Name>SIMSTSizeTableGroup_DisplayOrder</Name>
+						<Skip>Yes</Skip>
+						<Type>Integer</Type>
+						<Width>90</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>DisplayOrder</DataField>
+						<DataSource>SIMSTSizeTableGroup</DataSource>
+						<Label>@SIMSTSize:FieldDisplayOrderShort</Label>
 					</AxFormControl>
 				</Controls>
 				<AlternateRowShading>No</AlternateRowShading>
@@ -251,6 +348,102 @@ public class SIMSTSizeTableGroup extends FormRun
 				<MultiSelect>No</MultiSelect>
 				<ShowRowLabels>No</ShowRowLabels>
 				<Style>Tabular</Style>
+				<VisibleRows>3</VisibleRows>
+				<VisibleRowsMode>Fixed</VisibleRowsMode>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>TablesSection</Name>
+				<HeightMode>SizeToAvailable</HeightMode>
+				<Type>Group</Type>
+				<WidthMode>SizeToAvailable</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormGridControl">
+						<Name>TablesGrid</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<HeightMode>SizeToAvailable</HeightMode>
+						<Type>Grid</Type>
+						<WidthMode>SizeToAvailable</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+						<AxFormControl xmlns=""
+							i:type="AxFormStringControl">
+							<Name>TablesGrid_TableName</Name>
+							<AllowEdit>No</AllowEdit>
+							<Skip>Yes</Skip>
+							<Type>String</Type>
+							<Width>360</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>TableName</DataField>
+							<DataSource>SIMSTSizeTable</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormStringControl">
+							<Name>TablesGrid_TotalSize</Name>
+							<AllowEdit>No</AllowEdit>
+							<Skip>Yes</Skip>
+							<Type>String</Type>
+							<Width>130</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
+							<FormControlExtension
+								i:nil="true" />
+							<DataMethod>totalSizeText</DataMethod>
+							<DataSource>SIMSTSizeTable</DataSource>
+							<Label>@SIMSTSize:TableGroupTablesTotalSizeColumnLabel</Label>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormStringControl">
+							<Name>TablesGrid_DataSize</Name>
+							<AllowEdit>No</AllowEdit>
+							<Skip>Yes</Skip>
+							<Type>String</Type>
+							<Width>130</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
+							<FormControlExtension
+								i:nil="true" />
+							<DataMethod>dataSizeText</DataMethod>
+							<DataSource>SIMSTSizeTable</DataSource>
+							<Label>@SIMSTSize:TableGroupTablesDataSizeColumnLabel</Label>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormRealControl">
+							<Name>TablesGrid_RecordCount</Name>
+							<AllowEdit>No</AllowEdit>
+							<Skip>Yes</Skip>
+							<Type>Real</Type>
+							<Width>130</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
+							<FormControlExtension
+								i:nil="true" />
+							<DataMethod>recordCountReal</DataMethod>
+							<DataSource>SIMSTSizeTable</DataSource>
+							<Label>@SIMSTSize:FieldRecordCount</Label>
+						</AxFormControl>
+						</Controls>
+						<DataSource>SIMSTSizeTable</DataSource>
+						<MultiSelect>No</MultiSelect>
+						<ShowRowLabels>No</ShowRowLabels>
+						<Style>Tabular</Style>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStaticTextControl">
+						<Name>TablesEmptyText</Name>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<Type>StaticText</Type>
+						<Visible>No</Visible>
+						<FormControlExtension
+							i:nil="true" />
+						<Text>@SIMSTSize:TableGroupTablesEmpty</Text>
+					</AxFormControl>
+				</Controls>
+				<Caption>@SIMSTSize:TableGroupTablesCaption</Caption>
+				<FrameType>Auto</FrameType>
 			</AxFormControl>
 		</Controls>
 	</Design>

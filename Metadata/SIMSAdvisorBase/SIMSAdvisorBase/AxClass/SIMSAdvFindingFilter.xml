@@ -26,11 +26,14 @@ public final class SIMSAdvFindingFilter
     {
         QueryBuildRange stateRange = SysQuery::findOrCreateRange(_finding, fieldNum(SIMSAdvFinding, State));
         QueryBuildRange countedRange = SysQuery::findOrCreateRange(_finding, fieldNum(SIMSAdvFinding, CountedOnCard));
+        QueryBuildRange actedRange = SysQuery::findOrCreateRange(_finding, fieldNum(SIMSAdvFinding, ActedDateTime));
 
         stateRange.status(RangeStatus::Hidden);
         countedRange.status(RangeStatus::Hidden);
+        actedRange.status(RangeStatus::Hidden);
         stateRange.value('');
         countedRange.value('');
+        actedRange.value('');
 
         switch (_show)
         {
@@ -45,6 +48,7 @@ public final class SIMSAdvFindingFilter
 
             case SIMSAdvFindingShowType::Confirmed:
                 stateRange.value(SysQuery::value(SIMSAdvFindingStateType::Confirmed));
+                actedRange.value(SysQuery::valueNot(DateTimeUtil::minValue()));
                 break;
         }
     }

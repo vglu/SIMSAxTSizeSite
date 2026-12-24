@@ -79,6 +79,20 @@ public class SIMSAdvRule extends common
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>evaluatorKindText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the kind of the evaluator as words, by splitting the stored name at each capital letter.
+    /// </summary>
+    /// <returns>The words; empty when the rule has no kind.</returns>
+    public display SIMSAdvEvaluatorKind evaluatorKindText()
+    {
+        return System.Text.RegularExpressions.Regex::Replace(this.EvaluatorKind, '([a-z0-9])([A-Z])', '$1 $2');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>causeText</Name>
 				<Source><![CDATA[
     public display Notes causeText()

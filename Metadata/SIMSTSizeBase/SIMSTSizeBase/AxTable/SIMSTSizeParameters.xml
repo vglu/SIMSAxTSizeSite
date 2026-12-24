@@ -437,6 +437,7 @@ public class SIMSTSizeParameters extends common
 		</AxTableFieldGroup>
 		<AxTableFieldGroup>
 			<Name>DailySeries</Name>
+			<Label>@SIMSTSize:FormGroupDailySeries</Label>
 			<Fields>
 				<AxTableFieldGroupField>
 					<DataField>SendDailySeries</DataField>

@@ -13,7 +13,7 @@ public class SIMSAdvConfirmation extends common
 		<Methods />
 	</SourceCode>
 	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>
-	<DeveloperDocumentation>One row per confirmed finding: the drop shown by a later measurement of the module. A few rows a month; deleted by SIMSAdvCleanupService after ConfirmationRetentionDays (1095).</DeveloperDocumentation>
+	<DeveloperDocumentation>One row per verified finding: the drop shown by a measurement of the module after the action was marked; ActedDateTime copies the mark, and the card counts only rows that have it. A few rows a month; deleted by SIMSAdvCleanupService after ConfirmationRetentionDays (1095).</DeveloperDocumentation>
 	<Label>@SIMSAdvisor:TableConfirmation</Label>
 	<TableGroup>Transaction</TableGroup>
 	<TitleField1>RuleId</TitleField1>
@@ -136,6 +136,15 @@ public class SIMSAdvConfirmation extends common
 			<HelpText>@SIMSAdvisor:FieldLicensesSavedHelp</HelpText>
 			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
 			<Label>@SIMSAdvisor:FieldLicensesSaved</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>ActedDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDateTime</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldActedDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldActedDateTime</Label>
 		</AxTableField>
 	</Fields>
 	<FullTextIndexes />

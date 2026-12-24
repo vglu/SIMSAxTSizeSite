@@ -23,7 +23,26 @@ public class SIMSAdvFinding extends common
     {
         SIMSAdvEvaluator evaluator = SIMSAdvEvaluator::newForKind(_rule.EvaluatorKind);
 
-        return evaluator ? evaluator.evidenceText(this) : strFmt("@SIMSAdvisor:EvidenceMeasuredThreshold", this.MeasuredValue, this.ThresholdValue);
+        return evaluator ? evaluator.evidenceText(this) : strFmt("@SIMSAdvisor:EvidenceMeasuredThreshold", this.measuredText(this.MeasuredValue), this.measuredText(this.ThresholdValue));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>listTitleText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the object of the finding as its title in the findings list, else the title of the rule.
+    /// </summary>
+    /// <returns>The title; several findings of one rule differ by their object.</returns>
+    public display SIMSAdvFindingTitle listTitleText()
+    {
+        if (this.ObjectCaption)
+        {
+            return this.ObjectCaption;
+        }
+
+        return SIMSAdvRule::find(this.RuleId).titleText();
     }
 
 ]]></Source>
@@ -32,20 +51,56 @@ public class SIMSAdvFinding extends common
 				<Name>effectText</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Returns the effect in the unit of its module, with Up to when it is the largest possible.
+    /// Returns the stored effect in the unit of its module, else that nothing is measured yet.
+    /// A module in gigabytes or a count shows the measured value when it has no effect, in the unit of the rule.
     /// </summary>
-    /// <returns>The text; empty when the unit of the module has no amount or the amount is zero.</returns>
+    /// <returns>The one-line text; never empty.</returns>
     public display Description255 effectText()
     {
         SIMSAdvUnitType unit = SIMSAdvModuleBase::unitOf(this.Module);
+        real amount;
 
         switch (unit)
         {
             case SIMSAdvUnitType::GB:
-                return this.EffectGB ? strFmt(this.EffectIsUpTo ? "@SIMSAdvisor:EffectGBUpTo" : "@SIMSAdvisor:EffectGB", num2Str(this.EffectGB, 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto)) : '';
+                amount = this.EffectGB;
+                if (amount)
+                {
+                    return strFmt(this.EffectIsUpTo ? "@SIMSAdvisor:EffectGBUpTo" : "@SIMSAdvisor:EffectGB", SIMSAdvFinding::numberText(amount));
+                }
+                break;
 
             case SIMSAdvUnitType::Minutes:
-                return this.EffectMinutesPerDay ? strFmt(this.EffectIsUpTo ? "@SIMSAdvisor:EffectMinutesUpTo" : "@SIMSAdvisor:EffectMinutes", num2Str(this.EffectMinutesPerDay, 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto)) : '';
+                amount = this.EffectMinutesPerDay;
+                if (amount)
+                {
+                    return strFmt(this.EffectIsUpTo ? "@SIMSAdvisor:EffectMinutesUpTo" : "@SIMSAdvisor:EffectMinutes", SIMSAdvFinding::numberText(amount));
+                }
+                return "@SIMSAdvisor:EffectNotMeasured";
+        }
+
+        if (this.MeasuredValue)
+        {
+            return strFmt("@SIMSAdvisor:EffectMeasured", this.measuredText(this.MeasuredValue));
+        }
+
+        return "@SIMSAdvisor:EffectNotMeasured";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>stateNote</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the note on the state: a confirmed finding that has no mark is confirmed before marks and not counted.
+    /// </summary>
+    /// <returns>The note; empty for every other finding.</returns>
+    public display Description255 stateNote()
+    {
+        if (this.State == SIMSAdvFindingStateType::Confirmed && this.ActedDateTime == utcDateTimeNull())
+        {
+            return "@SIMSAdvisor:StateConfirmedBeforeMarks";
         }
 
         return '';
@@ -53,10 +108,163 @@ public class SIMSAdvFinding extends common
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>stillFoundNote</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the history line of a mark that a later run cleared because it still found the finding.
+    /// </summary>
+    /// <returns>The text; empty when no mark was cleared.</returns>
+    public display Description255 stillFoundNote()
+    {
+        if (this.PriorActedDateTime == utcDateTimeNull())
+        {
+            return '';
+        }
+
+        return strFmt("@SIMSAdvisor:NoteStillFoundAfterMark",
+            SIMSAdvFinding::dayPartUpper(DateTimeUtil::applyTimeZoneOffset(this.PriorActedDateTime, DateTimeUtil::getUserPreferredTimeZone())),
+            this.PriorActedBy);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>notVerifiedNote</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns why a marked finding is not verified, with the expected drop and the measured values.
+    /// </summary>
+    /// <returns>The text; empty for a finding in another state.</returns>
+    public display Notes notVerifiedNote()
+    {
+        real sharePercent;
+        str expectedText;
+
+        if (this.State != SIMSAdvFindingStateType::NotConfirmed)
+        {
+            return '';
+        }
+
+        sharePercent = SIMSAdvRuleContext::newForRule(SIMSAdvRule::find(this.RuleId), null)
+            .setting(SIMSAdvConstants::SettingConfirmShare, SIMSAdvConstants::DefaultConfirmSharePercent);
+
+        expectedText = this.EffectGB > 0
+            ? strFmt("@SIMSAdvisor:EffectGB", SIMSAdvFinding::numberText(this.EffectGB * sharePercent / 100))
+            : strFmt("@SIMSAdvisor:EffectMinutes", SIMSAdvFinding::numberText(this.EffectMinutesPerDay * sharePercent / 100));
+
+        return strFmt("@SIMSAdvisor:NoteNotConfirmed",
+            expectedText,
+            this.measuredText(this.MeasuredValue),
+            this.measuredText(this.ClosedValue));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measuredText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a measured value or a threshold of the finding, with the unit of its rule when that is known.
+    /// </summary>
+    /// <param name = "_value">The value.</param>
+    /// <returns>The text; a whole number has no decimals.</returns>
+    public str measuredText(real _value)
+    {
+        SIMSAdvEvaluator evaluator = SIMSAdvEvaluator::newForKind(SIMSAdvRule::find(this.RuleId).EvaluatorKind);
+        str unit = evaluator ? evaluator.measureUnitText() : '';
+        str number = num2Str(_value, 0, _value == trunc(_value) ? 0 : 1, DecimalSeparator::Auto, ThousandSeparator::Auto);
+
+        return unit ? strFmt('%1 %2', number, unit) : number;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>adviceText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns what to do: the advice of the evaluator of the finding, else the action of its rule.
+    /// </summary>
+    /// <param name = "_rule">The rule of the finding.</param>
+    /// <returns>The text.</returns>
+    public Notes adviceText(SIMSAdvRule _rule)
+    {
+        SIMSAdvEvaluator evaluator = SIMSAdvEvaluator::newForKind(_rule.EvaluatorKind);
+        str advice = evaluator ? evaluator.adviceText(this) : '';
+
+        return advice != '' ? advice : _rule.actionText();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sourceNote</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the measurements that the numbers of the finding come from, one per line, and the measure of its module.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public display Notes sourceNote()
+    {
+        SIMSAdvModuleBase module = SIMSAdvModuleBase::forModule(this.Module);
+        Timezone timeZone = DateTimeUtil::getUserPreferredTimeZone();
+        str measureSource = module ? module.measureSourceText() : '';
+        str text = strFmt("@SIMSAdvisor:VerifySourceBefore", SIMSAdvFinding::dayPartUpper(DateTimeUtil::applyTimeZoneOffset(this.LastSeenDateTime, timeZone)));
+
+        if (this.ClosedMeasuredDateTime != utcDateTimeNull())
+        {
+            text += '\n' + strFmt("@SIMSAdvisor:VerifySourceAfter",
+                SIMSAdvFinding::dayPartUpper(DateTimeUtil::applyTimeZoneOffset(this.ClosedMeasuredDateTime, timeZone)),
+                this.ClosedMeasurementRef);
+        }
+
+        if (measureSource)
+        {
+            text += '\n' + strFmt("@SIMSAdvisor:VerifySourceMeasure", measureSource);
+        }
+
+        return text;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dayPartUpper</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes a date and time in the format of the user with the day part in capitals.
+    /// </summary>
+    /// <param name = "_dateTime">The date and time.</param>
+    /// <returns>The text.</returns>
+    public static str dayPartUpper(utcdatetime _dateTime)
+    {
+        str text = strFmt('%1', _dateTime);
+
+        return strReplace(strReplace(text, ' am', ' AM'), ' pm', ' PM');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>numberText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Formats a number with one decimal in the format of the user.
+    /// </summary>
+    /// <param name = "_value">The number.</param>
+    /// <returns>The text.</returns>
+    private static str numberText(real _value)
+    {
+        return num2Str(_value, 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto);
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>
-	<DeveloperDocumentation>One row per rule, object and company. At most MaxFindingsPerRule open rows per rule; closed rows are deleted by SIMSAdvCleanupService after ClosedFindingRetentionDays (400). About 8 000 rows and 0.008 GB after a year.</DeveloperDocumentation>
+	<DeveloperDocumentation>One row per rule, object and company. At most MaxFindingsPerRule open rows per rule; closed rows are deleted by SIMSAdvCleanupService after ClosedFindingRetentionDays (400). About 8 000 rows and 0.008 GB after a year. ActedDateTime and ActedBy hold the mark of a user that the advised action was done, PriorActed* a mark that a later run cleared, Closed* the measurement that closed the finding; only SIMSAdvFindingWriter writes them. ActedNote is typed by the user on the findings page.</DeveloperDocumentation>
 	<FormRef>SIMSAdvFindings</FormRef>
 	<Label>@SIMSAdvisor:TableFinding</Label>
 	<TableGroup>Transaction</TableGroup>
@@ -354,6 +562,77 @@ public class SIMSAdvFinding extends common
 			<HelpText>@SIMSAdvisor:FieldClosedDateTimeHelp</HelpText>
 			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
 			<Label>@SIMSAdvisor:FieldClosedDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>ActedDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDateTime</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldActedDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldActedDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ActedBy</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>UserId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldActedByHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldActedBy</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>ActedNote</Name>
+			<ExtendedDataType>Description255</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldActedNoteHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldActedNote</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>PriorActedDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDateTime</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldPriorActedDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldPriorActedDateTime</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>PriorActedBy</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>UserId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldPriorActedByHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldPriorActedBy</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>ClosedValue</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvMeasure</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldClosedValueHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldClosedValue</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt64">
+			<Name>ClosedMeasurementRef</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvMeasurementRef</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldClosedMeasurementRefHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldClosedMeasurementRef</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>ClosedMeasuredDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDateTime</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldClosedMeasuredDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldClosedMeasuredDateTime</Label>
 		</AxTableField>
 	</Fields>
 	<FullTextIndexes />

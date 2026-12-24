@@ -601,6 +601,19 @@ public final class SIMSTSizeAdvIndexKeyEvaluator extends SIMSAdvEvaluator
 
 ]]></Source>
 			</Method>
+<Method>
+<Name>measureUnitText</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns gigabytes, the unit of the measured size and of its threshold.
+    /// </summary>
+    /// <returns>The unit.</returns>
+    public str measureUnitText()
+    {
+        return "@SIMSAdvisor:EnumUnitGB";
+    }
+]]></Source>
+</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

@@ -113,23 +113,79 @@ public final class SIMSAdvPageLink
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>leadsTo</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a menu item is the one that this link opens.
+    /// </summary>
+    /// <param name = "_menuItem">The name of the menu item.</param>
+    /// <param name = "_menuItemType">The type of the menu item.</param>
+    /// <returns>true if both open the same page; otherwise, false.</returns>
+    public boolean leadsTo(str _menuItem, MenuItemType _menuItemType)
+    {
+        return menuItemName == _menuItem && menuItemType == _menuItemType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>open</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Opens the menu item, with a record when one is given; the menu item checks the access on the server.
+    /// Opens the menu item as the menu does, on a record when one is given.
     /// </summary>
-    /// <param name = "_record">The record to open the page with; null for none.</param>
+    /// <param name = "_record">The record to stand on; null for none.</param>
+    /// <remarks>
+    /// Use <c>openRecord</c> to open a page on an object: it warns when the object is gone. The parameter stays for installed packages.
+    /// </remarks>
     public void open(Common _record = null)
     {
-        Args args = new Args();
-        MenuFunction menuFunction = new MenuFunction(menuItemName, menuItemType);
+        Args args = _record && _record.RecId ? SIMSAdvPageLink::argsOf(_record) : new Args();
 
-        if (_record && _record.RecId)
+        new MenuFunction(menuItemName, menuItemType).run(args);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openRecord</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Opens the menu item on a record, or warns and opens nothing when the record does not exist.
+    /// </summary>
+    /// <param name = "_record">The record to stand on; null or empty when it was not found.</param>
+    /// <param name = "_objectCaption">The name of the object that was looked for, as the user sees it.</param>
+    /// <returns>true if the menu item was opened; otherwise, false.</returns>
+    public boolean openRecord(Common _record, str _objectCaption)
+    {
+        if (!_record || !_record.RecId)
         {
-            args.record(_record);
+            return checkFailed(strFmt("@SIMSAdvisor:WarningObjectOfPageNotFound", _objectCaption));
         }
 
-        menuFunction.run(args);
+        new MenuFunction(menuItemName, menuItemType).run(SIMSAdvPageLink::argsOf(_record));
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>argsOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the arguments that open a page on a record.
+    /// </summary>
+    /// <param name = "_record">The record.</param>
+    /// <returns>The arguments with the record for the code of the page and for the first position of its list.</returns>
+    public static Args argsOf(Common _record)
+    {
+        Args args = new Args();
+
+        args.record(_record);
+        args.lookupRecord(_record);
+
+        return args;
     }
 
 ]]></Source>

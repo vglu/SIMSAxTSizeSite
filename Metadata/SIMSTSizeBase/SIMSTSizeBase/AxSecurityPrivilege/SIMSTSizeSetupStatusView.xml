@@ -24,15 +24,6 @@
 			<ObjectType>MenuItemDisplay</ObjectType>
 			<Forms />
 		</AxSecurityEntryPointReference>
-		<AxSecurityEntryPointReference>
-			<Name>SIMSTSizeSetupStatusCard</Name>
-			<Grant>
-				<Read>Allow</Read>
-			</Grant>
-			<ObjectName>SIMSTSizeSetupStatusCard</ObjectName>
-			<ObjectType>MenuItemDisplay</ObjectType>
-			<Forms />
-		</AxSecurityEntryPointReference>
 	</EntryPoints>
 	<FormControlOverrides />
 </AxSecurityPrivilege>

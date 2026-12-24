@@ -46,7 +46,7 @@ public class SIMSAdvFindingsPart extends FormRun
 						<Name>init</Name>
 						<Source><![CDATA[
         /// <summary>
-        /// Limits the rows to the counted findings of the module that the user may see, the largest first.
+        /// Limits the rows to the counted findings, the largest first.
         /// </summary>
         public void init()
         {
@@ -54,7 +54,6 @@ public class SIMSAdvFindingsPart extends FormRun
 
             this.queryBuildDataSource().addSortField(fieldNum(SIMSAdvFinding, EffectGB), SortOrder::Descending);
             this.queryBuildDataSource().addSortField(fieldNum(SIMSAdvFinding, EffectMinutesPerDay), SortOrder::Descending);
-            SIMSAdvFindingAccess::applyForCurrentUser(this.queryBuildDataSource(), SIMSAdvRule_ds.queryBuildDataSource(), element.args());
             SIMSAdvFindingFilter::applyShow(this.queryBuildDataSource(), SIMSAdvFindingShowType::OnCard);
         }
 
@@ -63,8 +62,52 @@ public class SIMSAdvFindingsPart extends FormRun
 				</Methods>
 				<Fields />
 			</DataSource>
+			<DataSource>
+				<Name>SIMSAdvRule</Name>
+				<Methods>
+					<Method>
+						<Name>init</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Limits the rows to the modules the user may open and hides administrator rules from others.
+        /// </summary>
+        /// <remarks>
+        /// Runs here because the joined rule data source has no query until its own init.
+        /// </remarks>
+        public void init()
+        {
+            super();
+
+            SIMSAdvFindingAccess::applyForCurrentUser(SIMSAdvFinding_ds.queryBuildDataSource(), this.queryBuildDataSource(), element.args());
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
 		</DataSources>
-		<DataControls xmlns="" />
+		<DataControls xmlns="">
+<Control>
+<Name>ShowAllButton</Name>
+<Type>MenuFunctionButton</Type>
+<Methods>
+<Method>
+<Name>clicked</Name>
+<Source><![CDATA[
+        /// <summary>
+        /// Opens the whole list; a passed finding would open the page for that finding.
+        /// </summary>
+        public void clicked()
+        {
+            new MenuFunction(this.menuItemName(), MenuItemType::Display).run(new Args());
+        }
+
+]]></Source>
+</Method>
+</Methods>
+</Control>
+		</DataControls>
 		<Members xmlns="" />
 	</SourceCode>
 	<DataSources>
@@ -178,6 +221,7 @@ public class SIMSAdvFindingsPart extends FormRun
 										i:type="AxFormMenuFunctionButtonControl">
 										<Name>ShowAllButton</Name>
 										<AutoDeclaration>Yes</AutoDeclaration>
+										<Skip>Yes</Skip>
 										<Type>MenuFunctionButton</Type>
 										<FormControlExtension
 											i:nil="true" />
@@ -204,8 +248,8 @@ public class SIMSAdvFindingsPart extends FormRun
 				<Controls>
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
-						<Name>Grid_titleText</Name>
-						<Type>String</Type>
+						<Name>Grid_titleText</Name><AllowEdit>No</AllowEdit><Skip>Yes</Skip>
+						<Type>String</Type><Width>280</Width><WidthMode>SizeToAvailable</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataMethod>titleText</DataMethod>
@@ -214,8 +258,8 @@ public class SIMSAdvFindingsPart extends FormRun
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
-						<Name>Grid_ObjectCaption</Name>
-						<Type>String</Type>
+						<Name>Grid_ObjectCaption</Name><AllowEdit>No</AllowEdit><Skip>Yes</Skip>
+						<Type>String</Type><WidthMode>SizeToAvailable</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>ObjectCaption</DataField>
@@ -223,8 +267,8 @@ public class SIMSAdvFindingsPart extends FormRun
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
-						<Name>Grid_effectText</Name>
-						<Type>String</Type>
+						<Name>Grid_effectText</Name><AllowEdit>No</AllowEdit><Skip>Yes</Skip>
+						<Type>String</Type><Width>110</Width><WidthMode>Manual</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataMethod>effectText</DataMethod>
@@ -233,8 +277,8 @@ public class SIMSAdvFindingsPart extends FormRun
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormComboBoxControl">
-						<Name>Grid_OwnerRole</Name>
-						<Type>ComboBox</Type>
+						<Name>Grid_OwnerRole</Name><AllowEdit>No</AllowEdit><Skip>Yes</Skip>
+						<Type>ComboBox</Type><Width>140</Width><WidthMode>Manual</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>OwnerRole</DataField>
@@ -242,8 +286,8 @@ public class SIMSAdvFindingsPart extends FormRun
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormComboBoxControl">
-						<Name>Grid_State</Name>
-						<Type>ComboBox</Type>
+						<Name>Grid_State</Name><AllowEdit>No</AllowEdit><Skip>Yes</Skip>
+						<Type>ComboBox</Type><Width>100</Width><WidthMode>Manual</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>State</DataField>

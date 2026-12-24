@@ -1,8 +1,9 @@
-AdvEvidenceBatchJobs=Will delete %1 finished, failed and canceled jobs older than the retention; jobs on hold are kept: %2. Up to %3 GB.
+AdvEvidenceBatchJobs=About %1 finished, failed and canceled jobs are older than the retention; jobs on hold are kept: %2. Up to %3 GB.
 AdvEvidenceCopyKeeps=%1: %2 GB and %3 rows stay in every copy without transactions.
 AdvEvidenceDmf=%1 projects, of them single-use %2 (-1 means not known); data management tables %3 GB; single-use clean up parameter rows %4.
 AdvEvidenceGrowth=Growth %1 GB a month; in 12 months %2 GB; %3 days of series; runway %4 months (-1 means the capacity is not known).
 AdvEvidenceTableSize=%1: %2 GB, %3 rows.
+AdvMeasureSource=reserved pages (sys.dm_db_partition_stats reserved_page_count)
 AdvMoneyPerMonth=Up to %1 %2 a month at the price per GB of the parameters; the capacity is exceeded by %3 GB.
 AdvSz01Action=Plan the capacity: compare the growth with the capacity of the tenant and act on the largest growing tables.
 AdvSz01Cause=The database grows; the slope is measured over the daily size series.
@@ -16,7 +17,7 @@ AdvSz05Risk=The client must not change indexes or write to the database of a man
 AdvSz05Title=Tuning advisor tables take space
 AdvSz05Verify=The next size snapshot shows the tables gone.
 AdvSz05Where=A support request in Lifecycle Services or the Power Platform admin center.
-AdvSz06Action=Run the standard batch job clean up for finished, failed and canceled jobs older than the retention. Never tick Withhold and never delete jobs on hold.
+AdvSz06Action=Look through the failed and canceled jobs first: their recurrence and parameters are lost. Run the standard batch job clean up for finished, failed and canceled jobs older than the retention with 'Delete by end datetime' turned on. Never tick Withhold and never delete jobs on hold.
 AdvSz06Cause=Finished, failed and canceled batch jobs are kept with their tasks and constraints.
 AdvSz06Risk=Jobs on hold of the client are not touched; the clean up removes history the client may still want to read.
 AdvSz06Title=Old batch jobs take space
@@ -28,18 +29,24 @@ AdvSz08Risk=A project that a recurring job uses must not be removed.
 AdvSz08Title=Data management projects pile up
 AdvSz08Verify=The next size snapshot shows fewer projects and smaller data management tables.
 AdvSz08Where=Data management, clean up of single-use projects; the integration of the partner.
-AdvSz12Action=Run the purchase and sales update history clean up for executed updates.
-AdvSz12Cause=The history of purchase and sales updates is kept.
+AdvSz12Action=Run the purchase update history clean up for executed updates.
+AdvSz12Cause=The history of purchase updates is kept.
 AdvSz12Risk=Only executed updates are removed; open updates stay.
-AdvSz12Title=Update history of orders takes space
-AdvSz12Verify=The next size snapshot shows the update history tables smaller.
-AdvSz12Where=Procurement and sourcing, and Sales and marketing: update history clean up.
-AdvSz23Action=The vendor of the model changes the table group so that a copy without transactions empties the table.
-AdvSz23Cause=The table group of a large table of another vendor is kept by a copy without transactions.
-AdvSz23Risk=Only the vendor can change the table group; the client cannot in a managed environment.
+AdvSz12SalesAction=Run the sales update history clean up for executed updates.
+AdvSz12SalesCause=The history of sales updates is kept.
+AdvSz12SalesRisk=Only executed updates are removed; open updates stay.
+AdvSz12SalesTitle=Update history of sales orders takes space
+AdvSz12SalesVerify=The next size snapshot shows the sales update history tables smaller.
+AdvSz12SalesWhere=Sales and marketing, update history clean up. The button opens a clean up dialog; OK deletes the executed update history.
+AdvSz12Title=Update history of purchase orders takes space
+AdvSz12Verify=The next size snapshot shows the purchase update history tables smaller.
+AdvSz12Where=Procurement and sourcing, update history clean up. The button opens a clean up dialog; OK deletes the executed update history.
+AdvSz23Action=The publisher of the model changes the table group so that a copy without transactions empties the table.
+AdvSz23Cause=The table group of a large table that Microsoft does not publish is kept by a copy without transactions.
+AdvSz23Risk=Only the publisher can change the table group; the client cannot in a managed environment.
 AdvSz23Title=A copy without transactions keeps a large table
-AdvSz23Verify=The table group changes in the next release of the vendor; the next copy shows the table empty.
-AdvSz23Where=The vendor of the model of the table.
+AdvSz23Verify=The table group changes in the next release of the publisher; the next copy shows the table empty.
+AdvSz23Where=The publisher of the model of the table.
 ButtonGroupMeasure=Measure
  ;Caption of the button group that starts a measurement.
 ButtonGroupOpen=Open
@@ -104,7 +111,7 @@ FieldCaptureDate=Capture date
  ;Label of the day filter of the size snapshots page.
 FieldCaptureDateHelp=The day whose capture the page shows: the newest capture taken up to the end of this day.
  ;Help text of the day filter.
-FieldCapturedAt=Captured
+FieldCapturedAt=Captured (your time zone)
  ;Label of the field that shows when the capture of the page was taken.
 FieldCapturedAtHelp=When the capture that the page shows was taken.
  ;Help text of the captured field.
@@ -116,7 +123,7 @@ FieldChangeSize=Change, MB
  ;Label of the change of the total size, in megabytes.
 FieldChangeSizeHelp=Total size minus the total size of the previous stored measurement, in megabytes.
  ;Help text of the change of the total size.
-FieldChangeThresholdMb=Store a table when it changed by more than, MB
+FieldChangeThresholdMb=Minimum change to store, MB
  ;Label of the change threshold of the parameters.
 FieldChangeThresholdMbHelp=A capture stores a row for a table only when its total size differs from the stored size by more than this. 0 stores every change.
  ;Help text of the change threshold.
@@ -186,7 +193,7 @@ FieldSnapshotRetentionDaysHelp=Stored sizes older than this are removed after ea
  ;Help text of the retention.
 FieldValueMeasured=Measured
  ;Label of the moment the size on a row was measured.
-FieldValueMeasuredHelp=When the size on this row was measured. A table that did not change keeps the time of its last stored measurement.
+FieldValueMeasuredHelp=When the size on this row was measured. A table without a change keeps its last measured size, so the date can be before the capture date.
  ;Help text of the measured moment.
 FormGroupCapacity=Capacity
 FormGroupCapacitySource=Capacity used for runway and money
@@ -233,7 +240,7 @@ MenuTableDetailsPartHelp=Facts of the selected table: group, oldest record, crea
  ;Help text for the Table details FactBox.
 MenuTableGroupCreateDefault=Create default groups
  ;Action menu item that creates the default table groups.
-MenuTableGroupCreateDefaultHelp=Create the default table groups that do not exist yet. Existing groups are not changed.
+MenuTableGroupCreateDefaultHelp=Create the default table groups Staging, Main and Trans that do not exist yet. Existing groups are not changed.
  ;Help text for Create default groups.
 MenuTrackedTables=Tracked tables
  ;Display menu item and caption of the page where the group and the statistics flag of a table are set.
@@ -309,6 +316,14 @@ PrivilegeTableGroupMaintain=Maintain table groups
  ;Label of the privilege SIMSTSizeTableGroupMaintain.
 PrivilegeTableGroupMaintainDescription=Create, change and delete table groups
  ;Description of the privilege SIMSTSizeTableGroupMaintain.
+PrivilegeTableGrowthChartView=View table growth chart
+ ;Label of the privilege SIMSTSizeTableGrowthChartView.
+PrivilegeTableGrowthChartViewDescription=View the size of the largest tables for each day as a chart
+ ;Description of the privilege SIMSTSizeTableGrowthChartView.
+PrivilegeTableGrowthDeltaChartView=View table growth per day chart
+ ;Label of the privilege SIMSTSizeTableGrowthDeltaChartView.
+PrivilegeTableGrowthDeltaChartViewDescription=View the daily growth of the largest tables as a chart
+ ;Description of the privilege SIMSTSizeTableGrowthDeltaChartView.
 PrivilegeTableSetupMaintain=Maintain tracked tables
  ;Label of the privilege SIMSTSizeTableSetupMaintain.
 PrivilegeTableSetupMaintainDescription=Set the table group of a tracked table and keep it out of the statistics that are sent
@@ -476,7 +491,7 @@ EnumRecordSource=Record source
  ;Label of the SIMSTSizeDailyRecordSource enum.
 EnumRecordSourceHelp=Whether the point comes from a real measurement or was interpolated between two measurements.
  ;Help text of an enumeration or of one of its values.
-EnumRecordSourceInterpolated=Interpolated
+EnumRecordSourceInterpolated=Estimated, not measured that day
  ;SIMSTSizeDailyRecordSource::Interpolated.
 EnumRecordSourceMeasured=Measured
  ;SIMSTSizeDailyRecordSource::Measured.
@@ -1132,6 +1147,8 @@ WorkspaceCategoryShare=%1 (%2%)
  ;Name of a sector of the chart of the shares: the table and its share in percent.
 WorkspaceCharts=Charts
  ;Section of the charts of the workspace.
+WorkspaceChartsGrowthPending=Charts (growth charts need snapshots on two days, then Build daily size series)
+ ;Caption of the chart section while the daily series has fewer than two days.
 WorkspaceDatabaseShareChart=Share of the database
  ;Title of the chart of the shares of the database.
 WorkspaceDatabaseShareChartHelp=The largest tables and the rest of the database as parts of the space that the database uses.
@@ -1148,6 +1165,12 @@ WorkspaceFirstStep=No table size snapshot has been captured yet. Capture one to 
  ;Message of the workspace before the first snapshot.
 WorkspaceGigabytes=%1 GB
  ;A size in gigabytes with the unit.
+WorkspaceMegabytes=%1 MB
+ ;A size in megabytes with the unit.
+TableGroupTablesTotalSizeColumnLabel=Total size
+ ;Column of the tables of a table group: data, indexes and unused space, with the unit.
+TableGroupTablesDataSizeColumnLabel=Data size
+ ;Column of the tables of a table group: the rows without the indexes, with the unit.
 WorkspaceHelp=See the size of the database, the largest tables and what needs attention.
  ;Help text of the workspace.
 WorkspaceLargestTables=Largest tables
@@ -1180,14 +1203,23 @@ WorkspaceShowAll=Show all
  ;Button of the list of the workspace that opens the whole page.
 WorkspaceSnapshotAge=Days since capture: %1
  ;Basis of the last snapshot card.
-WorkspaceSnapshotOf=Snapshot of %1
- ;Note line of a card: the day of the snapshot the numbers come from.
+WorkspaceSnapshotOf=As of %1
+ ;Note line of a card: the day of the newest snapshot; tables measured earlier keep their last values.
+CardCopyOnlyScope=Live %1 GB, copy %2 GB
+ ;Note of the advisor card: what production frees and what only a copy without transactions keeps.
+CardIndexActorsNote=The size includes the space that a copy saves, also where a developer or partner acts, and index findings for Microsoft support. Index findings for a developer or partner are in the list of open findings but not in this size.
+ ;Tooltip of the advisor card: which open findings the found gigabytes add up and which they leave out.
+WorkspaceDatabaseGrowth=Tracked tables changed %1 GB in %2 days
+ ;Basis line of the database size card: the change of the size of the tracked tables over the days the daily series spans.
+WorkspaceDatabaseGrowthNotComparable=Not comparable: tracked tables changed
+ ;Basis line of the database size card when the tables of the first and the last day differ too much.
+ ;Note line of the advisor card: the part of the found gigabytes that stays in a copy without transactions.
 WorkspaceStaleStep=The last table size snapshot is out of date. Days since it was captured: %1. Capture a new one.
  ;Message of the workspace when the last snapshot is old.
 WorkspaceSummary=Summary
  ;First section of the workspace.
-WorkspaceTablesTracked=Tables tracked: %1
- ;Note line of the card of the snapshot: the number of the tables of the registry.
+WorkspaceSnapshotTables=Tables stored: %1
+ ;Note line of the card of the snapshot: the number of the tables whose size the latest snapshot stored because it changed.
 AdvFindingMoneyPerMonth=Cost of the overage: about %1 %2 a month
 AdvMoneyBasis=Price %1 %2 per GB a month from the table size parameters; overage %3 GB on %4.
 AdvMeasureTablesAboveThreshold=Tables above the threshold
@@ -1201,6 +1233,8 @@ AdvMeasureDmfTablesGB=Data project tables, GB
 AdvMeasureSingleUseProjects=Single-use projects
 AdvMeasureHistoryDays=Days of size history
 AdvMeasureGrowthGBMonth=Growth, GB a month
+AdvMeasureUnitGBPerMonth=GB a month
+ ;Unit after the measured growth of the database, for example 40.3 GB a month
 AdvMeasureDatabaseGB=Database size, GB
 AdvMeasureTablesKept=Tables kept by a slim copy
 FieldPriceCurrencyCode=Currency of the price
@@ -1228,6 +1262,8 @@ EnumCopyClassHelp=What a copy without transactions does to the table, by Table G
  ;Help text of the SIMSTSizeCopyClass enum.
 EnumCopyClassUnknown=Unknown
  ;SIMSTSizeCopyClass::Unknown.
+CopyReadinessNotInApplication=Not an application table, database only
+ ;Table group column of Copy readiness for a table that the application does not declare, so its copy class is unknown
 EnumCopyClassCleared=Cleared
  ;SIMSTSizeCopyClass::Cleared.
 EnumCopyClassKept=Kept
@@ -1244,6 +1280,12 @@ FieldCopyClassHelp=Whether a copy without transactions empties the table or keep
  ;Help text of the CopyClass field.
 FieldDataSizeGb=Data size, GB
  ;Column of the data size in gigabytes.
+FieldDataSizeGbHelp=Space used by the rows of the table, in gigabytes.
+ ;Help text of the data size column in gigabytes.
+FieldIndexSizeGbTable=Index size, GB
+ ;Column of the index size of a table in gigabytes.
+FieldIndexSizeGbTableHelp=Space used by the indexes of the table, in gigabytes.
+ ;Help text of the index size column in gigabytes.
 MenuCopyReadiness=Copy readiness
  ;Menu item and caption of the page of the copy readiness.
 MenuCopyReadinessHelp=Tracked tables with their publisher, table group and what a copy without transactions does to each, by Table Group, per Microsoft documentation.
@@ -1260,7 +1302,7 @@ WorkspaceKeepsTotal=%1 total
  ;Large text of the Lean copy keeps card; %1 is the size with the unit.
 WorkspaceKeepsData=%1 data
  ;Basis line of the Lean copy keeps card; %1 is the size with the unit.
-WorkspaceKeepsScope=Registry tables above the minimum record count: %1 kept
+WorkspaceKeepsScope=Kept: %1 tables
  ;Note line of the Lean copy keeps card; %1 is the number of kept tables.
 TableIndex=Table indexes
 TableIndexRun=Index collections
@@ -1335,7 +1377,7 @@ FormIndexesOfTableCaption=Indexes of %1
  ;Caption of the page of the indexes of one table; %1 is the table name.
 FieldTableSizeGb=Table size, GB
  ;Header field of the size of a table at its snapshot.
-FieldTableSizeGbHelp=Reserved space of the table at its latest snapshot: data, indexes and unused space, in gigabytes.
+FieldTableSizeGbHelp=Space reserved for the table at its latest snapshot, in gigabytes. It includes space reserved but not used, which Data and Indexes leave out.
  ;Help text of the table size header field.
 FieldTableDataGb=Data, GB
  ;Header field of the data of a table at its snapshot.
@@ -1355,10 +1397,6 @@ IndexesOfTableEmpty=This table has no index data yet. It appears with the next s
  ;Message of the indexes page when the table has no collected index.
 InfoIndexCollectionRunning=An index collection started at %1 is still running, so this one did not start.
  ;Message when a second index collection finds one running.
-PrivilegeIndexView=View indexes of tables
- ;Label of the privilege that opens the indexes of a table.
-PrivilegeIndexViewDescription=Open the indexes of a tracked table with their key columns, owner model and size
- ;Description of the privilege that opens the indexes of a table.
 FieldIndexIncludedColumns=Included columns
  ;Label of the included columns of an index.
 FieldIndexIncludedColumnsHelp=SQL columns that the index carries besides its key, in name order.
@@ -1523,14 +1561,75 @@ IndexFindingVerifyGoneCheck=%1 is no longer in the database.
  ;Condition that closes an index finding; 1 = index name
 IndexFindingFootnote=Sizes: snapshot of %1. PARTITION is left out of the key comparison, DATAAREAID only when both keys carry it.
  ;Note under the index comparison; 1 = date of the size snapshot
-IndexGroupAllActionText=Found, not yet freed
-IndexGroupAllCaption=You can act on
+IndexGroupAllActionText=All open findings; parts rounded
+IndexGroupAllCaption=Index space with a finding
+IndexGroupAllHelpText=The space that all open advisor findings about repeated indexes point at, including the part to raise with Microsoft support. Nothing is freed until someone acts on a finding. The parts are rounded and may not add up exactly.
 IndexGroupCardHelpText=Space that the open advisor findings about repeated indexes point at. Nothing is freed until someone acts on a finding.
 IndexGroupFindingsCount=Open findings: %1
 IndexGroupOpenButtonLabel=Open findings
 IndexGroupPartnerActionText=Remove or merge in the next release
 IndexGroupPartnerCaption=Developer or partner
+IndexGroupPartnerHelpText=The space that open findings point at which a developer or partner can remove or merge in the next release. Nothing is freed until someone acts on a finding.
 IndexGroupSupportActionText=Open a request with the evidence
 IndexGroupSupportCaption=Microsoft support
+IndexGroupSupportHelpText=The space that open findings point at which only Microsoft can act on. Open a support request with the evidence. Nothing is freed until the request is done.
 WorkspaceIndexesTab=Indexes
 WorkspaceIndexSpaceSection=Index space you can act on
+WorkspaceTableGrowthChart=Growth of the largest tables
+ ;Title of the chart of the size of the largest tables over time.
+WorkspaceTableGrowthChartHelp=The size in gigabytes of the ten largest tables for each day of the last 90 days of the daily series. Days between snapshots are calculated on a straight line, not measured.
+ ;Help text of the chart of the growth of the largest tables.
+WorkspaceTableGrowthDeltaChart=Growth over the days shown
+ ;Title of the chart of the growth of the largest tables over the period.
+WorkspaceTableGrowthDeltaChartHelp=The change of the size of each of the ten largest tables, in gigabytes, from the first to the last day shown; the period is the daily series of at most the last 90 days.
+ ;Help text of the chart of the growth of the largest tables over the period.
+WorkspaceGrowthGb=Growth (GB)
+ ;Axis and measure of the chart of the growth of the largest tables.
+WorkspaceDatabaseShareEmpty=No table sizes measured yet
+ ;Empty state of the chart of the shares of the database.
+WorkspaceTableGrowthEmpty=No daily sizes of the largest tables yet
+ ;Empty state of the chart of the size of the largest tables over time.
+WorkspaceTableGrowthDeltaEmpty=No growth to show: no largest table has two days of data in the window
+ ;Empty state of the chart of the growth of the largest tables over the period.
+WorkspaceGrowthTitle=%1, last %2 days (from %3 to %4)
+ ;Title of a growth chart with its period. %1 title of the chart, %2 days with data, %3 first day with data, %4 last day.
+WorkspaceGrowthNoData=No data in the window: %1.
+ ;Note of the growth charts. %1 the tables with no day of data in the period.
+WorkspaceGrowthOnePointOnly=One point only, no growth yet: %1.
+ ;Note of the growth charts. %1 the tables with exactly one day of data in the period.
+WorkspaceGrowthCalculatedDays=Days between snapshots are calculated, not measured.
+ ;Axis title of the growth charts that tells how the days without a snapshot are filled.
+WorkspaceGrowthOnePoint=%1 (one point)
+ ;Legend name of a table with one day of data in the period. %1 the table.
+WorkspaceTableGrowthDeltaFlat=The largest tables kept their size in the window
+ ;Empty state of the chart of the growth of the largest tables when every growth is zero.
+FieldChangeSizeGb=Change, GB
+ ;Label of the change of the total size, in gigabytes.
+FieldPreviousTotalSizeGb=Previous total, GB
+ ;Label of the total size of the previous stored measurement, in gigabytes.
+FieldUnusedSizeGb=Unused, GB
+ ;Label of the unused space of a table, in gigabytes.
+FieldExcludedShort=Excluded
+ ;Short column label of the flag that excludes a table from capture.
+FieldDisplayOrderShort=Order
+ ;Short column label of the order in which groups are shown.
+FieldDatabaseSharePercent=Share, %
+ ;Column label of the share of the database, in percent.
+EdtSizeChangeGb=Change, GB
+ ;Label of the SIMSTSizeSizeChangeGb extended data type.
+InterpolationLinearBetweenFacts=Between measured days, flat when unchanged
+ ;Text of an interpolated daily point instead of the stored method tag.
+IndexFindingsSectionCaption=Open index findings
+ ;Caption of the workspace section that lists the open index findings
+MenuIndexFindingsPart=Open index findings
+ ;Label of the part that lists the open index findings
+MenuIndexFindingsPartHelp=The open index findings you may see, the largest space first.
+ ;Help text of the part that lists the open index findings
+IndexFindingsPartEmpty=No open index findings. The advisor checks indexes after each size snapshot.
+ ;Text of the open index findings part when there is no finding
+TableGroupTablesCaption=Tables in the group
+ ;Caption of the grid of the tables of the selected table group
+TableGroupTablesEmpty=No tracked table matches this group.
+ ;Text of the tables grid when the selected table group has no table
+WorkspaceSetupIssuesMessage=Setup issues: %1. %2
+ ;Message bar text of the workspace with the number of setup issues and the text of the first issue

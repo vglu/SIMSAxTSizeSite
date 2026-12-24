@@ -37,7 +37,7 @@ public class SIMSTSizeWorkspaceKeepsCard extends FormRun
 
         CardCaption.text("@SIMSTSize:WorkspaceKeepsCardTitle");
         CardCaption.helpText("@SIMSTSize:WorkspaceKeepsCardHelp");
-        CardNote.text(strFmt("@SIMSTSize:WorkspaceKeepsScope", keeps.parmTableCount()));
+        CardNote.text(strFmt("@SIMSTSize:WorkspaceKeepsScope", num2Str(keeps.parmTableCount(), 0, 0, DecimalSeparator::Auto, ThousandSeparator::Auto)));
 
         if (!keeps.parmTableCount())
         {
@@ -66,18 +66,20 @@ public class SIMSTSizeWorkspaceKeepsCard extends FormRun
 				i:type="AxFormGroupControl">
 				<Name>Card</Name>
 				<ExtendedStyle>BusinessCard</ExtendedStyle>
-				<Pattern>BusinessCardIndicator</Pattern>
-				<PatternVersion>1.1</PatternVersion>
+				<HeightMode>SizeToAvailable</HeightMode>
 				<Type>Group</Type>
+				<WidthMode>SizeToContent</WidthMode>
 				<FormControlExtension
 					i:nil="true" />
 				<Controls>
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>Heading</Name>
+<AllowEdit>No</AllowEdit>
 						<AutoDeclaration>Yes</AutoDeclaration>
 						<ExtendedStyle>Heading</ExtendedStyle>
-						<Type>String</Type>
+						<Skip>Yes</Skip>
+<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />
 						<Label>@SIMSTSize:WorkspaceCardValue</Label>
@@ -86,11 +88,13 @@ public class SIMSTSizeWorkspaceKeepsCard extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>CardCaption</Name>
+						<AllowEdit>No</AllowEdit>
 						<AutoDeclaration>Yes</AutoDeclaration>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />
-						<DisplayLength>34</DisplayLength>
+						<DisplayLength>26</DisplayLength>
 						<DisplayLengthMode>Fixed</DisplayLengthMode>
 						<Label>@SIMSTSize:WorkspaceCardCaption</Label>
 						<ShowLabel>No</ShowLabel>
@@ -98,11 +102,13 @@ public class SIMSTSizeWorkspaceKeepsCard extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>CardBasis</Name>
+						<AllowEdit>No</AllowEdit>
 						<AutoDeclaration>Yes</AutoDeclaration>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />
-						<DisplayLength>34</DisplayLength>
+						<DisplayLength>26</DisplayLength>
 						<DisplayLengthMode>Fixed</DisplayLengthMode>
 						<Label>@SIMSTSize:WorkspaceCardBasis</Label>
 						<ShowLabel>No</ShowLabel>
@@ -125,6 +131,7 @@ public class SIMSTSizeWorkspaceKeepsCard extends FormRun
 										i:type="AxFormMenuFunctionButtonControl">
 										<Name>OpenPageButton</Name>
 										<AutoDeclaration>Yes</AutoDeclaration>
+										<Skip>Yes</Skip>
 										<Type>MenuFunctionButton</Type>
 										<FormControlExtension
 											i:nil="true" />
@@ -140,12 +147,14 @@ public class SIMSTSizeWorkspaceKeepsCard extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>CardNote</Name>
+						<AllowEdit>No</AllowEdit>
 						<AutoDeclaration>Yes</AutoDeclaration>
 						<ExtendedStyle>businessCard_notes</ExtendedStyle>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />
-						<DisplayLength>34</DisplayLength>
+						<DisplayLength>26</DisplayLength>
 						<DisplayLengthMode>Fixed</DisplayLengthMode>
 						<Label>@SIMSTSize:WorkspaceCardNote</Label>
 						<ShowLabel>No</ShowLabel>

@@ -12,6 +12,21 @@ public class SIMSTSizeSendLog extends FormRun
 }
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the portal response column only when some row has a response.
+    /// </summary>
+    public void run()
+    {
+        super();
+
+        element.control(element.controlId(formControlStr(SIMSTSizeSendLog, SIMSTSizeSendLog_ResponseText))).visible(SIMSTSizeColumnVisibility::hasValue(tableNum(SIMSTSizeSendLog), fieldNum(SIMSTSizeSendLog, ResponseText)));
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 		<DataSources xmlns="">
 			<DataSource>
@@ -41,9 +56,6 @@ public class SIMSTSizeSendLog extends FormRun
 		<AxFormDataSource xmlns="">
 			<Name>SIMSTSizeSendLog</Name>
 			<Table>SIMSTSizeSendLog</Table>
-			<AllowCreate>No</AllowCreate>
-			<AllowDelete>No</AllowDelete>
-			<AllowEdit>No</AllowEdit>
 			<Fields>
 				<AxFormDataSourceField>
 					<DataField>CreatedDateTime</DataField>
@@ -77,6 +89,9 @@ public class SIMSTSizeSendLog extends FormRun
 				</AxFormDataSourceField>
 			</Fields>
 			<ReferencedDataSources />
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
 			<DataSourceLinks />
 			<DerivedDataSources />
 		</AxFormDataSource>
@@ -110,6 +125,7 @@ public class SIMSTSizeSendLog extends FormRun
 				<FilterExpression>%1</FilterExpression>
 				<Type>Grid</Type>
 				<VerticalSpacing>-1</VerticalSpacing>
+				<WidthMode>SizeToAvailable</WidthMode>
 				<FormControlExtension
 					i:nil="true" />
 				<Controls>
@@ -148,6 +164,16 @@ public class SIMSTSizeSendLog extends FormRun
 							<FormControlExtension
 								i:nil="true" />
 							<DataField>Success</DataField>
+							<DataSource>SIMSTSizeSendLog</DataSource>
+						</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormStringControl">
+							<Name>SIMSTSizeSendLog_ErrorText</Name>
+							<Type>String</Type>
+							<WidthMode>SizeToAvailable</WidthMode>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>ErrorText</DataField>
 							<DataSource>SIMSTSizeSendLog</DataSource>
 						</AxFormControl>
 						<AxFormControl xmlns=""
@@ -193,15 +219,6 @@ public class SIMSTSizeSendLog extends FormRun
 							<FormControlExtension
 								i:nil="true" />
 							<DataField>ResponseText</DataField>
-							<DataSource>SIMSTSizeSendLog</DataSource>
-						</AxFormControl>
-						<AxFormControl xmlns=""
-							i:type="AxFormStringControl">
-							<Name>SIMSTSizeSendLog_ErrorText</Name>
-							<Type>String</Type>
-							<FormControlExtension
-								i:nil="true" />
-							<DataField>ErrorText</DataField>
 							<DataSource>SIMSTSizeSendLog</DataSource>
 						</AxFormControl>
 				</Controls>

@@ -169,6 +169,34 @@ public final class SIMSTSizeIndexFindingGroup
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>helpText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the tooltip of the card of the group.
+    /// </summary>
+    /// <returns>The text; the general text for a role without its own card.</returns>
+    public str helpText()
+    {
+        if (allRoles)
+        {
+            return "@SIMSTSize:IndexGroupAllHelpText";
+        }
+
+        switch (ownerRole)
+        {
+            case SIMSAdvOwnerRoleType::Partner:
+                return "@SIMSTSize:IndexGroupPartnerHelpText";
+
+            case SIMSAdvOwnerRoleType::MicrosoftSupport:
+                return "@SIMSTSize:IndexGroupSupportHelpText";
+        }
+
+        return "@SIMSTSize:IndexGroupCardHelpText";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>actionText</Name>
 				<Source><![CDATA[
     /// <summary>

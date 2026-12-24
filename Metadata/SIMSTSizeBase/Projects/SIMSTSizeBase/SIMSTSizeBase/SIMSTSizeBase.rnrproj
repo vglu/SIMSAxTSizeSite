@@ -70,6 +70,11 @@
       <Name>SIMSTSizeIndexFindingText</Name>
       <Link>Classes\SIMSTSizeIndexFindingText</Link>
     </Content>
+    <Content Include="AxForm\SIMSTSizeIndexFindingsPart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexFindingsPart</Name>
+      <Link>Forms\SIMSTSizeIndexFindingsPart</Link>
+    </Content>
     <Content Include="AxForm\SIMSTSizeIndexFinding">
       <SubType>Content</SubType>
       <Name>SIMSTSizeIndexFinding</Name>
@@ -224,11 +229,6 @@
       <SubType>Content</SubType>
       <Name>SIMSTSizeIndex</Name>
       <Link>Display Menu Items\SIMSTSizeIndex</Link>
-    </Content>
-    <Content Include="AxSecurityPrivilege\SIMSTSizeIndexView">
-      <SubType>Content</SubType>
-      <Name>SIMSTSizeIndexView</Name>
-      <Link>Security Privileges\SIMSTSizeIndexView</Link>
     </Content>
     <Content Include="AxTable\SIMSTSizeIndex">
       <SubType>Content</SubType>
@@ -695,6 +695,11 @@
       <Name>SIMSTSizeAdvisorIndexFindings</Name>
       <Link>Display Menu Items\SIMSTSizeAdvisorIndexFindings</Link>
     </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeIndexFindingsPart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexFindingsPart</Name>
+      <Link>Display Menu Items\SIMSTSizeIndexFindingsPart</Link>
+    </Content>
     <Content Include="AxEdt\SIMSTSizeUserCount">
       <SubType>Content</SubType>
       <Name>SIMSTSizeUserCount</Name>
@@ -770,6 +775,16 @@
       <Name>SIMSTSizeCopyReadinessDrill</Name>
       <Link>Action Menu Items\SIMSTSizeCopyReadinessDrill</Link>
     </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeTableGrowthDeltaChartView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGrowthDeltaChartView</Name>
+      <Link>Security Privileges\SIMSTSizeTableGrowthDeltaChartView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeTableGrowthChartView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGrowthChartView</Name>
+      <Link>Security Privileges\SIMSTSizeTableGrowthChartView</Link>
+    </Content>
     <Content Include="AxSecurityPrivilege\SIMSTSizeCopyReadinessView">
       <SubType>Content</SubType>
       <Name>SIMSTSizeCopyReadinessView</Name>
@@ -780,6 +795,11 @@
       <Name>SIMSTSizeTableDrillThrough</Name>
       <Link>Classes\SIMSTSizeTableDrillThrough</Link>
     </Content>
+    <Content Include="AxClass\SIMSTSizeColumnVisibility">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeColumnVisibility</Name>
+      <Link>Classes\SIMSTSizeColumnVisibility</Link>
+    </Content>
     <Content Include="AxClass\SIMSTSizeWorkspaceFacts">
       <SubType>Content</SubType>
       <Name>SIMSTSizeWorkspaceFacts</Name>
@@ -789,6 +809,26 @@
       <SubType>Content</SubType>
       <Name>SIMSTSizeDatabaseShareChart</Name>
       <Link>Forms\SIMSTSizeDatabaseShareChart</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeTableGrowthChart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGrowthChart</Name>
+      <Link>Forms\SIMSTSizeTableGrowthChart</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeTableGrowthChart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGrowthChart</Name>
+      <Link>Display Menu Items\SIMSTSizeTableGrowthChart</Link>
+    </Content>
+    <Content Include="AxForm\SIMSTSizeTableGrowthDeltaChart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGrowthDeltaChart</Name>
+      <Link>Forms\SIMSTSizeTableGrowthDeltaChart</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\SIMSTSizeTableGrowthDeltaChart">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeTableGrowthDeltaChart</Name>
+      <Link>Display Menu Items\SIMSTSizeTableGrowthDeltaChart</Link>
     </Content>
     <Content Include="AxForm\SIMSTSizeLargestTableFormPart">
       <SubType>Content</SubType>
@@ -959,6 +999,11 @@
       <SubType>Content</SubType>
       <Name>SIMSTSizeSharePercent</Name>
       <Link>EDT Reals\SIMSTSizeSharePercent</Link>
+    </Content>
+    <Content Include="AxEdt\SIMSTSizeSizeChangeGb">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeSizeChangeGb</Name>
+      <Link>EDT Reals\SIMSTSizeSizeChangeGb</Link>
     </Content>
     <Content Include="AxEdt\SIMSTSizeSizeGb">
       <SubType>Content</SubType>

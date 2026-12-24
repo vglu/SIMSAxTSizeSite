@@ -10,10 +10,33 @@ public class SIMSAdvRuleRun extends common
 {
 }
 ]]></Declaration>
-		<Methods />
+		<Methods>
+			<Method>
+				<Name>refusalReason</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Says in one sentence why a refused run was refused.
+    /// </summary>
+    /// <returns>The sentence; empty when the run was not refused.</returns>
+    public str refusalReason()
+    {
+        if (this.Result != SIMSAdvRunResultType::Refused)
+        {
+            return '';
+        }
+
+        // The mark of a check that did not start carries the run lock rule, a rule row carries its own rule.
+        return this.RuleId == SIMSAdvConstants::RunLockRuleId
+            ? "@SIMSAdvisor:RefusedRunBusyText"
+            : "@SIMSAdvisor:RefusedRunFindingsText";
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
 	</SourceCode>
 	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>
-	<DeveloperDocumentation>One row per rule per evaluation, also when nothing was found, with the measured numbers. About 40 rows a day; deleted by SIMSAdvCleanupService after RuleRunRetentionDays (90): 3 600 rows, 0.001 GB. ModuleTimeIdx serves the newest-run read of one module.</DeveloperDocumentation>
+	<DeveloperDocumentation>One row per rule per evaluation, also when nothing was found, with the measured numbers. About 40 rows a day; deleted by SIMSAdvCleanupService after RuleRunRetentionDays (90): 3 600 rows, 0.001 GB. ModuleTimeIdx serves the newest-run read of one module. The run mark of a module keeps the creation moment of the database in DatabaseCreatedDateTime.</DeveloperDocumentation>
 	<Label>@SIMSAdvisor:TableRuleRun</Label>
 	<TableGroup>Transaction</TableGroup>
 	<TitleField1>RuleId</TitleField1>
@@ -176,6 +199,15 @@ public class SIMSAdvRuleRun extends common
 			<Name>Mode</Name>
 			<AllowEdit>No</AllowEdit>
 			<EnumType>SIMSAdvModeType</EnumType>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldUtcDateTime">
+			<Name>DatabaseCreatedDateTime</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSAdvDateTime</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldDatabaseCreatedDateTimeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSAdvisor:FieldDatabaseCreatedDateTime</Label>
 		</AxTableField>
 	</Fields>
 	<FullTextIndexes />

@@ -8,7 +8,7 @@
 /// </summary>
 /// <remarks>
 /// A new job of a local task is saved Waiting and one of an outbound task on Hold; the status of an existing job
-/// is never changed. Duplicates are deleted unless an administrator changed their schedule or batch group.
+/// is never changed, but a job that has ended is not kept as the job: a new one is created. Duplicates are deleted unless an administrator changed their schedule or batch group.
 /// A job of the obsolete class that a task replaces counts as the one job and is never deleted.
 /// </remarks>
 public final class SIMSFndSetupJob
@@ -48,6 +48,11 @@ public final class SIMSFndSetupJob
         SIMSFndSetupJob::lockParameters(_parametersRecord);
 
         jobId = SIMSFndSetupJob::keepOneJob(classId);
+
+        if (jobId && SIMSFndSetupJob::statusRank(SIMSFndSetupJob::statusOf(classId)) == SIMSFndSetupJob::RankOther)
+        {
+            jobId = 0;
+        }
 
         if (!jobId && _obsoleteClassId)
         {

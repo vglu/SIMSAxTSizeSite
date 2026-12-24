@@ -128,8 +128,10 @@ public class SIMSFndSetupStatusCard extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>Heading</Name>
+						<AllowEdit>No</AllowEdit>
 						<AutoDeclaration>Yes</AutoDeclaration>
 						<ExtendedStyle>Heading</ExtendedStyle>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />
@@ -139,7 +141,9 @@ public class SIMSFndSetupStatusCard extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>CardCaption</Name>
+						<AllowEdit>No</AllowEdit>
 						<AutoDeclaration>Yes</AutoDeclaration>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />
@@ -151,7 +155,9 @@ public class SIMSFndSetupStatusCard extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>CardBasis</Name>
+						<AllowEdit>No</AllowEdit>
 						<AutoDeclaration>Yes</AutoDeclaration>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />
@@ -179,6 +185,7 @@ public class SIMSFndSetupStatusCard extends FormRun
 										<Name>OpenPageButton</Name>
 										<AutoDeclaration>Yes</AutoDeclaration>
 										<HelpText>@SIMSFoundation:SetupCardHelp</HelpText>
+										<Skip>Yes</Skip>
 										<Type>Button</Type>
 										<FormControlExtension
 											i:nil="true" />
@@ -192,8 +199,10 @@ public class SIMSFndSetupStatusCard extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>CardNote</Name>
+						<AllowEdit>No</AllowEdit>
 						<AutoDeclaration>Yes</AutoDeclaration>
 						<ExtendedStyle>businessCard_notes</ExtendedStyle>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />

@@ -8,10 +8,12 @@
 /// </summary>
 /// <remarks>
 /// Each rule is written in one transaction of its own, so the caller must not hold a transaction.
-/// A confirmation needs a later measurement of the module that shows the expected drop.
+/// A confirmation needs an action marked on the finding and a later measurement that shows the expected drop.
 /// </remarks>
 public final class SIMSAdvFindingWriter
 {
+    private const int SelectionChunkSize = 500;
+
     private boolean refuseByError;
 }
 ]]></Declaration>
@@ -136,12 +138,20 @@ public final class SIMSAdvFindingWriter
             this.initFromDraft(finding, draft, _ruleContext);
             finding.CheckCount++;
 
+            if (finding.State == SIMSAdvFindingStateType::Found
+                && finding.ActedDateTime != utcDateTimeNull()
+                && finding.ActedDateTime < _ruleContext.evaluatedAt())
+            {
+                this.clearStillFoundMark(finding);
+            }
+
             if (finding.State != SIMSAdvFindingStateType::Found && finding.WithdrawReason != SIMSAdvWithdrawReasonType::UserDismissed)
             {
                 finding.State = SIMSAdvFindingStateType::Found;
                 finding.WithdrawReason = SIMSAdvWithdrawReasonType::None;
                 finding.FirstFoundDateTime = _ruleContext.evaluatedAt();
                 finding.ClosedDateTime = utcDateTimeNull();
+                this.clearEpisode(finding);
                 newCount++;
             }
 
@@ -242,6 +252,199 @@ public final class SIMSAdvFindingWriter
         }
 
         ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>markActed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Marks the advised action of an open finding as done, or clears the mark before the next run sees it.
+    /// </summary>
+    /// <param name = "_findingRecId">The record ID of the finding.</param>
+    /// <param name = "_acted">true to mark; false to clear the mark.</param>
+    public void markActed(RecId _findingRecId, boolean _acted)
+    {
+        SIMSAdvFinding finding;
+        utcdatetime actedAt = DateTimeUtil::utcNow();
+        UserId actedBy = curUserId();
+
+        ttsbegin;
+
+        if (_acted)
+        {
+            update_recordset finding
+                setting ActedDateTime = actedAt,
+                    ActedBy = actedBy
+                where finding.RecId == _findingRecId
+                   && finding.State == SIMSAdvFindingStateType::Found
+                   && finding.ActedDateTime == utcDateTimeNull();
+        }
+        else
+        {
+            update_recordset finding
+                setting ActedDateTime = utcDateTimeNull(),
+                    ActedBy = ''
+                where finding.RecId == _findingRecId
+                   && finding.State == SIMSAdvFindingStateType::Found
+                   && finding.ActedDateTime != utcDateTimeNull()
+                   && finding.LastSeenDateTime <= finding.ActedDateTime;
+        }
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>markActedAll</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Marks the open findings of a list as done, or clears their marks, one update per chunk.
+    /// </summary>
+    /// <param name = "_findingRecIds">The record IDs of the findings.</param>
+    /// <param name = "_acted">true to mark; false to clear the marks.</param>
+    /// <remarks>
+    /// The rules are the rules of <c>markActed</c>; findings that are not open are left alone.
+    /// The cost does not grow with the rows of a chunk: no row is written on its own.
+    /// </remarks>
+    public void markActedAll(container _findingRecIds, boolean _acted)
+    {
+        int idCount = conLen(_findingRecIds);
+        int chunkStart;
+
+        if (idCount == 0)
+        {
+            return;
+        }
+
+        ttsbegin;
+
+        for (chunkStart = 1; chunkStart <= idCount; chunkStart += SelectionChunkSize)
+        {
+            this.markActedChunk(_findingRecIds, chunkStart, min(chunkStart + SelectionChunkSize - 1, idCount), _acted);
+        }
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>markActedChunk</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Marks or clears the marks of the findings of one part of a list with a single update.
+    /// </summary>
+    /// <param name = "_findingRecIds">The record IDs of the findings.</param>
+    /// <param name = "_firstIndex">The position of the first record ID of the part.</param>
+    /// <param name = "_lastIndex">The position of the last record ID of the part.</param>
+    /// <param name = "_acted">true to mark; false to clear the marks.</param>
+    private void markActedChunk(container _findingRecIds, int _firstIndex, int _lastIndex, boolean _acted)
+    {
+        SIMSAdvFinding finding;
+        SysDaUpdateObject updateObject = new SysDaUpdateObject(finding);
+        SysDaQueryExpression idExpression;
+        SysDaQueryExpression whereExpression;
+        SysDaFieldExpression actedExpression = new SysDaFieldExpression(finding, fieldStr(SIMSAdvFinding, ActedDateTime));
+        int i;
+
+        for (i = _firstIndex; i <= _lastIndex; i++)
+        {
+            SysDaQueryExpression oneId = new SysDaEqualsExpression(
+                new SysDaFieldExpression(finding, fieldStr(SIMSAdvFinding, RecId)),
+                new SysDaValueExpression(conPeek(_findingRecIds, i)));
+
+            idExpression = idExpression ? idExpression.or(oneId) : oneId;
+        }
+
+        whereExpression = new SysDaEqualsExpression(
+            new SysDaFieldExpression(finding, fieldStr(SIMSAdvFinding, State)),
+            new SysDaValueExpression(SIMSAdvFindingStateType::Found)).and(idExpression);
+
+        if (_acted)
+        {
+            whereExpression = whereExpression.and(new SysDaEqualsExpression(actedExpression, new SysDaValueExpression(utcDateTimeNull())));
+            updateObject.settingClause().add(fieldStr(SIMSAdvFinding, ActedDateTime), new SysDaValueExpression(DateTimeUtil::utcNow()));
+            updateObject.settingClause().add(fieldStr(SIMSAdvFinding, ActedBy), new SysDaValueExpression(curUserId()));
+        }
+        else
+        {
+            whereExpression = whereExpression
+                .and(new SysDaNotEqualsExpression(actedExpression, new SysDaValueExpression(utcDateTimeNull())))
+                .and(new SysDaLessThanOrEqualsExpression(
+                    new SysDaFieldExpression(finding, fieldStr(SIMSAdvFinding, LastSeenDateTime)),
+                    actedExpression));
+            updateObject.settingClause().add(fieldStr(SIMSAdvFinding, ActedDateTime), new SysDaValueExpression(utcDateTimeNull()));
+            updateObject.settingClause().add(fieldStr(SIMSAdvFinding, ActedBy), new SysDaValueExpression(''));
+        }
+
+        updateObject.whereClause(whereExpression);
+
+        new SysDaUpdateStatement().update(updateObject);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>noteActed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Saves the note on what was done for an open finding; a closed finding keeps its note.
+    /// </summary>
+    /// <param name = "_findingRecId">The record ID of the finding.</param>
+    /// <param name = "_note">The note.</param>
+    public void noteActed(RecId _findingRecId, Description255 _note)
+    {
+        SIMSAdvFinding finding;
+
+        ttsbegin;
+
+        update_recordset finding
+            setting ActedNote = _note
+            where finding.RecId == _findingRecId
+               && finding.State == SIMSAdvFindingStateType::Found;
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clearStillFoundMark</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Moves the mark of a finding that a later run still found into its history.
+    /// </summary>
+    /// <param name = "_finding">The finding; the caller updates it.</param>
+    private void clearStillFoundMark(SIMSAdvFinding _finding)
+    {
+        _finding.PriorActedDateTime = _finding.ActedDateTime;
+        _finding.PriorActedBy = _finding.ActedBy;
+        _finding.ActedDateTime = utcDateTimeNull();
+        _finding.ActedBy = '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clearEpisode</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Clears the mark, its history, the note and the closing measurement of a finding that opens again.
+    /// </summary>
+    /// <param name = "_finding">The finding; the caller updates it.</param>
+    private void clearEpisode(SIMSAdvFinding _finding)
+    {
+        _finding.ActedDateTime = utcDateTimeNull();
+        _finding.ActedBy = '';
+        _finding.PriorActedDateTime = utcDateTimeNull();
+        _finding.PriorActedBy = '';
+        _finding.ActedNote = '';
+        _finding.ClosedValue = 0;
+        _finding.ClosedMeasurementRef = 0;
+        _finding.ClosedMeasuredDateTime = utcDateTimeNull();
     }
 
 ]]></Source>
@@ -508,6 +711,9 @@ public final class SIMSAdvFindingWriter
     /// <param name = "_evaluator">The evaluator.</param>
     /// <param name = "_seenKeys">The keys of the objects that the evaluation found.</param>
     /// <returns>The number of findings closed.</returns>
+    /// <remarks>
+    /// Only a marked finding measured after its mark can be verified; a gone condition without a mark is withdrawn.
+    /// </remarks>
     private int closeGone(SIMSAdvRuleContext _ruleContext, SIMSAdvEvaluator _evaluator, Set _seenKeys)
     {
         SIMSAdvRule rule = _ruleContext.rule();
@@ -530,24 +736,32 @@ public final class SIMSAdvFindingWriter
 
             if (measure.isObjectGone())
             {
-                this.close(finding, SIMSAdvFindingStateType::Withdrawn, SIMSAdvWithdrawReasonType::ObjectGone, currentDateTime);
+                this.withdraw(finding, SIMSAdvWithdrawReasonType::ObjectGone, currentDateTime);
             }
             else if (!measure.isMeasured())
             {
-                this.close(finding, SIMSAdvFindingStateType::NotConfirmed, SIMSAdvWithdrawReasonType::ConditionGone, currentDateTime);
+                this.withdraw(finding, SIMSAdvWithdrawReasonType::NotMeasured, currentDateTime);
             }
             else if (measure.conditionHolds() || measure.measuredAt() <= finding.FirstFoundDateTime)
+            {
+                continue;
+            }
+            else if (finding.ActedDateTime == utcDateTimeNull())
+            {
+                this.withdraw(finding, SIMSAdvWithdrawReasonType::ConditionGone, currentDateTime);
+            }
+            else if (measure.measuredAt() <= finding.ActedDateTime)
             {
                 continue;
             }
             else if (SIMSAdvFindingWriter::isConfirmed(finding, measure, confirmShare))
             {
                 this.insertConfirmation(finding, measure);
-                this.close(finding, SIMSAdvFindingStateType::Confirmed, SIMSAdvWithdrawReasonType::None, currentDateTime);
+                this.closeMeasured(finding, SIMSAdvFindingStateType::Confirmed, measure, currentDateTime);
             }
             else
             {
-                this.close(finding, SIMSAdvFindingStateType::NotConfirmed, SIMSAdvWithdrawReasonType::ConditionGone, currentDateTime);
+                this.closeMeasured(finding, SIMSAdvFindingStateType::NotConfirmed, measure, currentDateTime);
             }
 
             finding.update();
@@ -594,7 +808,7 @@ public final class SIMSAdvFindingWriter
     /// </summary>
     /// <param name = "_finding">The finding.</param>
     /// <param name = "_state">The new state.</param>
-    /// <param name = "_reason">The reason of a withdrawal.</param>
+    /// <param name = "_reason">The reason of a withdrawal; None for any other state.</param>
     /// <param name = "_closedAt">The moment.</param>
     private void close(SIMSAdvFinding _finding, SIMSAdvFindingStateType _state, SIMSAdvWithdrawReasonType _reason, utcdatetime _closedAt)
     {
@@ -606,10 +820,47 @@ public final class SIMSAdvFindingWriter
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>closeMeasured</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Closes a marked finding as verified or not verified and keeps the measurement that decided it.
+    /// </summary>
+    /// <param name = "_finding">The finding; the caller updates it.</param>
+    /// <param name = "_state">Confirmed or NotConfirmed.</param>
+    /// <param name = "_measure">The later measurement.</param>
+    /// <param name = "_closedAt">The moment.</param>
+    private void closeMeasured(SIMSAdvFinding _finding, SIMSAdvFindingStateType _state, SIMSAdvMeasureResult _measure, utcdatetime _closedAt)
+    {
+        this.close(_finding, _state, SIMSAdvWithdrawReasonType::None, _closedAt);
+        _finding.ClosedValue = _measure.value();
+        _finding.ClosedMeasurementRef = _measure.measurementRef();
+        _finding.ClosedMeasuredDateTime = _measure.measuredAt();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>withdraw</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Withdraws a finding in the buffer with a reason and takes it off the card; the caller updates it.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <param name = "_reason">The reason of the withdrawal.</param>
+    /// <param name = "_closedAt">The moment.</param>
+    private void withdraw(SIMSAdvFinding _finding, SIMSAdvWithdrawReasonType _reason, utcdatetime _closedAt)
+    {
+        this.close(_finding, SIMSAdvFindingStateType::Withdrawn, _reason, _closedAt);
+        _finding.CountedOnCard = NoYes::No;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>insertConfirmation</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Writes the journal row of a confirmed finding.
+    /// Writes the journal row of a verified finding with the moment of its mark.
     /// </summary>
     /// <param name = "_finding">The finding.</param>
     /// <param name = "_measure">The later measurement.</param>
@@ -622,6 +873,7 @@ public final class SIMSAdvFindingWriter
         confirmation.Module = _finding.Module;
         confirmation.ObjectKey = _finding.ObjectKey;
         confirmation.ConfirmedDateTime = _measure.measuredAt();
+        confirmation.ActedDateTime = _finding.ActedDateTime;
         confirmation.MeasurementRef = _measure.measurementRef();
         confirmation.BeforeValue = _finding.MeasuredValue;
         confirmation.AfterValue = _measure.value();

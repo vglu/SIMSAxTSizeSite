@@ -119,10 +119,20 @@
       <Name>SIMSAdvFindingAccess</Name>
       <Link>Classes\SIMSAdvFindingAccess</Link>
     </Content>
+    <Content Include="AxClass\SIMSAdvCopyRefresh">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvCopyRefresh</Name>
+      <Link>Classes\SIMSAdvCopyRefresh</Link>
+    </Content>
     <Content Include="AxClass\SIMSAdvFindingDismiss">
       <SubType>Content</SubType>
       <Name>SIMSAdvFindingDismiss</Name>
       <Link>Classes\SIMSAdvFindingDismiss</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvFindingMarkActed">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingMarkActed</Name>
+      <Link>Classes\SIMSAdvFindingMarkActed</Link>
     </Content>
     <Content Include="AxClass\SIMSAdvFindingDraft">
       <SubType>Content</SubType>
@@ -524,10 +534,20 @@
       <Name>SIMSAdvEvaluationController</Name>
       <Link>Action Menu Items\SIMSAdvEvaluationController</Link>
     </Content>
+    <Content Include="AxMenuItemAction\SIMSAdvFindingClearActed">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingClearActed</Name>
+      <Link>Action Menu Items\SIMSAdvFindingClearActed</Link>
+    </Content>
     <Content Include="AxMenuItemAction\SIMSAdvFindingDismiss">
       <SubType>Content</SubType>
       <Name>SIMSAdvFindingDismiss</Name>
       <Link>Action Menu Items\SIMSAdvFindingDismiss</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\SIMSAdvFindingMarkActed">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingMarkActed</Name>
+      <Link>Action Menu Items\SIMSAdvFindingMarkActed</Link>
     </Content>
     <Content Include="AxSecurityPrivilege\SIMSAdvCleanupProcess">
       <SubType>Content</SubType>
@@ -548,6 +568,11 @@
       <SubType>Content</SubType>
       <Name>SIMSAdvFindingsDismiss</Name>
       <Link>Security Privileges\SIMSAdvFindingsDismiss</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSAdvFindingsMarkActed">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvFindingsMarkActed</Name>
+      <Link>Security Privileges\SIMSAdvFindingsMarkActed</Link>
     </Content>
     <Content Include="AxSecurityPrivilege\SIMSAdvFindingsView">
       <SubType>Content</SubType>

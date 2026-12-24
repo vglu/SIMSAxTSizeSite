@@ -13,7 +13,27 @@ public class SIMSTSizeDailySeries extends FormRun
 ]]></Source>
 			</Method>
 		</Methods>
-		<DataSources xmlns="" />
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>SIMSTSizeDailySeries</Name>
+				<Methods>
+					<Method>
+						<Name>init</Name>
+						<Source><![CDATA[
+    public void init()
+    {
+        super();
+
+        SIMSTSizeDailySeries_ds.queryBuildDataSource().addSortField(fieldNum(SIMSTSizeDailySeries, CalendarDate), SortOrder::Descending);
+        SIMSTSizeDailySeries_ds.queryBuildDataSource().addSortField(fieldNum(SIMSTSizeDailySeries, TotalSize), SortOrder::Descending);
+    }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
 		<DataControls xmlns="" />
 		<Members xmlns="" />
 	</SourceCode>
@@ -21,9 +41,6 @@ public class SIMSTSizeDailySeries extends FormRun
 		<AxFormDataSource xmlns="">
 			<Name>SIMSTSizeDailySeries</Name>
 			<Table>SIMSTSizeDailySeries</Table>
-			<AllowCreate>No</AllowCreate>
-			<AllowDelete>No</AllowDelete>
-			<AllowEdit>No</AllowEdit>
 			<Fields>
 				<AxFormDataSourceField>
 					<DataField>CalendarDate</DataField>
@@ -57,6 +74,9 @@ public class SIMSTSizeDailySeries extends FormRun
 				</AxFormDataSourceField>
 			</Fields>
 			<ReferencedDataSources />
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
 			<DataSourceLinks />
 			<DerivedDataSources />
 		</AxFormDataSource>
@@ -82,6 +102,8 @@ public class SIMSTSizeDailySeries extends FormRun
 	<Design>
 		<Caption xmlns="">@SIMSTSize:MenuDailySizeSeries</Caption>
 		<Pattern xmlns="">Custom</Pattern>
+		<ShowDeleteButton xmlns="">No</ShowDeleteButton>
+		<ShowNewButton xmlns="">No</ShowNewButton>
 		<Style xmlns="">SimpleList</Style>
 		<ViewEditMode xmlns="">View</ViewEditMode>
 		<Controls xmlns="">
@@ -168,15 +190,22 @@ public class SIMSTSizeDailySeries extends FormRun
 				<Name>Grid</Name>
 				<ElementPosition>1431655764</ElementPosition>
 				<FilterExpression>%1</FilterExpression>
+				<HeightMode>SizeToAvailable</HeightMode>
 				<Type>Grid</Type>
 				<VerticalSpacing>-1</VerticalSpacing>
+				<WidthMode>SizeToAvailable</WidthMode>
 				<FormControlExtension
 					i:nil="true" />
 				<Controls>
-					<AxFormControl xmlns=""
+<AxFormControl xmlns=""
 						i:type="AxFormDateControl">
 						<Name>SIMSTSizeDailySeries_CalendarDate</Name>
+						<Skip>Yes</Skip>
 						<Type>Date</Type>
+						<Width>98</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>CalendarDate</DataField>
@@ -184,73 +213,41 @@ public class SIMSTSizeDailySeries extends FormRun
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
-						<Name>SIMSTSizeDailySeries_SchemaName</Name>
-						<Type>String</Type>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>SchemaName</DataField>
-						<DataSource>SIMSTSizeDailySeries</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
 						<Name>SIMSTSizeDailySeries_TableName</Name>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>TableName</DataField>
 						<DataSource>SIMSTSizeTable</DataSource>
 					</AxFormControl>
 					<AxFormControl xmlns=""
-						i:type="AxFormInt64Control">
-						<Name>SIMSTSizeDailySeries_RecordCount</Name>
-						<Type>Int64</Type>
+						i:type="AxFormStringControl">
+						<Name>SIMSTSizeDailySeries_SchemaName</Name>
+						<Skip>Yes</Skip>
+						<Type>String</Type>
+						<Visible>No</Visible>
+						<Width>80</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
-						<DataField>RecordCount</DataField>
-						<DataSource>SIMSTSizeDailySeries</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormRealControl">
-						<Name>SIMSTSizeDailySeries_DataSize</Name>
-						<Type>Real</Type>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>DataSize</DataField>
-						<DataSource>SIMSTSizeDailySeries</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormRealControl">
-						<Name>SIMSTSizeDailySeries_IndexSize</Name>
-						<Type>Real</Type>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>IndexSize</DataField>
-						<DataSource>SIMSTSizeDailySeries</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormRealControl">
-						<Name>SIMSTSizeDailySeries_UnusedSize</Name>
-						<Type>Real</Type>
-						<Width>150</Width>
-						<WidthMode>Manual</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>UnusedSize</DataField>
-						<DataSource>SIMSTSizeDailySeries</DataSource>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormRealControl">
-						<Name>SIMSTSizeDailySeries_TotalSize</Name>
-						<Type>Real</Type>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>TotalSize</DataField>
+						<DataField>SchemaName</DataField>
 						<DataSource>SIMSTSizeDailySeries</DataSource>
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormComboBoxControl">
 						<Name>SIMSTSizeDailySeries_RecordSource</Name>
+						<Skip>Yes</Skip>
 						<Type>ComboBox</Type>
+						<Width>230</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>RecordSource</DataField>
@@ -260,11 +257,93 @@ public class SIMSTSizeDailySeries extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>SIMSTSizeDailySeries_InterpolationMethod</Name>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
+						<Visible>No</Visible>
+						<Width>210</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
-						<DataField>InterpolationMethod</DataField>
+						<DataMethod>interpolationText</DataMethod>
 						<DataSource>SIMSTSizeDailySeries</DataSource>
+						<Label>@SIMSTSize:FieldInterpolationMethod</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeDailySeries_TotalSize</Name>
+						<Skip>Yes</Skip>
+						<Type>Real</Type>
+						<Width>82</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>totalSizeGb</DataMethod>
+						<DataSource>SIMSTSizeDailySeries</DataSource>
+						<Label>@SIMSTSize:FieldTotalSizeGb</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeDailySeries_DataSize</Name>
+						<Skip>Yes</Skip>
+						<Type>Real</Type>
+						<Width>82</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>dataSizeGb</DataMethod>
+						<DataSource>SIMSTSizeDailySeries</DataSource>
+						<Label>@SIMSTSize:FieldDataSizeGb</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeDailySeries_IndexSize</Name>
+						<Skip>Yes</Skip>
+						<Type>Real</Type>
+						<Width>87</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>indexSizeGb</DataMethod>
+						<DataSource>SIMSTSizeDailySeries</DataSource>
+						<Label>@SIMSTSize:FieldIndexSizeGbTable</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeDailySeries_UnusedSize</Name>
+						<Skip>Yes</Skip>
+						<Type>Real</Type>
+						<Width>76</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>unusedSizeGb</DataMethod>
+						<DataSource>SIMSTSizeDailySeries</DataSource>
+						<Label>@SIMSTSize:FieldUnusedSizeGb</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeDailySeries_RecordCount</Name>
+						<Skip>Yes</Skip>
+						<Type>Real</Type>
+						<Width>108</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>recordCountReal</DataMethod>
+						<DataSource>SIMSTSizeDailySeries</DataSource>
+						<Label>@SIMSTSize:FieldRecordCount</Label>
 					</AxFormControl>
 				</Controls>
 				<AlternateRowShading>No</AlternateRowShading>

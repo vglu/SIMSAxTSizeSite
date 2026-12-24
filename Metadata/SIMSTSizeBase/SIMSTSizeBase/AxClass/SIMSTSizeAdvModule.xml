@@ -107,11 +107,67 @@ public final class SIMSTSizeAdvModule extends SIMSAdvModuleBase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>cardScopeText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the card note: the gigabytes that production frees and those that only a copy saves.
+    /// </summary>
+    /// <param name = "_foundGB">The gigabytes found.</param>
+    /// <returns>The text; empty when no gigabytes are found or none is of a copy only.</returns>
+    public str cardScopeText(real _foundGB)
+    {
+        SIMSAdvFinding finding;
+
+        select sum(EffectGB) from finding
+            where finding.Module == SIMSAdvModuleType::Size
+               && finding.RuleId == SIMSTSizeCopyRule::RuleId
+               && finding.State == SIMSAdvFindingStateType::Found
+               && finding.CountedOnCard == NoYes::Yes;
+
+        if (_foundGB <= 0 || finding.EffectGB <= 0)
+        {
+            return '';
+        }
+
+        return strFmt(
+            "@SIMSTSize:CardCopyOnlyScope",
+            num2Str(max(_foundGB - finding.EffectGB, 0), 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto),
+            num2Str(finding.EffectGB, 0, 1, DecimalSeparator::Auto, ThousandSeparator::Auto));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cardScopeHelpText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the tooltip text that tells which open findings the size on the card adds up.
+    /// </summary>
+    /// <param name = "_foundGB">The gigabytes found.</param>
+    /// <returns>The text; empty when no gigabytes are found.</returns>
+    public str cardScopeHelpText(real _foundGB)
+    {
+        return _foundGB > 0 ? "@SIMSTSize:CardIndexActorsNote" : '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>findingMoneyText</Name>
 				<Source><![CDATA[
     public str findingMoneyText(SIMSAdvFinding _finding)
     {
         return this.withCapacitySource(SIMSTSizeEntitlementReader::findingMoneyText(_finding.EffectGB, this.overage()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measureSourceText</Name>
+				<Source><![CDATA[
+    public str measureSourceText()
+    {
+        return "@SIMSTSize:AdvMeasureSource";
     }
 
 ]]></Source>
@@ -199,11 +255,40 @@ public final class SIMSTSizeAdvModule extends SIMSAdvModuleBase
 				<Name>relatedRecord</Name>
 				<Source><![CDATA[
     /// <summary>
+    /// Returns the row of the object of a finding: the index for an index finding, otherwise the table.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The row; empty when the object is gone and null when the finding is not about a table.</returns>
+    public Common relatedRecord(SIMSAdvFinding _finding)
+    {
+        SIMSTSizeIndex sizeIndex;
+        TableName tableName = SIMSTSizeAdvIndexKeyEvaluator::tableOfObjectKey(_finding.ObjectKey);
+        RecId indexRecId = SIMSTSizeAdvIndexKeyEvaluator::indexOfObjectKey(_finding.ObjectKey);
+
+        if (_finding.ObjectType != SIMSAdvObjectType::Table || !indexRecId)
+        {
+            return this.tableOfFinding(_finding);
+        }
+
+        select firstonly sizeIndex
+            where sizeIndex.RecId == indexRecId
+               && sizeIndex.TableName == tableName
+               && sizeIndex.IsGone == NoYes::No;
+
+        return sizeIndex;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tableOfFinding</Name>
+				<Source><![CDATA[
+    /// <summary>
     /// Returns the registry row of the table of a finding about a table or about one of its indexes.
     /// </summary>
     /// <param name = "_finding">The finding.</param>
-    /// <returns>The <c>SIMSTSizeTable</c> row; null when the finding is not about a table.</returns>
-    public Common relatedRecord(SIMSAdvFinding _finding)
+    /// <returns>The row; null when the finding is not about a table.</returns>
+    public SIMSTSizeTable tableOfFinding(SIMSAdvFinding _finding)
     {
         SIMSTSizeTable sizeTable;
         TableName tableName = SIMSTSizeAdvIndexKeyEvaluator::tableOfObjectKey(_finding.ObjectKey);

@@ -77,6 +77,20 @@ public class SIMSTSizeWorkspaceTmp extends common
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldReal">
+			<Name>DataGb</Name>
+			<ExtendedDataType>SIMSTSizeSizeGb</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldDataSizeGbHelp</HelpText>
+			<Label>@SIMSTSize:FieldDataSizeGb</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>IndexGb</Name>
+			<ExtendedDataType>SIMSTSizeSizeGb</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexSizeGbTableHelp</HelpText>
+			<Label>@SIMSTSize:FieldIndexSizeGbTable</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
 			<Name>SharePercent</Name>
 			<ExtendedDataType>SIMSTSizeSharePercent</ExtendedDataType>
 		</AxTableField>

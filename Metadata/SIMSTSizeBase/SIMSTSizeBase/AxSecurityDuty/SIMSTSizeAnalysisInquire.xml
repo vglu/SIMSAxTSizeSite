@@ -11,9 +11,6 @@
 			<Name>SIMSTSizeTableView</Name>
 		</AxSecurityPrivilegeReference>
 		<AxSecurityPrivilegeReference>
-			<Name>SIMSTSizeIndexView</Name>
-		</AxSecurityPrivilegeReference>
-		<AxSecurityPrivilegeReference>
 			<Name>SIMSTSizeCopyReadinessView</Name>
 		</AxSecurityPrivilegeReference>
 		<AxSecurityPrivilegeReference>
@@ -36,6 +33,12 @@
 		</AxSecurityPrivilegeReference>
 		<AxSecurityPrivilegeReference>
 			<Name>SIMSFndSetupEnvironmentView</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSTSizeTableGrowthChartView</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
+			<Name>SIMSTSizeTableGrowthDeltaChartView</Name>
 		</AxSecurityPrivilegeReference>
 	</Privileges>
 </AxSecurityDuty>

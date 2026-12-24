@@ -83,6 +83,21 @@ public abstract class SIMSAdvEvaluator
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>adviceText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the advice of the rule of a finding in its own words, for a module whose rules carry one.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The text; empty when the advice of the advisor rule applies.</returns>
+    public str adviceText(SIMSAdvFinding _finding)
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>evidenceText</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -92,7 +107,7 @@ public abstract class SIMSAdvEvaluator
     /// <returns>The measured value and the threshold.</returns>
     public str evidenceText(SIMSAdvFinding _finding)
     {
-        return strFmt("@SIMSAdvisor:EvidenceMeasuredThreshold", _finding.MeasuredValue, _finding.ThresholdValue);
+        return strFmt("@SIMSAdvisor:EvidenceMeasuredThreshold", _finding.measuredText(_finding.MeasuredValue), _finding.measuredText(_finding.ThresholdValue));
     }
 
 ]]></Source>
@@ -146,6 +161,19 @@ public abstract class SIMSAdvEvaluator
 
 ]]></Source>
 			</Method>
+<Method>
+<Name>measureUnitText</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the unit of the measured value and the threshold of the findings of this evaluator.
+    /// </summary>
+    /// <returns>The unit as a short text; empty for a count or an unknown unit.</returns>
+    public str measureUnitText()
+    {
+        return '';
+    }
+]]></Source>
+</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

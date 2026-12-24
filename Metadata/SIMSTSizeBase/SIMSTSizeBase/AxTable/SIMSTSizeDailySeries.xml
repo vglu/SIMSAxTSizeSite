@@ -11,7 +11,97 @@ public class SIMSTSizeDailySeries extends common
 {
 }
 ]]></Declaration>
-		<Methods />
+		<Methods>
+			<Method>
+				<Name>interpolationText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the interpolation method in words.
+    /// </summary>
+    /// <returns>The text; empty for a measured point.</returns>
+    public display str interpolationText()
+    {
+        if (this.InterpolationMethod == SIMSTSizeDailyInterpolation::interpolationMethodTag())
+        {
+            return "@SIMSTSize:InterpolationLinearBetweenFacts";
+        }
+
+        return this.InterpolationMethod;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dataSizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the data size in gigabytes.
+    /// </summary>
+    /// <returns>The value of the column.</returns>
+    public display SIMSTSizeSizeGb dataSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(this.DataSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>indexSizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the index size in gigabytes.
+    /// </summary>
+    /// <returns>The value of the column.</returns>
+    public display SIMSTSizeSizeGb indexSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(this.IndexSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>totalSizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the total size in gigabytes.
+    /// </summary>
+    /// <returns>The value of the column.</returns>
+    public display SIMSTSizeSizeGb totalSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(this.TotalSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unusedSizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the unused space in gigabytes.
+    /// </summary>
+    /// <returns>The value of the column.</returns>
+    public display SIMSTSizeSizeGb unusedSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(this.UnusedSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>recordCountReal</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the record count as a number that a page formats with the thousands separator.
+    /// </summary>
+    /// <returns>The number of rows at the measurement.</returns>
+    public display SIMSTSizeRecordCountDisplay recordCountReal()
+    {
+        return this.RecordCount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
 	</SourceCode>
 	<DeveloperDocumentation>Calculated daily time series per table and calendar day; mirrors portal JSON (measured vs interpolated). Not raw DMV snapshots.</DeveloperDocumentation>
 	<Label>@SIMSTSize:TableDailySeries</Label>

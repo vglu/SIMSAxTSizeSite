@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <AxSecurityPrivilege xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
-	<Name>SIMSTSizeIndexView</Name>
-	<Description>@SIMSTSize:PrivilegeIndexViewDescription</Description>
-	<Label>@SIMSTSize:PrivilegeIndexView</Label>
+	<Name>SIMSTSizeTableGrowthDeltaChartView</Name>
+	<Description>@SIMSTSize:PrivilegeTableGrowthDeltaChartViewDescription</Description>
+	<Label>@SIMSTSize:PrivilegeTableGrowthDeltaChartView</Label>
 	<DataEntityPermissions />
 	<DirectAccessPermissions />
 	<EntryPoints>
 		<AxSecurityEntryPointReference>
-			<Name>SIMSTSizeIndex</Name>
+			<Name>SIMSTSizeTableGrowthDeltaChart</Name>
 			<Grant>
 				<Read>Allow</Read>
 			</Grant>
-			<ObjectName>SIMSTSizeIndex</ObjectName>
+			<ObjectName>SIMSTSizeTableGrowthDeltaChart</ObjectName>
 			<ObjectType>MenuItemDisplay</ObjectType>
 			<Forms />
 		</AxSecurityEntryPointReference>

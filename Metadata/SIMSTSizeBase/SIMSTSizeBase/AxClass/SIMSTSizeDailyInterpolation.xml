@@ -325,11 +325,12 @@ public final class SIMSTSizeDailyInterpolation
     /// The rebuild deletes the days from the oldest stored fact on and replays every fact in order.
     /// Earlier days stay: the retention cleanup deletes old facts, so those days cannot be rebuilt.
     /// Running it once or fifty times gives the same result.
-    /// The optional filter decides whether the table is touched at all, but it cannot narrow the rebuild.
+    /// The optional filter skips only a table outside it whose series is complete; it never narrows a rebuild.
     /// </remarks>
     public static void processRegistryRow(SIMSTSizeTable _reg, TransDate _filterFrom, TransDate _filterTo, Timezone _tz)
     {
         SIMSTSizeDailySeries    stale;
+        SIMSTSizeDailySeries    completeDailySeries;
         SIMSTSizeSnapshot           fact;
         SIMSTSizeSnapshot           prevFact;
         TransDate               dCur;
@@ -368,9 +369,22 @@ public final class SIMSTSizeDailyInterpolation
 
             dLast = SIMSTSizeDailyInterpolation::calendarDateFromUtc(fact.SnapshotDateTime, _tz);
 
-            if (dLast == dateNull() || dLast < _filterFrom || dFirst > _filterTo)
+            if (dLast != dateNull())
             {
-                return;
+                dLast = max(dLast, SIMSTSizeDailyInterpolation::lastCaptureDay(SIMSTSizeDailyInterpolation::calendarToday(_tz), _tz));
+            }
+            if (dLast < _filterFrom || dFirst > _filterTo)
+            {
+                select firstonly RecId from completeDailySeries
+                    where completeDailySeries.SchemaName == _reg.SchemaName
+                       && completeDailySeries.TableName == _reg.TableName
+                       && completeDailySeries.CalendarDate >= dLast;
+
+                // A missing or short series is built, so a remembered period cannot hide a table.
+                if (completeDailySeries.RecId)
+                {
+                    return;
+                }
             }
         }
 
@@ -402,6 +416,7 @@ public final class SIMSTSizeDailyInterpolation
 
             if (havePrev)
             {
+                dPrev = SIMSTSizeDailyInterpolation::carryUnchangedDays(prevFact, dPrev, dCur - 1, _tz);
                 SIMSTSizeDailyInterpolation::fillInteriorDays(prevFact, fact, dPrev, dCur);
             }
 
@@ -410,6 +425,66 @@ public final class SIMSTSizeDailyInterpolation
             dPrev    = dCur;
             havePrev = true;
         }
+
+        if (havePrev)
+        {
+            SIMSTSizeDailyInterpolation::carryUnchangedDays(prevFact, dPrev, SIMSTSizeDailyInterpolation::calendarToday(_tz), _tz);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lastCaptureDay</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the calendar day of the newest measured capture up to the end of a day.
+    /// </summary>
+    /// <param name = "_untilDate">The last day to look at.</param>
+    /// <param name = "_timeZone">The time zone that cuts the days.</param>
+    /// <returns>The day; the null date when no capture was taken up to that day.</returns>
+    public static TransDate lastCaptureDay(TransDate _untilDate, Timezone _timeZone)
+    {
+        utcdatetime capture = SIMSTSizeSnapshotAsOf::captureOfDay(_untilDate, _timeZone);
+
+        if (capture == utcDateTimeNull())
+        {
+            return dateNull();
+        }
+
+        return SIMSTSizeDailyInterpolation::calendarDateFromUtc(capture, _timeZone);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>carryUnchangedDays</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the size of a fact for the later days up to the last capture that did not store it.
+    /// </summary>
+    /// <param name = "_fact">The newest fact of the table so far.</param>
+    /// <param name = "_factDate">The calendar day of the fact.</param>
+    /// <param name = "_untilDate">The last day that may be carried.</param>
+    /// <param name = "_timeZone">The time zone that cuts the days.</param>
+    /// <returns>The last day that holds the size of the fact; the day of the fact when nothing was carried.</returns>
+    /// <remarks>
+    /// A capture stores a table only when its size changed by more than the threshold, so a capture
+    /// without a row of the table measured the size of its last row. Without these days the series
+    /// of an unchanged table ends at its last stored row and the growth charts read it as missing.
+    /// </remarks>
+    private static TransDate carryUnchangedDays(SIMSTSizeSnapshot _fact, TransDate _factDate, TransDate _untilDate, Timezone _timeZone)
+    {
+        TransDate captureDate = SIMSTSizeDailyInterpolation::lastCaptureDay(_untilDate, _timeZone);
+
+        if (captureDate <= _factDate)
+        {
+            return _factDate;
+        }
+
+        SIMSTSizeDailyInterpolation::fillInteriorDays(_fact, _fact, _factDate, captureDate + 1);
+
+        return captureDate;
     }
 
 ]]></Source>

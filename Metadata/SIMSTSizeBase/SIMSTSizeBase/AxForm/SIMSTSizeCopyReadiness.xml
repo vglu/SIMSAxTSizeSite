@@ -53,8 +53,7 @@ public class SIMSTSizeCopyReadiness extends FormRun
 	<Design>
 		<Caption xmlns="">@SIMSTSize:MenuCopyReadiness</Caption>
 		<DataSource xmlns="">SIMSTSizeTable</DataSource>
-		<Pattern xmlns="">SimpleList</Pattern>
-		<PatternVersion xmlns="">1.1</PatternVersion>
+		<Pattern xmlns="">Custom</Pattern>
 		<ShowDeleteButton xmlns="">No</ShowDeleteButton>
 		<ShowNewButton xmlns="">No</ShowNewButton>
 		<Style xmlns="">SimpleList</Style>
@@ -89,57 +88,23 @@ public class SIMSTSizeCopyReadiness extends FormRun
 				</Controls>
 			</AxFormControl>
 			<AxFormControl xmlns=""
-				i:type="AxFormGroupControl">
-				<Name>CustomFilterGroup</Name>
-				<Pattern>CustomAndQuickFilters</Pattern>
-				<PatternVersion>1.1</PatternVersion>
-				<Type>Group</Type>
-				<WidthMode>SizeToAvailable</WidthMode>
-				<FormControlExtension
-					i:nil="true" />
-				<Controls>
-					<AxFormControl>
-						<Name>QuickFilterControl</Name>
-						<WidthMode>SizeToAvailable</WidthMode>
-						<FormControlExtension>
-							<Name>QuickFilterControl</Name>
-							<ExtensionComponents />
-							<ExtensionProperties>
-								<AxFormControlExtensionProperty>
-									<Name>targetControlName</Name>
-									<Type>String</Type>
-									<Value>Grid</Value>
-								</AxFormControlExtensionProperty>
-								<AxFormControlExtensionProperty>
-									<Name>defaultColumnName</Name>
-									<Type>String</Type>
-									<Value>SIMSTSizeTable_TableName</Value>
-								</AxFormControlExtensionProperty>
-								<AxFormControlExtensionProperty>
-									<Name>placeholderText</Name>
-									<Type>String</Type>
-								</AxFormControlExtensionProperty>
-							</ExtensionProperties>
-						</FormControlExtension>
-					</AxFormControl>
-				</Controls>
-				<ArrangeMethod>HorizontalLeft</ArrangeMethod>
-				<FrameType>None</FrameType>
-				<Style>CustomFilter</Style>
-				<ViewEditMode>Edit</ViewEditMode>
-			</AxFormControl>
-			<AxFormControl xmlns=""
 				i:type="AxFormGridControl">
 				<Name>Grid</Name>
+				<HeightMode>SizeToAvailable</HeightMode>
 				<Type>Grid</Type>
 				<WidthMode>SizeToAvailable</WidthMode>
+				
 				<FormControlExtension
 					i:nil="true" />
 				<Controls>
-					<AxFormControl xmlns=""
+<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>SIMSTSizeTable_TableName</Name>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>TableName</DataField>
@@ -148,25 +113,41 @@ public class SIMSTSizeCopyReadiness extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormComboBoxControl">
 						<Name>SIMSTSizeTable_Publisher</Name>
+						<Skip>Yes</Skip>
 						<Type>ComboBox</Type>
+						<Width>104</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>Publisher</DataField>
 						<DataSource>SIMSTSizeTable</DataSource>
 					</AxFormControl>
 					<AxFormControl xmlns=""
-						i:type="AxFormComboBoxControl">
+						i:type="AxFormStringControl">
 						<Name>SIMSTSizeTable_AxTableGroup</Name>
-						<Type>ComboBox</Type>
+						<Skip>Yes</Skip>
+						<Type>String</Type>
+						<Width>264</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
-						<DataField>AxTableGroup</DataField>
+						<DataMethod>axTableGroupText</DataMethod>
 						<DataSource>SIMSTSizeTable</DataSource>
+						<Label>@SIMSTSize:FieldAxTableGroup</Label>
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormComboBoxControl">
 						<Name>SIMSTSizeTable_CopyClass</Name>
+						<Skip>Yes</Skip>
 						<Type>ComboBox</Type>
+						<Width>80</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>CopyClass</DataField>
@@ -174,18 +155,13 @@ public class SIMSTSizeCopyReadiness extends FormRun
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormRealControl">
-						<Name>SIMSTSizeTable_DataSize</Name>
-						<Type>Real</Type>
-						<FormControlExtension
-							i:nil="true" />
-						<DataMethod>dataSizeGb</DataMethod>
-						<DataSource>SIMSTSizeTable</DataSource>
-						<Label>@SIMSTSize:FieldDataSizeGb</Label>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormRealControl">
 						<Name>SIMSTSizeTable_TotalSize</Name>
+						<Skip>Yes</Skip>
 						<Type>Real</Type>
+						<Width>82</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataMethod>totalSizeGb</DataMethod>
@@ -194,8 +170,43 @@ public class SIMSTSizeCopyReadiness extends FormRun
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormRealControl">
-						<Name>SIMSTSizeTable_RecordCount</Name>
+						<Name>SIMSTSizeTable_DataSize</Name>
+						<Skip>Yes</Skip>
 						<Type>Real</Type>
+						<Width>82</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>dataSizeGb</DataMethod>
+						<DataSource>SIMSTSizeTable</DataSource>
+						<Label>@SIMSTSize:FieldDataSizeGb</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeTable_IndexSize</Name>
+						<Skip>Yes</Skip>
+						<Type>Real</Type>
+						<Width>87</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>indexSizeGb</DataMethod>
+						<DataSource>SIMSTSizeTable</DataSource>
+						<Label>@SIMSTSize:FieldIndexSizeGbTable</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeTable_RecordCount</Name>
+						<Skip>Yes</Skip>
+						<Type>Real</Type>
+						<Width>108</Width>
+						<WidthMode>Manual</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataMethod>recordCountReal</DataMethod>

@@ -16,6 +16,7 @@ public class SIMSFndSetupStatus extends FormRun
     private Object environmentPart;
     private int64 emptyPageMessageId;
     private boolean isOpened;
+    private boolean hasIssues;
 }
 
 ]]></Source>
@@ -67,8 +68,10 @@ public class SIMSFndSetupStatus extends FormRun
         str confirmedBy;
         utcdatetime confirmedAt;
 
-        SIMSFndSetupStatusCollector::fill(issues, setupStatusId);
+        SIMSFndSetupStatusCollector::fill(issues, setupStatusId, true);
         SIMSFndSetupIssueTmp.setTmpData(issues);
+        select firstOnly RecId from issues where issues.Severity != SIMSFndSetupSeverityType::Ok;
+        hasIssues = issues.RecId != 0;
         SIMSFndSetupIssueTmp_ds.executeQuery();
         element.showEmptyPageMessage();
 
@@ -108,9 +111,9 @@ public class SIMSFndSetupStatus extends FormRun
 
         firstIssue = SIMSFndSetupIssueTmp_ds.getFirst();
         Grid.visible(firstIssue.RecId != 0);
-        SelectedIssue.visible(firstIssue.RecId != 0);
+        element.updateFixButton();
 
-        if (!isOpened || firstIssue.RecId)
+        if (!isOpened || hasIssues)
         {
             return;
         }
@@ -118,6 +121,21 @@ public class SIMSFndSetupStatus extends FormRun
         emptyPageMessageId = Message::Add(MessageSeverity::Informational, "@SIMSFoundation:SetupCardNoIssues");
     }
 
+]]></Source>
+			</Method>
+			<Method>
+				<Name>updateFixButton</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Enables Fix when the selected issue has a page that the user may open; otherwise says why it is off.
+    /// </summary>
+    private void updateFixButton()
+    {
+        boolean canFix = SIMSFndSetupIssueTmp.RecId != 0 && SIMSFndSetupIssueTmp.canOpenFix();
+
+        FixButton.enabled(canFix);
+        FixButton.helpText(canFix ? "@SIMSFoundation:SetupFixHelp" : "@SIMSFoundation:SetupFixNothingHelp");
+    }
 ]]></Source>
 			</Method>
 			<Method>
@@ -154,6 +172,42 @@ public class SIMSFndSetupStatus extends FormRun
 				<Name>SIMSFndSetupIssueTmp</Name>
 				<Methods>
 					<Method>
+						<Name>displayOption</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Colors the state cell: red for an error, amber for a warning, green for a passed check.
+        /// </summary>
+        /// <param name = "_record">The row.</param>
+        /// <param name = "_options">The display options of the row.</param>
+        public void displayOption(Common _record, FormRowDisplayOption _options)
+        {
+            SIMSFndSetupIssueTmp issue = _record;
+
+            super(_record, _options);
+
+            _options.affectedElementsByControl(Grid_Severity.id());
+            switch (issue.Severity)
+            {
+                case SIMSFndSetupSeverityType::Error:
+                    _options.textColor(WinAPI::RGB2int(164, 38, 44));
+                    _options.backColor(WinAPI::RGB2int(253, 231, 233));
+                    break;
+
+                case SIMSFndSetupSeverityType::Ok:
+                    _options.textColor(WinAPI::RGB2int(16, 110, 62));
+                    _options.backColor(WinAPI::RGB2int(223, 246, 221));
+                    break;
+
+                default:
+                    _options.textColor(WinAPI::RGB2int(138, 83, 0));
+                    _options.backColor(WinAPI::RGB2int(255, 244, 206));
+                    break;
+            }
+        }
+
+]]></Source>
+					</Method>
+					<Method>
 						<Name>active</Name>
 						<Source><![CDATA[
         /// <summary>
@@ -164,7 +218,7 @@ public class SIMSFndSetupStatus extends FormRun
         {
             int ret = super();
 
-            FixButton.enabled(SIMSFndSetupIssueTmp.canOpenFix());
+            element.updateFixButton();
 
             return ret;
         }
@@ -302,7 +356,6 @@ public class SIMSFndSetupStatus extends FormRun
 		<SetCompany xmlns="">No</SetCompany>
 		<ShowDeleteButton xmlns="">No</ShowDeleteButton>
 		<ShowNewButton xmlns="">No</ShowNewButton>
-		<Style xmlns="">SimpleList</Style>
 		<ViewEditMode xmlns="">View</ViewEditMode>
 		<Controls xmlns="">
 			<AxFormControl xmlns=""
@@ -365,6 +418,9 @@ public class SIMSFndSetupStatus extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormComboBoxControl">
 						<Name>Grid_Severity</Name>
+						<AllowEdit>No</AllowEdit>
+						<AutoDeclaration>Yes</AutoDeclaration>
+						<Skip>Yes</Skip>
 						<Type>ComboBox</Type>
 						<Width>100</Width>
 						<WidthMode>Manual</WidthMode>
@@ -372,21 +428,25 @@ public class SIMSFndSetupStatus extends FormRun
 							i:nil="true" />
 						<DataField>Severity</DataField>
 						<DataSource>SIMSFndSetupIssueTmp</DataSource>
+						<Label>@SIMSFoundation:SetupColumnState</Label>
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>Grid_IssueText</Name>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
-						<Width>700</Width>
+						<Width>720</Width>
 						<WidthMode>Manual</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>IssueText</DataField>
 						<DataSource>SIMSFndSetupIssueTmp</DataSource>
+						<Label>@SIMSFoundation:SetupColumnCheck</Label>
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>Grid_FixCaption</Name>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
 						<Width>260</Width>
 						<WidthMode>Manual</WidthMode>
@@ -394,47 +454,11 @@ public class SIMSFndSetupStatus extends FormRun
 							i:nil="true" />
 						<DataField>FixCaption</DataField>
 						<DataSource>SIMSFndSetupIssueTmp</DataSource>
+						<Label>@SIMSFoundation:SetupColumnFix</Label>
 					</AxFormControl>
 				</Controls>
 				<DataSource>SIMSFndSetupIssueTmp</DataSource>
 				<Style>Tabular</Style>
-			</AxFormControl>
-			<AxFormControl xmlns=""
-				i:type="AxFormGroupControl">
-				<Name>SelectedIssue</Name>
-				<AllowEdit>No</AllowEdit>
-				<AutoDeclaration>Yes</AutoDeclaration>
-				<Type>Group</Type>
-				<WidthMode>SizeToAvailable</WidthMode>
-				<FormControlExtension
-					i:nil="true" />
-				<Controls>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>SelectedIssue_IssueText</Name>
-						<Type>String</Type>
-						<WidthMode>SizeToAvailable</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>IssueText</DataField>
-						<DataSource>SIMSFndSetupIssueTmp</DataSource>
-						<DisplayHeight>3</DisplayHeight>
-						<MultiLine>Yes</MultiLine>
-					</AxFormControl>
-					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>SelectedIssue_FixCaption</Name>
-						<Type>String</Type>
-						<WidthMode>SizeToAvailable</WidthMode>
-						<FormControlExtension
-							i:nil="true" />
-						<DataField>FixCaption</DataField>
-						<DataSource>SIMSFndSetupIssueTmp</DataSource>
-						<MultiLine>Yes</MultiLine>
-					</AxFormControl>
-				</Controls>
-				<ArrangeMethod>Vertical</ArrangeMethod>
-				<FrameType>None</FrameType>
 			</AxFormControl>
 		</Controls>
 	</Design>

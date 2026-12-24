@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvCopyRefresh</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Detects a refreshed database copy by the run marks of a module and withdraws the open findings of the module.
+/// </summary>
+internal final class SIMSAdvCopyRefresh
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isRefreshed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the database was created at another moment than at the last earlier run of the module.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_startedAt">The start of the current run; only earlier marks are compared.</param>
+    /// <param name = "_databaseCreated">The creation moment of the current database.</param>
+    /// <returns>true if both moments are known and differ; otherwise, false.</returns>
+    public static boolean isRefreshed(SIMSAdvModuleType _module, utcdatetime _startedAt, utcdatetime _databaseCreated)
+    {
+        SIMSAdvRuleRun ruleRun;
+
+        if (_databaseCreated == utcDateTimeNull())
+        {
+            return false;
+        }
+
+        select firstonly DatabaseCreatedDateTime from ruleRun
+            order by EvaluatedDateTime desc
+            where ruleRun.RuleId == SIMSAdvConstants::RunLockRuleId
+               && ruleRun.Module == _module
+               && ruleRun.EvaluatedDateTime < _startedAt
+               && ruleRun.DatabaseCreatedDateTime != utcDateTimeNull();
+
+        return ruleRun.DatabaseCreatedDateTime != utcDateTimeNull()
+            && ruleRun.DatabaseCreatedDateTime != _databaseCreated;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>withdrawIfRefreshed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Withdraws every open finding of a module when its database is a refreshed copy.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_startedAt">The start of the current run.</param>
+    /// <param name = "_databaseCreated">The creation moment of the current database.</param>
+    /// <param name = "_writer">The writer of the findings.</param>
+    /// <returns>The number of findings withdrawn.</returns>
+    public static int64 withdrawIfRefreshed(SIMSAdvModuleType _module, utcdatetime _startedAt, utcdatetime _databaseCreated, SIMSAdvFindingWriter _writer)
+    {
+        if (!SIMSAdvCopyRefresh::isRefreshed(_module, _startedAt, _databaseCreated))
+        {
+            return 0;
+        }
+
+        return _writer.withdrawModule(_module, SIMSAdvWithdrawReasonType::CopyRefreshed);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

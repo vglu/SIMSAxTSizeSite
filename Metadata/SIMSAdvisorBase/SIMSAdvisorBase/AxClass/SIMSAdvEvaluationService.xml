@@ -32,7 +32,7 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
 				<Name>process</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Evaluates the enabled rules of the module of the contract.
+    /// Evaluates the enabled rules of the module of the contract after withdrawing its findings on a refreshed copy.
     /// </summary>
     /// <param name = "_contract">The contract.</param>
     public void process(SIMSAdvEvaluationContract _contract)
@@ -42,6 +42,7 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
         SIMSAdvFindingWriter writer = SIMSAdvFindingWriter::construct();
         System.Diagnostics.Stopwatch stopwatch = new System.Diagnostics.Stopwatch();
         utcdatetime startedAt = DateTimeUtil::utcNow();
+        utcdatetime databaseCreated;
         SIMSAdvRule rule;
         int evaluated;
 
@@ -51,7 +52,9 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
             return;
         }
 
-        if (!SIMSAdvEvaluationService::acquireRun(moduleType, startedAt))
+        databaseCreated = SIMSAdvEnvironment::databaseCreatedDateTime();
+
+        if (!SIMSAdvEvaluationService::acquireRun(moduleType, startedAt, databaseCreated))
         {
             warning(strFmt("@SIMSAdvisor:WarningEvaluationRunning", moduleType));
             return;
@@ -61,6 +64,7 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
 
         try
         {
+            SIMSAdvCopyRefresh::withdrawIfRefreshed(moduleType, startedAt, databaseCreated, writer);
             SIMSAdvRuleSeedLoader::construct().load(module);
 
             while select RuleId from rule
@@ -155,8 +159,9 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
     /// </summary>
     /// <param name = "_module">The module.</param>
     /// <param name = "_startedAt">The start of this run.</param>
+    /// <param name = "_databaseCreated">The creation moment of the database, stored in the mark.</param>
     /// <returns>true if this run may go on; false if another run of the module is open.</returns>
-    internal static boolean acquireRun(SIMSAdvModuleType _module, utcdatetime _startedAt)
+    internal static boolean acquireRun(SIMSAdvModuleType _module, utcdatetime _startedAt, utcdatetime _databaseCreated = utcDateTimeNull())
     {
         SIMSAdvParameters parameters;
         SIMSAdvRuleRun ruleRun;
@@ -178,11 +183,11 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
         if (ruleRun.RecId)
         {
             ttscommit;
-            SIMSAdvEvaluationService::insertMark(_module, _startedAt, SIMSAdvRunResultType::Refused, 1);
+            SIMSAdvEvaluationService::insertMark(_module, _startedAt, SIMSAdvRunResultType::Refused, 1, _databaseCreated);
             return false;
         }
 
-        SIMSAdvEvaluationService::insertMark(_module, _startedAt, SIMSAdvRunResultType::NothingFound, 0);
+        SIMSAdvEvaluationService::insertMark(_module, _startedAt, SIMSAdvRunResultType::NothingFound, 0, _databaseCreated);
 
         ttscommit;
 
@@ -201,7 +206,8 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
     /// <param name = "_startedAt">The start of the run.</param>
     /// <param name = "_result">The result of the mark.</param>
     /// <param name = "_durationMs">The duration; zero while the run is open.</param>
-    private static void insertMark(SIMSAdvModuleType _module, utcdatetime _startedAt, SIMSAdvRunResultType _result, int64 _durationMs)
+    /// <param name = "_databaseCreated">The creation moment of the database.</param>
+    private static void insertMark(SIMSAdvModuleType _module, utcdatetime _startedAt, SIMSAdvRunResultType _result, int64 _durationMs, utcdatetime _databaseCreated)
     {
         SIMSAdvRuleRun ruleRun;
 
@@ -211,6 +217,7 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
         ruleRun.EvaluatedDateTime = _startedAt;
         ruleRun.Result = _result;
         ruleRun.DurationMs = _durationMs;
+        ruleRun.DatabaseCreatedDateTime = _databaseCreated;
         ruleRun.insert();
         ttscommit;
     }

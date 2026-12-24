@@ -62,6 +62,7 @@ public class SIMSTSizeSnapshot extends FormRun
             {
                 CaptureDate.visible(false);
                 CapturedAt.visible(false);
+                CapturedAtText.visible(false);
                 ChangesOnly.visible(false);
                 HistoryButton.visible(false);
                 return;
@@ -153,6 +154,30 @@ public class SIMSTSizeSnapshot extends FormRun
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>capturedAtDisplay</Name>
+				<Source><![CDATA[
+        /// <summary>
+        /// Builds the text of the moment when the selected day was captured, in the time zone of the user.
+        /// </summary>
+        /// <param name = "_captureStamp">The moment of the capture.</param>
+        /// <returns>The caption and the moment; empty when there is no capture.</returns>
+        private str capturedAtDisplay(utcdatetime _captureStamp)
+        {
+            utcdatetime localStamp;
+
+            if (_captureStamp == utcDateTimeNull())
+            {
+                return '';
+            }
+
+            localStamp = DateTimeUtil::applyTimeZoneOffset(_captureStamp, DateTimeUtil::getUserPreferredTimeZone());
+
+            return strFmt('%1: %2 %3', "@SIMSTSize:FieldCapturedAt", date2StrUsr(DateTimeUtil::date(localStamp), DateFlags::FormatAll), time2Str(DateTimeUtil::time(localStamp), TimeSeparator::Auto, TimeFormat::AMPM));
+        }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>fillPageRows</Name>
 				<Source><![CDATA[
         /// <summary>
@@ -172,6 +197,7 @@ public class SIMSTSizeSnapshot extends FormRun
 
             captureStamp = SIMSTSizeSnapshotAsOf::captureOfDay(CaptureDate.dateValue(), SIMSTSizeDailyInterpolation::calendarTimeZone());
             CapturedAt.dateTimeValue(captureStamp);
+            CapturedAtText.text(this.capturedAtDisplay(captureStamp));
 
             if (captureStamp == utcDateTimeNull())
             {
@@ -377,10 +403,6 @@ public class SIMSTSizeSnapshot extends FormRun
 		<AxFormDataSource xmlns="">
 			<Name>SIMSTSizeSnapshotAsOfTmp</Name>
 			<Table>SIMSTSizeSnapshotAsOfTmp</Table>
-			<AllowCreate>No</AllowCreate>
-			<AllowDelete>No</AllowDelete>
-			<AllowEdit>No</AllowEdit>
-			<InsertIfEmpty>No</InsertIfEmpty>
 			<Fields>
 				<AxFormDataSourceField>
 					<DataField>TableName</DataField>
@@ -417,6 +439,10 @@ public class SIMSTSizeSnapshot extends FormRun
 				</AxFormDataSourceField>
 			</Fields>
 			<ReferencedDataSources />
+			<AllowCreate>No</AllowCreate>
+			<AllowDelete>No</AllowDelete>
+			<AllowEdit>No</AllowEdit>
+			<InsertIfEmpty>No</InsertIfEmpty>
 			<DataSourceLinks />
 			<DerivedDataSources />
 		</AxFormDataSource>
@@ -424,6 +450,8 @@ public class SIMSTSizeSnapshot extends FormRun
 	<Design>
 		<Caption xmlns="">@SIMSTSize:MenuSizeSnapshots</Caption>
 		<Pattern xmlns="">Custom</Pattern>
+		<ShowDeleteButton xmlns="">No</ShowDeleteButton>
+		<ShowNewButton xmlns="">No</ShowNewButton>
 		<Style xmlns="">SimpleList</Style>
 		<ViewEditMode xmlns="">View</ViewEditMode>
 		<Controls xmlns="">
@@ -549,12 +577,18 @@ public class SIMSTSizeSnapshot extends FormRun
 						<AllowEdit>No</AllowEdit>
 						<AutoDeclaration>Yes</AutoDeclaration>
 						<HelpText>@SIMSTSize:FieldCapturedAtHelp</HelpText>
+						<Skip>Yes</Skip>
 						<Type>DateTime</Type>
+						<Visible>No</Visible>
 						<FormControlExtension
 							i:nil="true" />
 						<Label>@SIMSTSize:FieldCapturedAt</Label>
 						<ExtendedDataType>TransDateTime</ExtendedDataType>
+						<ViewEditMode>View</ViewEditMode>
 					</AxFormControl>
+<AxFormControl xmlns="" i:type="AxFormStaticTextControl">
+<Name>CapturedAtText</Name><AutoDeclaration>Yes</AutoDeclaration><HelpText>@SIMSTSize:FieldCapturedAtHelp</HelpText><Type>StaticText</Type><FormControlExtension i:nil="true" />
+</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormCheckBoxControl">
 						<Name>ChangesOnly</Name>
@@ -584,87 +618,117 @@ public class SIMSTSizeSnapshot extends FormRun
 						<AxFormControl xmlns=""
 							i:type="AxFormStringControl">
 							<Name>Grid_TableName</Name>
+							<Skip>Yes</Skip>
 							<Type>String</Type>
+							<Width>330</Width>
+							<WidthMode>Manual</WidthMode>
 							<FormControlExtension
 								i:nil="true" />
 							<DataField>TableName</DataField>
 							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
 						</AxFormControl>
 						<AxFormControl xmlns=""
-							i:type="AxFormInt64Control">
+							i:type="AxFormRealControl">
 							<Name>Grid_RecordCount</Name>
-							<Type>Int64</Type>
+							<Skip>Yes</Skip>
+							<Type>Real</Type>
+							<Width>106</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
 							<FormControlExtension
 								i:nil="true" />
-							<DataField>RecordCount</DataField>
+							<DataMethod>recordCountReal</DataMethod>
 							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+							<Label>@SIMSTSize:FieldRecordCount</Label>
 						</AxFormControl>
 						<AxFormControl xmlns=""
 							i:type="AxFormRealControl">
 							<Name>Grid_DataSize</Name>
+							<Skip>Yes</Skip>
 							<Type>Real</Type>
+							<Width>88</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
 							<FormControlExtension
 								i:nil="true" />
-							<DataField>DataSize</DataField>
+							<DataMethod>dataSizeGb</DataMethod>
 							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+							<Label>@SIMSTSize:FieldDataSizeGb</Label>
 						</AxFormControl>
 						<AxFormControl xmlns=""
 							i:type="AxFormRealControl">
 							<Name>Grid_IndexSize</Name>
+							<Skip>Yes</Skip>
 							<Type>Real</Type>
+							<Width>88</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
 							<FormControlExtension
 								i:nil="true" />
-							<DataField>IndexSize</DataField>
+							<DataMethod>indexSizeGb</DataMethod>
 							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+							<Label>@SIMSTSize:FieldIndexSizeGbTable</Label>
 						</AxFormControl>
 						<AxFormControl xmlns=""
 							i:type="AxFormRealControl">
 							<Name>Grid_TotalSize</Name>
+							<Skip>Yes</Skip>
 							<Type>Real</Type>
-							<Width>130</Width>
-							<WidthMode>Manual</WidthMode>
+							<Width>88</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
 							<FormControlExtension
 								i:nil="true" />
-							<DataField>TotalSize</DataField>
+							<DataMethod>totalSizeGb</DataMethod>
 							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+							<Label>@SIMSTSize:FieldTotalSizeGb</Label>
 						</AxFormControl>
 						<AxFormControl xmlns=""
 							i:type="AxFormRealControl">
 							<Name>Grid_PreviousTotalSize</Name>
+							<Skip>Yes</Skip>
 							<Type>Real</Type>
-							<Width>190</Width>
-							<WidthMode>Manual</WidthMode>
+							<Width>88</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
 							<FormControlExtension
 								i:nil="true" />
-							<DataField>PreviousTotalSize</DataField>
+							<DataMethod>previousTotalSizeGb</DataMethod>
 							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+							<Label>@SIMSTSize:FieldPreviousTotalSizeGb</Label>
 						</AxFormControl>
 						<AxFormControl xmlns=""
 							i:type="AxFormRealControl">
 							<Name>Grid_ChangeSize</Name>
+							<Skip>Yes</Skip>
 							<Type>Real</Type>
+							<Width>88</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
 							<FormControlExtension
 								i:nil="true" />
-							<DataField>ChangeSize</DataField>
+							<DataMethod>changeSizeGb</DataMethod>
 							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+							<Label>@SIMSTSize:FieldChangeSizeGb</Label>
 						</AxFormControl>
 						<AxFormControl xmlns=""
 							i:type="AxFormRealControl">
 							<Name>Grid_ChangePercent</Name>
+							<Skip>Yes</Skip>
 							<Type>Real</Type>
+							<Width>70</Width>
+							<WidthMode>SizeToAvailable</WidthMode>
 							<FormControlExtension
 								i:nil="true" />
 							<DataField>ChangePercent</DataField>
 							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
 						</AxFormControl>
 						<AxFormControl xmlns=""
-							i:type="AxFormDateTimeControl">
+							i:type="AxFormDateControl">
 							<Name>Grid_SnapshotDateTime</Name>
-							<Type>DateTime</Type>
+							<Skip>Yes</Skip>
+							<Type>Date</Type>
+							<Width>104</Width>
+							<WidthMode>Manual</WidthMode>
 							<FormControlExtension
 								i:nil="true" />
-							<DataField>SnapshotDateTime</DataField>
+							<DataMethod>measuredDate</DataMethod>
 							<DataSource>SIMSTSizeSnapshotAsOfTmp</DataSource>
+							<Label>@SIMSTSize:FieldValueMeasured</Label>
 						</AxFormControl>
 				</Controls>
 				<AlternateRowShading>No</AlternateRowShading>

@@ -148,6 +148,11 @@
       <Name>SIMSFndSetupStatusRegistry</Name>
       <Link>Classes\SIMSFndSetupStatusRegistry</Link>
     </Content>
+    <Content Include="AxClass\SIMSFndChartState">
+      <SubType>Content</SubType>
+      <Name>SIMSFndChartState</Name>
+      <Link>Classes\SIMSFndChartState</Link>
+    </Content>
     <Content Include="AxClass\SIMSFndUserTimeText">
       <SubType>Content</SubType>
       <Name>SIMSFndUserTimeText</Name>

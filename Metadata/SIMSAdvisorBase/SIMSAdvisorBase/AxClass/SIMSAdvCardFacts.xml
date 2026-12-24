@@ -4,7 +4,7 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Reads the numbers of the advisor card of a module workspace: found, confirmed and the last check.
+/// Reads the numbers of the advisor card of a module: found, verified, gone without a mark and the last check.
 /// </summary>
 public final class SIMSAdvCardFacts
 {
@@ -15,10 +15,14 @@ public final class SIMSAdvCardFacts
     private real confirmedGB;
     private real confirmedMinutesPerDay;
     private int confirmedCount;
+    private int goneWithoutMarkCount;
     private utcdatetime lastChecked;
+    private int checkedRules;
+    private int rulesWithFindings;
     private int nothingFoundRules;
     private int failedRules;
     private int notApplicableRules;
+    private int lastCheckFindingCount;
 }
 ]]></Declaration>
 		<Methods>
@@ -35,18 +39,18 @@ public final class SIMSAdvCardFacts
 				<Name>construct</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Reads the numbers of a module; the confirmed numbers are summed over a period.
+    /// Reads the numbers of a module; the verified and the gone without a mark numbers are summed over a period.
     /// </summary>
     /// <param name = "_module">The module.</param>
-    /// <param name = "_from">The first moment of the period of the confirmations.</param>
-    /// <param name = "_toDateTime">The last moment of the period of the confirmations.</param>
+    /// <param name = "_from">The first moment of the period.</param>
+    /// <param name = "_toDateTime">The last moment of the period.</param>
     /// <returns>The numbers.</returns>
     public static SIMSAdvCardFacts construct(SIMSAdvModuleType _module, utcdatetime _from, utcdatetime _toDateTime)
     {
         SIMSAdvCardFacts facts = new SIMSAdvCardFacts();
 
         facts.module = _module;
-        facts.readFound();
+        facts.readFound(_from, _toDateTime);
         facts.readConfirmed(_from, _toDateTime);
         facts.readLastCheck();
 
@@ -68,7 +72,7 @@ public final class SIMSAdvCardFacts
         SIMSAdvCardFacts facts = new SIMSAdvCardFacts();
 
         facts.module = _module;
-        facts.readFound();
+        facts.readFound(utcDateTimeNull(), utcDateTimeNull());
 
         return facts;
     }
@@ -79,20 +83,33 @@ public final class SIMSAdvCardFacts
 				<Name>readFound</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Sums the open findings of the module that the writer marked as counted on the card, with one statement.
+    /// Sums the counted open findings and counts the findings gone without a mark in a period, with one statement.
     /// </summary>
-    private void readFound()
+    /// <param name = "_from">The first moment of the period of the withdrawals.</param>
+    /// <param name = "_toDateTime">The last moment of the period of the withdrawals.</param>
+    private void readFound(utcdatetime _from, utcdatetime _toDateTime)
     {
         SIMSAdvFinding finding;
 
-        select sum(EffectGB), sum(EffectMinutesPerDay), count(RecId) from finding
-            where finding.State == SIMSAdvFindingStateType::Found
-               && finding.Module == module
-               && finding.CountedOnCard == NoYes::Yes;
+        while select sum(EffectGB), sum(EffectMinutesPerDay), count(RecId) from finding
+            group by State
+            where finding.Module == module
+               && ((finding.State == SIMSAdvFindingStateType::Found && finding.CountedOnCard == NoYes::Yes)
+                || (finding.State == SIMSAdvFindingStateType::Withdrawn
+                    && finding.WithdrawReason == SIMSAdvWithdrawReasonType::ConditionGone
+                    && finding.ClosedDateTime >= _from
+                    && finding.ClosedDateTime <= _toDateTime))
+        {
+            if (finding.State == SIMSAdvFindingStateType::Withdrawn)
+            {
+                goneWithoutMarkCount = any2int(finding.RecId);
+                continue;
+            }
 
-        foundGB = finding.EffectGB;
-        foundMinutesPerDay = finding.EffectMinutesPerDay;
-        foundCount = any2int(finding.RecId);
+            foundGB = finding.EffectGB;
+            foundMinutesPerDay = finding.EffectMinutesPerDay;
+            foundCount = any2int(finding.RecId);
+        }
     }
 
 ]]></Source>
@@ -101,7 +118,7 @@ public final class SIMSAdvCardFacts
 				<Name>readConfirmed</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Sums the confirmations of the module in a period.
+    /// Sums the confirmations of the module in a period that follow an action marked on the finding.
     /// </summary>
     /// <param name = "_from">The first moment.</param>
     /// <param name = "_toDateTime">The last moment.</param>
@@ -112,7 +129,8 @@ public final class SIMSAdvCardFacts
         select sum(GBFreed), sum(MinutesPerDaySaved), count(RecId) from confirmation
             where confirmation.Module == module
                && confirmation.ConfirmedDateTime >= _from
-               && confirmation.ConfirmedDateTime <= _toDateTime;
+               && confirmation.ConfirmedDateTime <= _toDateTime
+               && confirmation.ActedDateTime != utcDateTimeNull();
 
         confirmedGB = confirmation.GBFreed;
         confirmedMinutesPerDay = confirmation.MinutesPerDaySaved;
@@ -125,14 +143,14 @@ public final class SIMSAdvCardFacts
 				<Name>readLastCheck</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Reads the moment of the last evaluation and the number of its rules by result with one statement.
+    /// Reads the moment of the last evaluation, its rules by result and its findings with one statement.
     /// The rows come newest first and the read stops at the first older run, so the history is not read.
     /// </summary>
     private void readLastCheck()
     {
         SIMSAdvRuleRun ruleRun;
 
-        while select Result, EvaluatedDateTime from ruleRun
+        while select Result, EvaluatedDateTime, FindingCount from ruleRun
             order by EvaluatedDateTime desc
             where ruleRun.Module == module
                && ruleRun.RuleId != SIMSAdvConstants::RunLockRuleId
@@ -147,8 +165,15 @@ public final class SIMSAdvCardFacts
                 break;
             }
 
+            checkedRules++;
+            lastCheckFindingCount += ruleRun.FindingCount;
+
             switch (ruleRun.Result)
             {
+                case SIMSAdvRunResultType::Found:
+                    rulesWithFindings++;
+                    break;
+
                 case SIMSAdvRunResultType::NothingFound:
                     nothingFoundRules++;
                     break;
@@ -209,6 +234,20 @@ public final class SIMSAdvCardFacts
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>lastCheckFindingCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the number of findings that the rules of the last evaluation reported, opinions included.
+    /// </summary>
+    /// <returns>The number of findings.</returns>
+    public int lastCheckFindingCount()
+    {
+        return lastCheckFindingCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>foundCount</Name>
 				<Source><![CDATA[
     public int foundCount()
@@ -249,11 +288,45 @@ public final class SIMSAdvCardFacts
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>goneWithoutMarkCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the number of findings withdrawn in the period because their condition was gone without a marked action.
+    /// </summary>
+    /// <returns>The number of findings.</returns>
+    public int goneWithoutMarkCount()
+    {
+        return goneWithoutMarkCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>lastChecked</Name>
 				<Source><![CDATA[
     public utcdatetime lastChecked()
     {
         return lastChecked;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>checkedRules</Name>
+				<Source><![CDATA[
+    public int checkedRules()
+    {
+        return checkedRules;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rulesWithFindings</Name>
+				<Source><![CDATA[
+    public int rulesWithFindings()
+    {
+        return rulesWithFindings;
     }
 
 ]]></Source>

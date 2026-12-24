@@ -13,6 +13,22 @@ public class SIMSTSizeTableSetup extends FormRun
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the table group column only when a table has a group or a group exists.
+    /// </summary>
+    public void run()
+    {
+        super();
+
+        element.control(element.controlId(formControlStr(SIMSTSizeTableSetup, SIMSTSizeTable_TableGroupId))).visible(SIMSTSizeColumnVisibility::hasValue(tableNum(SIMSTSizeTable), fieldNum(SIMSTSizeTable, TableGroupId))
+            || SIMSTSizeColumnVisibility::hasValue(tableNum(SIMSTSizeTableGroup), fieldNum(SIMSTSizeTableGroup, TableGroupId)));
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 		<DataSources xmlns="">
 			<DataSource>
@@ -25,7 +41,7 @@ public class SIMSTSizeTableSetup extends FormRun
     {
         super();
 
-        SIMSTSizeTable_ds.queryBuildDataSource().addOrderByField(fieldNum(SIMSTSizeTable, TableName));
+        SIMSTSizeTable_ds.queryBuildDataSource().addOrderByField(fieldNum(SIMSTSizeTable, TotalSize), SortOrder::Descending);
     }
 
 ]]></Source>
@@ -34,7 +50,26 @@ public class SIMSTSizeTableSetup extends FormRun
 				<Fields />
 			</DataSource>
 		</DataSources>
-		<DataControls xmlns="" />
+		<DataControls xmlns="">
+<Control>
+<Name>SIMSTSizeTableGroup</Name>
+<Type>MenuFunctionButton</Type>
+<Methods>
+<Method>
+<Name>clicked</Name>
+<Source><![CDATA[
+        /// <summary>
+        /// Opens all table groups; a passed table would limit the page to its group.
+        /// </summary>
+        public void clicked()
+        {
+            new MenuFunction(menuItemDisplayStr(SIMSTSizeTableGroup), MenuItemType::Display).run(new Args());
+        }
+]]></Source>
+</Method>
+</Methods>
+</Control>
+</DataControls>
 		<Members xmlns="" />
 	</SourceCode>
 	<DataSources>
@@ -53,6 +88,8 @@ public class SIMSTSizeTableSetup extends FormRun
 		<Caption xmlns="">@SIMSTSize:MenuTrackedTables</Caption>
 		<DataSource xmlns="">SIMSTSizeTable</DataSource>
 		<Pattern xmlns="">Custom</Pattern>
+		<ShowDeleteButton xmlns="">No</ShowDeleteButton>
+		<ShowNewButton xmlns="">No</ShowNewButton>
 		<Style xmlns="">SimpleList</Style>
 		<ViewEditMode xmlns="">Auto</ViewEditMode>
 		<Controls xmlns="">
@@ -87,16 +124,21 @@ public class SIMSTSizeTableSetup extends FormRun
 			<AxFormControl xmlns=""
 				i:type="AxFormGridControl">
 				<Name>Grid</Name>
+				<HeightMode>SizeToAvailable</HeightMode>
 				<Type>Grid</Type>
 				<WidthMode>SizeToAvailable</WidthMode>
+				
 				<FormControlExtension
 					i:nil="true" />
 				<Controls>
-					<AxFormControl xmlns=""
+<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>SIMSTSizeTable_TableName</Name>
 						<AllowEdit>No</AllowEdit>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
+						<Width>360</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>TableName</DataField>
@@ -105,7 +147,12 @@ public class SIMSTSizeTableSetup extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>SIMSTSizeTable_TableGroupId</Name>
+						<Skip>Yes</Skip>
 						<Type>String</Type>
+						<Width>110</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>TableGroupId</DataField>
@@ -114,18 +161,29 @@ public class SIMSTSizeTableSetup extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormCheckBoxControl">
 						<Name>SIMSTSizeTable_SkipFromStatistics</Name>
+						<Skip>Yes</Skip>
 						<Type>CheckBox</Type>
+						<Width>90</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>SkipFromStatistics</DataField>
 						<DataSource>SIMSTSizeTable</DataSource>
+						<Label>@SIMSTSize:FieldExcludedShort</Label>
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormRealControl">
 						<Name>SIMSTSizeTable_TotalSize</Name>
 						<AllowEdit>No</AllowEdit>
 						<HelpText>@SIMSTSize:FieldTotalSizeGbHelp</HelpText>
+						<Skip>Yes</Skip>
 						<Type>Real</Type>
+						<Width>120</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataMethod>totalSizeGb</DataMethod>
@@ -134,10 +192,47 @@ public class SIMSTSizeTableSetup extends FormRun
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormRealControl">
+						<Name>SIMSTSizeTable_DataSize</Name>
+						<HelpText>@SIMSTSize:FieldDataSizeGbHelp</HelpText>
+						<Skip>Yes</Skip>
+						<Type>Real</Type>
+						<Width>120</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>dataSizeGb</DataMethod>
+						<DataSource>SIMSTSizeTable</DataSource>
+						<Label>@SIMSTSize:FieldDataSizeGb</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
+						<Name>SIMSTSizeTable_IndexSize</Name>
+						<HelpText>@SIMSTSize:FieldIndexSizeGbTableHelp</HelpText>
+						<Skip>Yes</Skip>
+						<Type>Real</Type>
+						<Width>120</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
+						<FormControlExtension
+							i:nil="true" />
+						<DataMethod>indexSizeGb</DataMethod>
+						<DataSource>SIMSTSizeTable</DataSource>
+						<Label>@SIMSTSize:FieldIndexSizeGbTable</Label>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormRealControl">
 						<Name>SIMSTSizeTable_RecordCount</Name>
 						<AllowEdit>No</AllowEdit>
 						<HelpText>@SIMSTSize:FieldRecordCountHelp</HelpText>
+						<Skip>Yes</Skip>
 						<Type>Real</Type>
+						<Width>120</Width>
+						<WidthMode>SizeToAvailable</WidthMode>
+						
+						
 						<FormControlExtension
 							i:nil="true" />
 						<DataMethod>recordCountReal</DataMethod>

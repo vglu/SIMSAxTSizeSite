@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
 	<Name>SIMSAdvWorkspaceCard</Name>
 	<SourceCode>
@@ -7,7 +7,7 @@
 				<Name>classDeclaration</Name>
 				<Source><![CDATA[
 /// <summary>
-/// Shows the advisor card of a module workspace: counted findings, confirmed amount and check date.
+/// Shows the advisor card of a module workspace: counted findings, verified amount and check date.
 /// </summary>
 [Form]
 public class SIMSAdvWorkspaceCard extends FormRun
@@ -54,7 +54,7 @@ public class SIMSAdvWorkspaceCard extends FormRun
 				<Name>showCard</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Shows the found and confirmed amounts in the unit of the module, the check date or money, and the button.
+    /// Shows the found and verified amounts in the unit of the module, the check date or money, and the button.
     /// </summary>
     private void showCard()
     {
@@ -65,6 +65,8 @@ public class SIMSAdvWorkspaceCard extends FormRun
         SIMSAdvCardFacts facts = SIMSAdvCardFacts::construct(module, DateTimeUtil::addDays(currentDateTime, -ConfirmedPeriodDays), currentDateTime);
         boolean checked = facts.lastChecked() != utcDateTimeNull();
         str money = registration ? registration.cardMoneyText(facts.foundGB()) : '';
+        str scope = registration ? registration.cardScopeText(facts.foundGB()) : '';
+        str scopeHelp = registration ? registration.cardScopeHelpText(facts.foundGB()) : '';
 
         switch (unit)
         {
@@ -86,6 +88,12 @@ public class SIMSAdvWorkspaceCard extends FormRun
 
         Heading.helpText("@SIMSAdvisor:CardHeadingHelp");
         CardBasis.helpText("@SIMSAdvisor:CardConfirmedHelp");
+
+        if (facts.goneWithoutMarkCount())
+        {
+            CardBasis.helpText(strFmt("@SIMSAdvisor:CardBasisGoneWithoutMark", CardBasis.helpText(), facts.goneWithoutMarkCount()));
+        }
+
         CardCaption.text("@SIMSAdvisor:CardTitle");
         CardCaption.helpText("@SIMSAdvisor:CardTitleHelp");
 
@@ -96,11 +104,16 @@ public class SIMSAdvWorkspaceCard extends FormRun
         }
         else
         {
-            CardNote.text(money ? money : strFmt("@SIMSAdvisor:CardChecked",
-                DateTimeUtil::date(DateTimeUtil::applyTimeZoneOffset(facts.lastChecked(), DateTimeUtil::getUserPreferredTimeZone()))));
+            CardNote.text(money ? money : (scope ? scope : strFmt("@SIMSAdvisor:CardChecked",
+                DateTimeUtil::date(DateTimeUtil::applyTimeZoneOffset(facts.lastChecked(), DateTimeUtil::getUserPreferredTimeZone())))));
             CardNote.helpText(strFmt("@SIMSAdvisor:HeaderLastChecked",
-                DateTimeUtil::applyTimeZoneOffset(facts.lastChecked(), DateTimeUtil::getUserPreferredTimeZone()),
-                facts.nothingFoundRules()));
+                SIMSAdvFinding::dayPartUpper(DateTimeUtil::applyTimeZoneOffset(facts.lastChecked(), DateTimeUtil::getUserPreferredTimeZone())),
+                facts.checkedRules(), facts.rulesWithFindings()));
+
+            if (scopeHelp)
+            {
+                CardNote.helpText(CardNote.helpText() + ' ' + scopeHelp);
+            }
         }
 
         if (registration && registration.onCardMenuItem())
@@ -149,9 +162,11 @@ public class SIMSAdvWorkspaceCard extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
 						<Name>Heading</Name>
+<AllowEdit>No</AllowEdit>
 						<AutoDeclaration>Yes</AutoDeclaration>
 						<ExtendedStyle>Heading</ExtendedStyle>
-						<Type>String</Type>
+						<Skip>Yes</Skip>
+<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />
 						<Label>@SIMSAdvisor:CardValue</Label>
@@ -159,8 +174,8 @@ public class SIMSAdvWorkspaceCard extends FormRun
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
-						<Name>CardCaption</Name>
-						<AutoDeclaration>Yes</AutoDeclaration>
+						<Name>CardCaption</Name><AllowEdit>No</AllowEdit>
+						<AutoDeclaration>Yes</AutoDeclaration><Skip>Yes</Skip>
 						<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />
@@ -171,8 +186,8 @@ public class SIMSAdvWorkspaceCard extends FormRun
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormStringControl">
-						<Name>CardBasis</Name>
-						<AutoDeclaration>Yes</AutoDeclaration>
+						<Name>CardBasis</Name><AllowEdit>No</AllowEdit>
+						<AutoDeclaration>Yes</AutoDeclaration><Skip>Yes</Skip>
 						<Type>String</Type>
 						<FormControlExtension
 							i:nil="true" />
@@ -198,7 +213,7 @@ public class SIMSAdvWorkspaceCard extends FormRun
 									<AxFormControl xmlns=""
 										i:type="AxFormMenuFunctionButtonControl">
 										<Name>OpenPageButton</Name>
-										<AutoDeclaration>Yes</AutoDeclaration>
+										<AutoDeclaration>Yes</AutoDeclaration><Skip>Yes</Skip>
 										<Type>MenuFunctionButton</Type>
 										<FormControlExtension
 											i:nil="true" />

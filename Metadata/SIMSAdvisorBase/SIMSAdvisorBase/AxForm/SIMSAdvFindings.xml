@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
 	<Name>SIMSAdvFindings</Name>
 	<SourceCode>
@@ -15,6 +15,8 @@ public class SIMSAdvFindings extends FormRun
     private const int ConfirmedPeriodDays = 365;
 
     private SIMSAdvPageLink relatedLink;
+    private str emptyListNote;
+    private boolean openedShown;
 }
 
 ]]></Source>
@@ -30,8 +32,45 @@ public class SIMSAdvFindings extends FormRun
         super();
 
         element.collapseFactBoxPaneAtStart();
-        ShowFilter.selection(enum2int(SIMSAdvFindingFilter::showOf(element.args())));
+        ShowFilter.selection(enum2int(this.openedFor().RecId ? SIMSAdvFindingShowType::All : SIMSAdvFindingFilter::showOf(element.args())));
         this.showModuleState();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+<Name>openedFor</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns the finding that the page was opened for.
+    /// </summary>
+    /// <returns>The finding; an empty buffer when the page was opened from a menu or a card.</returns>
+    private SIMSAdvFinding openedFor()
+    {
+        Args args = element.args();
+        SIMSAdvFinding finding;
+
+        if (args && args.record() && args.dataset() == tableNum(SIMSAdvFinding))
+        {
+            finding = args.record();
+        }
+
+        return finding;
+    }
+
+]]></Source>
+</Method>
+<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the one line of an empty list instead of the details when the page opens without a finding.
+    /// </summary>
+    public void run()
+    {
+        super();
+
+        element.updateEmptyState();
     }
 
 ]]></Source>
@@ -61,7 +100,7 @@ public class SIMSAdvFindings extends FormRun
 				<Name>showModuleState</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Shows the last check and the one message that matters most.
+    /// Shows the last check and one message: the one that matters most when several apply.
     /// </summary>
     private void showModuleState()
     {
@@ -76,11 +115,6 @@ public class SIMSAdvFindings extends FormRun
             return;
         }
 
-        if (module.hiddenNamesNote())
-        {
-            info(module.hiddenNamesNote());
-        }
-
         facts = SIMSAdvCardFacts::construct(module.module(), DateTimeUtil::addDays(currentDateTime, -ConfirmedPeriodDays), currentDateTime);
 
         if (facts.lastChecked() == utcDateTimeNull())
@@ -91,9 +125,11 @@ public class SIMSAdvFindings extends FormRun
             return;
         }
 
-        LastCheckedText.text(strFmt("@SIMSAdvisor:HeaderLastChecked",
-            DateTimeUtil::applyTimeZoneOffset(facts.lastChecked(), DateTimeUtil::getUserPreferredTimeZone()),
-            facts.nothingFoundRules()));
+        LastCheckedText.text(strFmt("@SIMSAdvisor:HeaderRulesSummary",
+            this.sessionDateTimeText(facts.lastChecked()),
+            facts.nothingFoundRules(),
+            facts.notApplicableRules(),
+            facts.lastCheckFindingCount()));
 
         if (facts.failedRules())
         {
@@ -107,6 +143,27 @@ public class SIMSAdvFindings extends FormRun
         {
             info(module.crossModuleNote());
         }
+        else if (module.hiddenNamesNote())
+        {
+            info(module.hiddenNamesNote());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sessionDateTimeText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns a date and time in the time zone and the formats of the user session.
+    /// </summary>
+    /// <param name = "_utcDateTime">The date and time in UTC.</param>
+    /// <returns>The short date and the time.</returns>
+    private str sessionDateTimeText(utcdatetime _utcDateTime)
+    {
+        utcdatetime local = DateTimeUtil::applyTimeZoneOffset(_utcDateTime, DateTimeUtil::getUserPreferredTimeZone());
+
+        return date2StrUsr(DateTimeUtil::date(local), DateFlags::FormatAll) + ' ' + time2str(DateTimeUtil::time(local), TimeSeparator::Auto, TimeFormat::Auto);
     }
 
 ]]></Source>
@@ -155,7 +212,7 @@ public class SIMSAdvFindings extends FormRun
     {
         SIMSAdvModuleBase module = SIMSAdvModuleBase::forModule(SIMSAdvFinding.Module);
 
-        relatedLink = module ? module.relatedPage(SIMSAdvFinding) : null;
+        relatedLink = module && SIMSAdvFinding.RecId ? module.relatedPage(SIMSAdvFinding) : null;
 
         RelatedPageButton.visible(relatedLink && relatedLink.canOpen());
 
@@ -176,10 +233,36 @@ public class SIMSAdvFindings extends FormRun
     /// </summary>
     private void updateVerifyState()
     {
+        boolean marked = SIMSAdvFinding.ActedDateTime != utcDateTimeNull();
+
+        VerifyTabVerify_ActedDateTime.visible(marked);
+        VerifyTabVerify_ActedBy.visible(marked);
+        VerifyTabVerify_ActedNote.visible(marked || SIMSAdvFinding.ActedNote != '');
         VerifyTabVerify_WithdrawReason.visible(SIMSAdvFinding.State == SIMSAdvFindingStateType::Withdrawn);
         VerifyTabVerify_ClosedDateTime.visible(SIMSAdvFinding.State != SIMSAdvFindingStateType::Found);
         VerifyTabVerify_closedNote.visible(SIMSAdvFinding.State == SIMSAdvFindingStateType::NotConfirmed);
         VerifyTabConfirmation.visible(SIMSAdvFinding.State == SIMSAdvFindingStateType::Confirmed);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>updateActedButtons</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Enables Dismiss, Mark as done, Clear the mark and the note by the state of the finding.
+    /// </summary>
+    private void updateActedButtons()
+    {
+        boolean open = SIMSAdvFinding.RecId && SIMSAdvFinding.State == SIMSAdvFindingStateType::Found;
+        boolean marked = SIMSAdvFinding.ActedDateTime != utcDateTimeNull();
+
+        DismissButton.enabled(open);
+        MarkActedButton.enabled(open && !marked);
+        VerifyTabVerify_ActedNote.text(SIMSAdvFinding.ActedNote);
+        VerifyTabVerify_ActedNote.allowEdit(open && SIMSAdvFindingMarkActed::canMark());
+        VerifyTabVerify_stillFoundNote.visible(SIMSAdvFinding.PriorActedDateTime != utcDateTimeNull());
+        ClearActedButton.enabled(open && marked && SIMSAdvFinding.LastSeenDateTime <= SIMSAdvFinding.ActedDateTime);
     }
 
 ]]></Source>
@@ -202,14 +285,94 @@ public class SIMSAdvFindings extends FormRun
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>emptyReasonText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns why the list is empty and what to do next.
+    /// </summary>
+    /// <returns>The text.</returns>
+    private str emptyReasonText()
+    {
+        SIMSAdvModuleBase module = this.argsModule();
+        SIMSAdvFinding finding;
+
+        if (module)
+        {
+            select count(RecId) from finding
+                where finding.Module == module.module();
+        }
+        else
+        {
+            select count(RecId) from finding;
+        }
+
+        if (!finding.RecId)
+        {
+            return "@SIMSAdvisor:NoFindingsYet";
+        }
+
+        if (ShowFilter.selection() == enum2int(SIMSAdvFindingShowType::Open))
+        {
+            return strFmt("@SIMSAdvisor:NoFindingsAllClosed", finding.RecId);
+        }
+
+        return strFmt("@SIMSAdvisor:NoFindingsHiddenByShow", finding.RecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>updateEmptyState</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Replaces the details of an empty list by one line.
+    /// </summary>
+    private void updateEmptyState()
+    {
+        boolean hasFinding = SIMSAdvFinding.RecId != 0;
+
+        if (!hasFinding)
+        {
+            EmptyLine.text(emptyListNote != '' ? emptyListNote : this.emptyReasonText());
+        }
+
+        EmptyLine.visible(!hasFinding);
+        DetailsHeader.visible(hasFinding);
+        Tab.visible(hasFinding);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>updateCaption</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Titles the page with the finding the cursor is on, else with the name of the page.
+    /// </summary>
+    private void updateCaption()
+    {
+        element.design().caption(SIMSAdvFinding.RecId ? SIMSAdvRule.titleText() : "@SIMSAdvisor:FormFindings");
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>updateWhereButton</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Shows the Where to act button for the standard page of the rule when the user may open it.
+    /// Shows the Where to act button when the user may open its page and Related information does not lead there.
     /// </summary>
+    /// <remarks>
+    /// Call it after <c>updateRelatedButton</c>, which sets the page of Related information.
+    /// </remarks>
     private void updateWhereButton()
     {
-        boolean available = SIMSAdvRule.WhereMenuItem && hasMenuItemAccess(SIMSAdvRule.WhereMenuItem, SIMSAdvRule.WhereMenuItemType);
+        boolean available = SIMSAdvFinding.RecId && SIMSAdvRule.WhereMenuItem && hasMenuItemAccess(SIMSAdvRule.WhereMenuItem, SIMSAdvRule.WhereMenuItemType);
+
+        if (relatedLink && relatedLink.leadsTo(SIMSAdvRule.WhereMenuItem, SIMSAdvRule.WhereMenuItemType))
+        {
+            available = false;
+        }
 
         OpenWhereButton.visible(available);
 
@@ -217,6 +380,7 @@ public class SIMSAdvFindings extends FormRun
         {
             OpenWhereButton.menuItemName(SIMSAdvRule.WhereMenuItem);
             OpenWhereButton.menuItemType(SIMSAdvRule.WhereMenuItemType);
+            OpenWhereButton.text(new MenuFunction(SIMSAdvRule.WhereMenuItem, SIMSAdvRule.WhereMenuItemType).label());
         }
     }
 
@@ -231,7 +395,7 @@ public class SIMSAdvFindings extends FormRun
 						<Name>init</Name>
 						<Source><![CDATA[
         /// <summary>
-        /// Limits the rows on the server to the modules the user may open and hides administrator rules from others.
+        /// Sorts the findings by the space they point at and narrows them to the object of the caller.
         /// </summary>
         public void init()
         {
@@ -241,7 +405,6 @@ public class SIMSAdvFindings extends FormRun
             SIMSAdvModuleBase module = args && args.parmEnumType() == enumNum(SIMSAdvModuleType) ? SIMSAdvModuleBase::forModule(args.parmEnum()) : null;
 
             this.queryBuildDataSource().addSortField(fieldNum(SIMSAdvFinding, EffectGB), SortOrder::Descending);
-            SIMSAdvFindingAccess::applyForCurrentUser(this.queryBuildDataSource(), SIMSAdvRule_ds.queryBuildDataSource(), args);
 
             if (module && args.record() && args.dataset() != tableNum(SIMSAdvFinding))
             {
@@ -255,13 +418,25 @@ public class SIMSAdvFindings extends FormRun
 						<Name>executeQuery</Name>
 						<Source><![CDATA[
         /// <summary>
-        /// Applies the show choice before the query runs.
+        /// Applies the show choice, runs the query and shows the details only when the list has a finding.
         /// </summary>
         public void executeQuery()
         {
             SIMSAdvFindingFilter::applyShow(this.queryBuildDataSource(), ShowFilter.selection());
 
             super();
+
+            // A query without a row does not call active, so the page would keep the finding shown before it.
+            element.updateEmptyState();
+            element.updateRelatedButton();
+            element.updateWhereButton();
+            element.updateCaption();
+
+            if (!openedShown && element.openedFor().RecId)
+            {
+                openedShown = true;
+                this.positionToRecord(element.openedFor());
+            }
         }
 
 ]]></Source>
@@ -277,11 +452,18 @@ public class SIMSAdvFindings extends FormRun
         {
             int ret = super();
 
-            element.updateWhereButton();
             element.updateRelatedButton();
+            element.updateWhereButton();
             element.updateMoney();
         element.updateVerifyState();
+            element.updateActedButtons();
             WhyTabObject_Company.visible(SIMSAdvFinding.Company != '');
+            element.updateEmptyState();
+            element.updateCaption();
+
+            // The details have nothing to show while the list has no finding.
+            DetailsHeader.visible(SIMSAdvFinding.RecId != 0);
+            Tab.visible(SIMSAdvFinding.RecId != 0);
 
             return ret;
         }
@@ -321,16 +503,85 @@ public class SIMSAdvFindings extends FormRun
 ]]></Source>
 					</Method>
 					<Method>
+						<Name>adviceText</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Returns what to do about the finding, in the words of its rule.
+        /// </summary>
+        /// <param name = "_finding">The finding of the row.</param>
+        /// <returns>The text.</returns>
+        public display Notes adviceText(SIMSAdvFinding _finding)
+        {
+            return _finding.adviceText(SIMSAdvRule);
+        }
+
+]]></Source>
+					</Method>
+					<Method>
 						<Name>closedNote</Name>
 						<Source><![CDATA[
         /// <summary>
-        /// Returns the note of a finding that the next measurement did not confirm.
+        /// Returns the note of a finding that the next measurement did not confirm, with its numbers.
         /// </summary>
         /// <param name = "_finding">The finding of the row.</param>
         /// <returns>The text; empty for any other state.</returns>
         public display Notes closedNote(SIMSAdvFinding _finding)
         {
-            return _finding.State == SIMSAdvFindingStateType::NotConfirmed ? "@SIMSAdvisor:NoteNotConfirmed" : '';
+            return _finding.notVerifiedNote();
+        }
+
+]]></Source>
+					</Method>
+						<Method>
+							<Name>hasLocalEvidenceText</Name>
+							<Source><![CDATA[
+        /// <summary>
+        /// Returns Yes or No for whether the finding rests on evidence of this environment.
+        /// </summary>
+        /// <param name = "_finding">The finding of the row.</param>
+        /// <returns>The text.</returns>
+        public display Description255 hasLocalEvidenceText(SIMSAdvFinding _finding)
+        {
+            return enum2Str(_finding.HasLocalEvidence);
+        }
+
+]]></Source>
+						</Method>
+						<Method>
+							<Name>countedOnCardText</Name>
+							<Source><![CDATA[
+        /// <summary>
+        /// Returns Yes or No for whether the card of the module adds up the finding.
+        /// </summary>
+        /// <param name = "_finding">The finding of the row.</param>
+        /// <returns>The text.</returns>
+        public display Description255 countedOnCardText(SIMSAdvFinding _finding)
+        {
+            return enum2Str(_finding.CountedOnCard);
+        }
+
+]]></Source>
+						</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+			<DataSource>
+				<Name>SIMSAdvRule</Name>
+				<Methods>
+					<Method>
+						<Name>init</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Limits the rows to the modules the user may open and hides administrator rules from others.
+        /// </summary>
+        /// <remarks>
+        /// Runs here because the joined rule data source has no query until its own init.
+        /// </remarks>
+        public void init()
+        {
+            super();
+
+            SIMSAdvFindingAccess::applyForCurrentUser(SIMSAdvFinding_ds.queryBuildDataSource(), this.queryBuildDataSource(), element.args());
         }
 
 ]]></Source>
@@ -340,6 +591,24 @@ public class SIMSAdvFindings extends FormRun
 			</DataSource>
 		</DataSources>
 		<DataControls xmlns="">
+<Control>
+<Name>RulesButton</Name>
+<Type>MenuFunctionButton</Type>
+<Methods>
+<Method>
+<Name>clicked</Name>
+<Source><![CDATA[
+        /// <summary>
+        /// Opens all rules; a passed finding would limit the page to its rule.
+        /// </summary>
+        public void clicked()
+        {
+            new MenuFunction(menuItemDisplayStr(SIMSAdvRules), MenuItemType::Display).run(new Args());
+        }
+]]></Source>
+</Method>
+</Methods>
+</Control>
 			<Control>
 				<Name>ShowFilter</Name>
 				<Type>ComboBox</Type>
@@ -361,6 +630,31 @@ public class SIMSAdvFindings extends FormRun
 				</Methods>
 			</Control>
 			<Control>
+				<Name>VerifyTabVerify_ActedNote</Name>
+				<Type>String</Type>
+				<Methods>
+					<Method>
+						<Name>modified</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Saves the note through the class of the Mark as done privilege and rereads the finding.
+        /// </summary>
+        /// <returns>The result of the base method.</returns>
+        public boolean modified()
+        {
+            boolean ret = super();
+
+            SIMSAdvFindingMarkActed::saveNote(SIMSAdvFinding.RecId, this.text());
+            SIMSAdvFinding_ds.reread();
+
+            return ret;
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+			<Control>
 				<Name>RelatedPageButton</Name>
 				<Type>MenuFunctionButton</Type>
 				<Methods>
@@ -368,7 +662,7 @@ public class SIMSAdvFindings extends FormRun
 						<Name>clicked</Name>
 						<Source><![CDATA[
         /// <summary>
-        /// Opens the page of the module with the record of the object of the finding.
+        /// Opens the page of the module on the object of the finding, or warns that the object was not found.
         /// </summary>
         public void clicked()
         {
@@ -376,7 +670,7 @@ public class SIMSAdvFindings extends FormRun
 
             if (relatedLink && module)
             {
-                relatedLink.open(module.relatedRecord(SIMSAdvFinding));
+                relatedLink.openRecord(module.relatedRecord(SIMSAdvFinding), SIMSAdvFinding.listTitleText());
             }
         }
 
@@ -448,6 +742,15 @@ public class SIMSAdvFindings extends FormRun
 				</AxFormDataSourceField>
 				<AxFormDataSourceField>
 					<DataField>ClosedDateTime</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ActedDateTime</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ActedBy</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>ActedNote</DataField>
 				</AxFormDataSourceField>
 					<AxFormDataSourceField>
 						<DataField>CountedOnCard</DataField>
@@ -577,6 +880,7 @@ public class SIMSAdvFindings extends FormRun
 							<AxFormControl xmlns=""
 								i:type="AxFormMenuFunctionButtonControl">
 								<Name>DismissButton</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
 								<Type>MenuFunctionButton</Type>
 								<FormControlExtension
 									i:nil="true" />
@@ -585,6 +889,31 @@ public class SIMSAdvFindings extends FormRun
 								<MenuItemType>Action</MenuItemType>
 								<NeedsRecord>Yes</NeedsRecord>
 								<Text>@SIMSAdvisor:ButtonDismiss</Text>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>MarkActedButton</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataSource>SIMSAdvFinding</DataSource>
+								<MenuItemName>SIMSAdvFindingMarkActed</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+								<MultiSelect>Yes</MultiSelect>
+								<NeedsRecord>Yes</NeedsRecord>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>ClearActedButton</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataSource>SIMSAdvFinding</DataSource>
+								<MenuItemName>SIMSAdvFindingClearActed</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+								<NeedsRecord>Yes</NeedsRecord>
 							</AxFormControl>
 						</Controls>
 						<Caption>@SIMSAdvisor:GroupDecide</Caption>
@@ -680,6 +1009,7 @@ public class SIMSAdvFindings extends FormRun
 								<Name>LastCheckedText</Name>
 								<AllowEdit>No</AllowEdit>
 								<AutoDeclaration>Yes</AutoDeclaration>
+								<HeightMode>SizeToContent</HeightMode>
 								<Type>String</Type>
 								<FormControlExtension
 									i:nil="true" />
@@ -698,7 +1028,7 @@ public class SIMSAdvFindings extends FormRun
 						<Name>Grid</Name>
 						<AllowEdit>No</AllowEdit>
 						<Type>Grid</Type>
-						<WidthMode>SizeToContent</WidthMode>
+						<WidthMode>SizeToAvailable</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<Controls>
@@ -706,26 +1036,22 @@ public class SIMSAdvFindings extends FormRun
 								i:type="AxFormStringControl">
 								<Name>Grid_titleText</Name>
 								<Type>String</Type>
+								<Width>200</Width>
+								<WidthMode>SizeToAvailable</WidthMode>
 								<FormControlExtension
 									i:nil="true" />
-								<DataMethod>titleText</DataMethod>
-								<DataSource>SIMSAdvRule</DataSource>
-								<Label>@SIMSAdvisor:ColumnTitle</Label>
-							<MultiLine>Yes</MultiLine>
-							</AxFormControl>
-							<AxFormControl xmlns=""
-								i:type="AxFormStringControl">
-								<Name>Grid_ObjectCaption</Name>
-								<Type>String</Type>
-								<FormControlExtension
-									i:nil="true" />
-								<DataField>ObjectCaption</DataField>
+								<DataMethod>listTitleText</DataMethod>
 								<DataSource>SIMSAdvFinding</DataSource>
+								<Label>@SIMSAdvisor:ColumnTitle</Label>
+								<MultiLine>Yes</MultiLine>
 							</AxFormControl>
 							<AxFormControl xmlns=""
 								i:type="AxFormComboBoxControl">
 								<Name>Grid_State</Name>
+								<Skip>Yes</Skip>
 								<Type>ComboBox</Type>
+<Width>110</Width>
+<WidthMode>Manual</WidthMode>
 								<FormControlExtension
 									i:nil="true" />
 								<DataField>State</DataField>
@@ -734,7 +1060,10 @@ public class SIMSAdvFindings extends FormRun
 								<AxFormControl xmlns=""
 									i:type="AxFormStringControl">
 									<Name>Grid_effectText</Name>
+									<Skip>Yes</Skip>
 									<Type>String</Type>
+<Width>110</Width>
+<WidthMode>Manual</WidthMode>
 									<FormControlExtension
 										i:nil="true" />
 									<DataMethod>effectText</DataMethod>
@@ -744,18 +1073,19 @@ public class SIMSAdvFindings extends FormRun
 							<AxFormControl xmlns=""
 								i:type="AxFormComboBoxControl">
 								<Name>Grid_OwnerRole</Name>
+								<Skip>Yes</Skip>
 								<Type>ComboBox</Type>
+<Width>120</Width>
+<WidthMode>Manual</WidthMode>
 								<FormControlExtension
 									i:nil="true" />
 								<DataField>OwnerRole</DataField>
 								<DataSource>SIMSAdvFinding</DataSource>
-								<DisplayLength>20</DisplayLength>
-								<DisplayLengthMode>Fixed</DisplayLengthMode>
-							</AxFormControl>
+																							</AxFormControl>
 						</Controls>
 						<DataSource>SIMSAdvFinding</DataSource>
 						<GridLinesStyle>Vertical</GridLinesStyle>
-						<MultiSelect>No</MultiSelect>
+						<MultiSelect>Yes</MultiSelect>
 						<ShowRowLabels>No</ShowRowLabels>
 						<Style>List</Style>
 					</AxFormControl>
@@ -764,30 +1094,29 @@ public class SIMSAdvFindings extends FormRun
 				<Style>SidePanel</Style>
 			</AxFormControl>
 			<AxFormControl xmlns=""
+	i:type="AxFormStaticTextControl">
+	<Name>EmptyLine</Name>
+	<AutoDeclaration>Yes</AutoDeclaration>
+	<Type>StaticText</Type>
+	<Visible>No</Visible>
+	<WidthMode>SizeToAvailable</WidthMode>
+	<FormControlExtension
+		i:nil="true" />
+	<Text>@SIMSAdvisor:NoFindingsInList</Text>
+</AxFormControl>
+			<AxFormControl xmlns=""
 				i:type="AxFormGroupControl">
 				<Name>DetailsHeader</Name>
-				<Pattern>FieldsFieldGroups</Pattern>
-				<PatternVersion>1.1</PatternVersion>
-				<Type>Group</Type>
+			<AutoDeclaration>Yes</AutoDeclaration>
+												<Type>Group</Type>
 				<WidthMode>SizeToAvailable</WidthMode>
 				<FormControlExtension
 					i:nil="true" />
 				<Controls>
 					<AxFormControl xmlns=""
-						i:type="AxFormStringControl">
-						<Name>DetailsHeader_titleText</Name>
-						<Type>String</Type>
-						<FormControlExtension
-							i:nil="true" />
-						<DataMethod>titleText</DataMethod>
-						<DataSource>SIMSAdvRule</DataSource>
-						<Label>@SIMSAdvisor:ColumnTitle</Label>
-							<MultiLine>Yes</MultiLine>
-					</AxFormControl>
-					<AxFormControl xmlns=""
 						i:type="AxFormComboBoxControl">
 						<Name>DetailsHeader_State</Name>
-						<Type>ComboBox</Type>
+						<Type>ComboBox</Type><Width>150</Width><WidthMode>Manual</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>State</DataField>
@@ -797,6 +1126,7 @@ public class SIMSAdvFindings extends FormRun
 							i:type="AxFormStringControl">
 							<Name>DetailsHeader_effectText</Name>
 							<Type>String</Type>
+							<WidthMode>SizeToContent</WidthMode>
 							<FormControlExtension
 								i:nil="true" />
 							<DataMethod>effectText</DataMethod>
@@ -806,21 +1136,32 @@ public class SIMSAdvFindings extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormComboBoxControl">
 						<Name>DetailsHeader_OwnerRole</Name>
-						<Type>ComboBox</Type>
+						<Type>ComboBox</Type><Width>150</Width><WidthMode>Manual</WidthMode>
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>OwnerRole</DataField>
 						<DataSource>SIMSAdvFinding</DataSource>
-						<DisplayLength>20</DisplayLength>
-						<DisplayLengthMode>Fixed</DisplayLengthMode>
+						
+						
 					</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormStringControl">
+							<Name>DetailsHeader_RuleId</Name>
+							<Type>String</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<DataField>RuleId</DataField>
+							<DataSource>SIMSAdvFinding</DataSource>
+							<Label>@SIMSAdvisor:ColumnRule</Label>
+						</AxFormControl>
 				</Controls>
-				<ColumnsMode>Fill</ColumnsMode>
+				<ArrangeMethod>HorizontalLeft</ArrangeMethod>
 				<FrameType>None</FrameType>
 			</AxFormControl>
 			<AxFormControl xmlns=""
 				i:type="AxFormTabControl">
 				<Name>Tab</Name>
+				<AutoDeclaration>Yes</AutoDeclaration>
 				<Type>Tab</Type>
 				<FormControlExtension
 					i:nil="true" />
@@ -828,8 +1169,6 @@ public class SIMSAdvFindings extends FormRun
 					<AxFormControl xmlns=""
 						i:type="AxFormTabPageControl">
 						<Name>WhyTab</Name>
-						<Pattern>FieldsFieldGroups</Pattern>
-						<PatternVersion>1.1</PatternVersion>
 						<Type>TabPage</Type>
 						<FormControlExtension
 							i:nil="true" />
@@ -837,7 +1176,7 @@ public class SIMSAdvFindings extends FormRun
 							<AxFormControl xmlns=""
 								i:type="AxFormGroupControl">
 								<Name>WhyTabCause</Name>
-								<Type>Group</Type>
+								<Type>Group</Type><WidthMode>SizeToAvailable</WidthMode>
 								<FormControlExtension
 									i:nil="true" />
 								<Controls>
@@ -845,10 +1184,13 @@ public class SIMSAdvFindings extends FormRun
 										i:type="AxFormStringControl">
 										<Name>WhyTabCause_causeText</Name>
 										<Type>String</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
 										<FormControlExtension
 											i:nil="true" />
 										<DataMethod>causeText</DataMethod>
 										<DataSource>SIMSAdvRule</DataSource>
+										<DisplayHeight>3</DisplayHeight>
+										<DisplayHeightMode>Fixed</DisplayHeightMode>
 										<Label>@SIMSAdvisor:ColumnCause</Label>
 										<MultiLine>Yes</MultiLine>
 									</AxFormControl>
@@ -856,27 +1198,30 @@ public class SIMSAdvFindings extends FormRun
 										i:type="AxFormStringControl">
 										<Name>WhyTabCause_evidence</Name>
 										<Type>String</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
 										<FormControlExtension
 											i:nil="true" />
 										<DataMethod>evidence</DataMethod>
 										<DataSource>SIMSAdvFinding</DataSource>
+										<DisplayHeight>3</DisplayHeight>
+										<DisplayHeightMode>Fixed</DisplayHeightMode>
 										<Label>@SIMSAdvisor:ColumnEvidence</Label>
 										<MultiLine>Yes</MultiLine>
 									</AxFormControl>
 								</Controls>
-								<Breakable>No</Breakable>
+								<ArrangeMethod>Vertical</ArrangeMethod><Breakable>No</Breakable>
 							</AxFormControl>
 							<AxFormControl xmlns=""
 								i:type="AxFormGroupControl">
 								<Name>WhyTabObject</Name>
-								<Type>Group</Type>
+								<Type>Group</Type><WidthMode>SizeToAvailable</WidthMode>
 								<FormControlExtension
 									i:nil="true" />
 								<Controls>
 							<AxFormControl xmlns=""
 								i:type="AxFormStringControl">
 								<Name>WhyTabObject_ObjectCaption</Name>
-								<Type>String</Type>
+								<Type>String</Type><WidthMode>SizeToAvailable</WidthMode>
 								<FormControlExtension
 									i:nil="true" />
 								<DataField>ObjectCaption</DataField>
@@ -896,71 +1241,14 @@ public class SIMSAdvFindings extends FormRun
 								<Breakable>No</Breakable>
 								<Caption>@SIMSAdvisor:GroupObject</Caption>
 							</AxFormControl>
-							<AxFormControl xmlns=""
-								i:type="AxFormGroupControl">
-								<Name>WhyTabHistory</Name>
-								<Type>Group</Type>
-								<FormControlExtension
-									i:nil="true" />
-								<Controls>
-									<AxFormControl xmlns=""
-										i:type="AxFormComboBoxControl">
-										<Name>WhyTabHistory_Module</Name>
-										<Type>ComboBox</Type>
-										<FormControlExtension
-											i:nil="true" />
-										<DataField>Module</DataField>
-										<DataSource>SIMSAdvFinding</DataSource>
-									</AxFormControl>
-									<AxFormControl xmlns=""
-										i:type="AxFormComboBoxControl">
-										<Name>WhyTabHistory_Family</Name>
-										<Type>ComboBox</Type>
-										<FormControlExtension
-											i:nil="true" />
-										<DataField>Family</DataField>
-										<DataSource>SIMSAdvFinding</DataSource>
-									</AxFormControl>
-									<AxFormControl xmlns=""
-										i:type="AxFormDateTimeControl">
-										<Name>WhyTabHistory_FirstFoundDateTime</Name>
-										<Type>DateTime</Type>
-										<FormControlExtension
-											i:nil="true" />
-										<DataField>FirstFoundDateTime</DataField>
-										<DataSource>SIMSAdvFinding</DataSource>
-									</AxFormControl>
-									<AxFormControl xmlns=""
-										i:type="AxFormDateTimeControl">
-										<Name>WhyTabHistory_LastSeenDateTime</Name>
-										<Type>DateTime</Type>
-										<FormControlExtension
-											i:nil="true" />
-										<DataField>LastSeenDateTime</DataField>
-										<DataSource>SIMSAdvFinding</DataSource>
-									</AxFormControl>
-									<AxFormControl xmlns=""
-										i:type="AxFormIntegerControl">
-										<Name>WhyTabHistory_CheckCount</Name>
-										<Type>Integer</Type>
-										<FormControlExtension
-											i:nil="true" />
-										<DataField>CheckCount</DataField>
-										<DataSource>SIMSAdvFinding</DataSource>
-									</AxFormControl>
-								</Controls>
-								<Breakable>No</Breakable>
-								<Caption>@SIMSAdvisor:GroupHistory</Caption>
-							</AxFormControl>
 						</Controls>
-						<ColumnsMode>Fill</ColumnsMode>
+						
 						<Caption>@SIMSAdvisor:TabWhy</Caption>
+						<FastTabExpanded>Yes</FastTabExpanded>
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormTabPageControl">
 						<Name>WhatToDoTab</Name>
-						<Pattern>FieldsFieldGroups</Pattern>
-						<PatternVersion>1.1</PatternVersion>
 						<Type>TabPage</Type>
 						<FormControlExtension
 							i:nil="true" />
@@ -968,7 +1256,7 @@ public class SIMSAdvFindings extends FormRun
 							<AxFormControl xmlns=""
 								i:type="AxFormGroupControl">
 								<Name>WhatToDoTabAction</Name>
-								<Type>Group</Type>
+								<Type>Group</Type><WidthMode>SizeToAvailable</WidthMode>
 								<FormControlExtension
 									i:nil="true" />
 								<Controls>
@@ -976,17 +1264,22 @@ public class SIMSAdvFindings extends FormRun
 										i:type="AxFormStringControl">
 										<Name>WhatToDoTabAction_actionText</Name>
 										<Type>String</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
 										<FormControlExtension
 											i:nil="true" />
-										<DataMethod>actionText</DataMethod>
-										<DataSource>SIMSAdvRule</DataSource>
+										<DataMethod>adviceText</DataMethod>
+										<DataSource>SIMSAdvFinding</DataSource>
+										<DisplayHeight>3</DisplayHeight>
+										<DisplayHeightMode>Fixed</DisplayHeightMode>
 										<Label>@SIMSAdvisor:ColumnAction</Label>
 										<MultiLine>Yes</MultiLine>
 									</AxFormControl>
 									<AxFormControl xmlns=""
 										i:type="AxFormStringControl">
 										<Name>WhatToDoTabAction_whereText</Name>
+										<HeightMode>SizeToContent</HeightMode>
 										<Type>String</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
 										<FormControlExtension
 											i:nil="true" />
 										<DataMethod>whereText</DataMethod>
@@ -997,7 +1290,9 @@ public class SIMSAdvFindings extends FormRun
 									<AxFormControl xmlns=""
 										i:type="AxFormStringControl">
 										<Name>WhatToDoTabAction_riskText</Name>
+										<HeightMode>SizeToContent</HeightMode>
 										<Type>String</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
 										<FormControlExtension
 											i:nil="true" />
 										<DataMethod>riskText</DataMethod>
@@ -1009,7 +1304,9 @@ public class SIMSAdvFindings extends FormRun
 											i:type="AxFormStringControl">
 											<Name>WhatToDoTabAction_moneyText</Name>
 											<AutoDeclaration>Yes</AutoDeclaration>
+											<HeightMode>SizeToContent</HeightMode>
 											<Type>String</Type>
+											<WidthMode>SizeToAvailable</WidthMode>
 											<FormControlExtension
 												i:nil="true" />
 											<DataMethod>moneyText</DataMethod>
@@ -1018,17 +1315,16 @@ public class SIMSAdvFindings extends FormRun
 											<MultiLine>Yes</MultiLine>
 										</AxFormControl>
 								</Controls>
-								<Breakable>No</Breakable>
+								<ArrangeMethod>Vertical</ArrangeMethod><Breakable>No</Breakable>
 							</AxFormControl>
 						</Controls>
-						<ColumnsMode>Fill</ColumnsMode>
+						
 						<Caption>@SIMSAdvisor:TabWhatToDo</Caption>
+						<FastTabExpanded>Yes</FastTabExpanded>
 					</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormTabPageControl">
 						<Name>VerifyTab</Name>
-						<Pattern>FieldsFieldGroups</Pattern>
-						<PatternVersion>1.1</PatternVersion>
 						<Type>TabPage</Type>
 						<FormControlExtension
 							i:nil="true" />
@@ -1036,19 +1332,75 @@ public class SIMSAdvFindings extends FormRun
 							<AxFormControl xmlns=""
 								i:type="AxFormGroupControl">
 								<Name>VerifyTabVerify</Name>
-								<Type>Group</Type>
+								<Type>Group</Type><WidthMode>SizeToAvailable</WidthMode>
 								<FormControlExtension
 									i:nil="true" />
 								<Controls>
 									<AxFormControl xmlns=""
 										i:type="AxFormStringControl">
 										<Name>VerifyTabVerify_verifyText</Name>
+										<HeightMode>SizeToContent</HeightMode>
 										<Type>String</Type>
+										<WidthMode>SizeToAvailable</WidthMode>
 										<FormControlExtension
 											i:nil="true" />
 										<DataMethod>verifyText</DataMethod>
 										<DataSource>SIMSAdvRule</DataSource>
 										<Label>@SIMSAdvisor:ColumnVerify</Label>
+										<MultiLine>Yes</MultiLine>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormDateTimeControl">
+										<Name>VerifyTabVerify_ActedDateTime</Name>
+										<AutoDeclaration>Yes</AutoDeclaration>
+										<Type>DateTime</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>ActedDateTime</DataField>
+										<DataSource>SIMSAdvFinding</DataSource>
+										<Label>@SIMSAdvisor:FieldActedDateTimeYourTimeZone</Label>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>VerifyTabVerify_ActedBy</Name>
+										<AutoDeclaration>Yes</AutoDeclaration>
+										<Type>String</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>ActedBy</DataField>
+										<DataSource>SIMSAdvFinding</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>VerifyTabVerify_ActedNote</Name>
+										<AutoDeclaration>Yes</AutoDeclaration>
+										<HelpText>@SIMSAdvisor:FieldActedNoteHelp</HelpText>
+										<Type>String</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<ExtendedDataType>Description255</ExtendedDataType>
+										<Label>@SIMSAdvisor:FieldActedNote</Label>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>VerifyTabVerify_stillFoundNote</Name>
+										<AutoDeclaration>Yes</AutoDeclaration>
+										<Type>String</Type><WidthMode>SizeToAvailable</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<DataMethod>stillFoundNote</DataMethod>
+										<DataSource>SIMSAdvFinding</DataSource>
+										<Label>@SIMSAdvisor:ColumnStillFound</Label>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
+										<Name>VerifyTabVerify_sourceNote</Name>
+										<Type>String</Type><WidthMode>SizeToAvailable</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<DataMethod>sourceNote</DataMethod>
+										<DataSource>SIMSAdvFinding</DataSource>
+										<Label>@SIMSAdvisor:ColumnSources</Label>
 										<MultiLine>Yes</MultiLine>
 									</AxFormControl>
 									<AxFormControl xmlns=""
@@ -1070,11 +1422,13 @@ public class SIMSAdvFindings extends FormRun
 											i:nil="true" />
 										<DataField>ClosedDateTime</DataField>
 										<DataSource>SIMSAdvFinding</DataSource>
+										<Label>@SIMSAdvisor:FieldClosedDateTimeYourTimeZone</Label>
 									</AxFormControl>
 										<AxFormControl xmlns=""
 											i:type="AxFormStringControl">
 											<Name>VerifyTabVerify_closedNote</Name>
 											<AutoDeclaration>Yes</AutoDeclaration>
+											<HeightMode>SizeToContent</HeightMode>
 											<Type>String</Type>
 											<FormControlExtension
 												i:nil="true" />
@@ -1102,6 +1456,7 @@ public class SIMSAdvFindings extends FormRun
 											i:nil="true" />
 										<DataField>ConfirmedDateTime</DataField>
 										<DataSource>SIMSAdvConfirmation</DataSource>
+										<Label>@SIMSAdvisor:FieldConfirmedDateTimeYourTimeZone</Label>
 									</AxFormControl>
 									<AxFormControl xmlns=""
 										i:type="AxFormRealControl">
@@ -1144,14 +1499,84 @@ public class SIMSAdvFindings extends FormRun
 								<Caption>@SIMSAdvisor:GroupConfirmation</Caption>
 							</AxFormControl>
 						</Controls>
-						<ColumnsMode>Fill</ColumnsMode>
 						<Caption>@SIMSAdvisor:ColumnVerify</Caption>
 					</AxFormControl>
+						<AxFormControl xmlns=""
+							i:type="AxFormTabPageControl">
+							<Name>HistoryTab</Name>
+							<Pattern>FieldsFieldGroups</Pattern>
+							<PatternVersion>1.1</PatternVersion>
+							<Type>TabPage</Type>
+							<FormControlExtension
+								i:nil="true" />
+							<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormGroupControl">
+								<Name>WhyTabHistory</Name>
+								<Type>Group</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormComboBoxControl">
+										<Name>WhyTabHistory_Module</Name>
+										<Type>ComboBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>Module</DataField>
+										<DataSource>SIMSAdvFinding</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormComboBoxControl">
+										<Name>WhyTabHistory_Family</Name>
+										<Type>ComboBox</Type>
+										<Width>-1</Width>
+										<WidthMode>SizeToContent</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>Family</DataField>
+										<DataSource>SIMSAdvFinding</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormDateTimeControl">
+										<Name>WhyTabHistory_FirstFoundDateTime</Name>
+										<Type>DateTime</Type><Width>-1</Width>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>FirstFoundDateTime</DataField>
+										<DataSource>SIMSAdvFinding</DataSource>
+										<Label>@SIMSAdvisor:FieldFirstFoundYourTimeZone</Label>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormDateTimeControl">
+										<Name>WhyTabHistory_LastSeenDateTime</Name>
+										<Type>DateTime</Type><Width>-1</Width>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>LastSeenDateTime</DataField>
+										<DataSource>SIMSAdvFinding</DataSource>
+										<Label>@SIMSAdvisor:FieldLastSeenYourTimeZone</Label>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormIntegerControl">
+										<Name>WhyTabHistory_CheckCount</Name>
+										<Type>Integer</Type>
+										<Width>-1</Width>
+										<WidthMode>SizeToContent</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>CheckCount</DataField>
+										<DataSource>SIMSAdvFinding</DataSource>
+									</AxFormControl>
+								</Controls>
+							</AxFormControl>
+						</Controls>
+						<ColumnsMode>Fill</ColumnsMode>
+						<Caption>@SIMSAdvisor:GroupHistory</Caption>
+						</AxFormControl>
 					<AxFormControl xmlns=""
 						i:type="AxFormTabPageControl">
 						<Name>SafeguardsTab</Name>
-						<Pattern>FieldsFieldGroups</Pattern>
-						<PatternVersion>1.1</PatternVersion>
 						<Type>TabPage</Type>
 						<FormControlExtension
 							i:nil="true" />
@@ -1159,14 +1584,16 @@ public class SIMSAdvFindings extends FormRun
 							<AxFormControl xmlns=""
 								i:type="AxFormGroupControl">
 								<Name>SafeguardsTabSafeguards</Name>
-								<Type>Group</Type>
+								<Type>Group</Type><WidthMode>SizeToAvailable</WidthMode>
 								<FormControlExtension
 									i:nil="true" />
 								<Controls>
 									<AxFormControl xmlns=""
 										i:type="AxFormStringControl">
 										<Name>SafeguardsTabSafeguards_safeguardText</Name>
+										<HeightMode>SizeToContent</HeightMode>
 										<Type>String</Type>
+										<WidthMode>SizeToContent</WidthMode>
 										<FormControlExtension
 											i:nil="true" />
 										<DataMethod>safeguardText</DataMethod>
@@ -1183,24 +1610,26 @@ public class SIMSAdvFindings extends FormRun
 										<DataField>Confidence</DataField>
 										<DataSource>SIMSAdvFinding</DataSource>
 									</AxFormControl>
-									<AxFormControl xmlns=""
-										i:type="AxFormCheckBoxControl">
-										<Name>SafeguardsTabSafeguards_HasLocalEvidence</Name>
-										<Type>CheckBox</Type>
-										<FormControlExtension
-											i:nil="true" />
-										<DataField>HasLocalEvidence</DataField>
-										<DataSource>SIMSAdvFinding</DataSource>
-									</AxFormControl>
-										<AxFormControl xmlns=""
-											i:type="AxFormCheckBoxControl">
-											<Name>SafeguardsTabSafeguards_CountedOnCard</Name>
-											<Type>CheckBox</Type>
-											<FormControlExtension
-												i:nil="true" />
-											<DataField>CountedOnCard</DataField>
-											<DataSource>SIMSAdvFinding</DataSource>
-										</AxFormControl>
+								<AxFormControl xmlns=""
+									i:type="AxFormStringControl">
+									<Name>SafeguardsTabSafeguards_HasLocalEvidence</Name>
+									<Type>String</Type>
+									<FormControlExtension
+										i:nil="true" />
+									<DataMethod>hasLocalEvidenceText</DataMethod>
+									<DataSource>SIMSAdvFinding</DataSource>
+									<Label>@SIMSAdvisor:FieldHasLocalEvidence</Label>
+								</AxFormControl>
+								<AxFormControl xmlns=""
+									i:type="AxFormStringControl">
+									<Name>SafeguardsTabSafeguards_CountedOnCard</Name>
+									<Type>String</Type>
+									<FormControlExtension
+										i:nil="true" />
+									<DataMethod>countedOnCardText</DataMethod>
+									<DataSource>SIMSAdvFinding</DataSource>
+									<Label>@SIMSAdvisor:FieldCountedOnCard</Label>
+								</AxFormControl>
 								</Controls>
 								<Breakable>No</Breakable>
 							</AxFormControl>

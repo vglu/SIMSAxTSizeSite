@@ -11,7 +11,106 @@ public class SIMSTSizeSnapshotAsOfTmp extends common
 {
 }
 ]]></Declaration>
-		<Methods />
+		<Methods>
+			<Method>
+				<Name>dataSizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the data size in gigabytes.
+    /// </summary>
+    /// <returns>The value of the column.</returns>
+    public display SIMSTSizeSizeGb dataSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(this.DataSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>indexSizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the index size in gigabytes.
+    /// </summary>
+    /// <returns>The value of the column.</returns>
+    public display SIMSTSizeSizeGb indexSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(this.IndexSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>totalSizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the total size in gigabytes.
+    /// </summary>
+    /// <returns>The value of the column.</returns>
+    public display SIMSTSizeSizeGb totalSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(this.TotalSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>previousTotalSizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the previous total size in gigabytes.
+    /// </summary>
+    /// <returns>The value of the column.</returns>
+    public display SIMSTSizeSizeGb previousTotalSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(this.PreviousTotalSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>changeSizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the change of the total size in gigabytes.
+    /// </summary>
+    /// <returns>The value of the column.</returns>
+    public display SIMSTSizeSizeChangeGb changeSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::changeGigabytes(this.ChangeSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>measuredDate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the day of the measurement in the calendar time zone.
+    /// </summary>
+    /// <returns>The value of the column.</returns>
+    public display TransDate measuredDate()
+    {
+        return DateTimeUtil::date(DateTimeUtil::applyTimeZoneOffset(this.SnapshotDateTime, SIMSTSizeDailyInterpolation::calendarTimeZone()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>recordCountReal</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the record count as a number that a page formats with the thousands separator.
+    /// </summary>
+    /// <returns>The number of rows at the measurement.</returns>
+    public display SIMSTSizeRecordCountDisplay recordCountReal()
+    {
+        return this.RecordCount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
 	</SourceCode>
 	<Label>@SIMSTSize:TableSnapshotAsOfTmp</Label>
 	<TitleField1>TableName</TitleField1>

@@ -55,6 +55,7 @@ public class SIMSTSizeTable extends common
         this.RecordCount = _tmpList.RecordCount;
         this.TotalSize  = _tmpList.TotalSize;
         this.DataSize   = _tmpList.DataSize;
+        this.IndexSize  = _tmpList.IndexSize;
         this.SchemaName     = _tmpList.SchemaName;
     }
 
@@ -121,6 +122,34 @@ public class SIMSTSizeTable extends common
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>totalSizeText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the size of the table with its unit, in megabytes for a small table.
+    /// </summary>
+    /// <returns>The text of the size.</returns>
+    public display Description totalSizeText()
+    {
+        return SIMSTSizeWorkspaceFacts::sizeText(this.TotalSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dataSizeText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the data of the table, without the indexes, with its unit, in megabytes for a small table.
+    /// </summary>
+    /// <returns>The text of the size.</returns>
+    public display Description dataSizeText()
+    {
+        return SIMSTSizeWorkspaceFacts::sizeText(this.DataSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>recordCountReal</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -161,6 +190,27 @@ public class SIMSTSizeTable extends common
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>axTableGroupText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the application table group as words, for example Transaction line.
+    /// </summary>
+    /// <returns>The text of the group; for a table that is not in the application, why its copy class is unknown.</returns>
+    public display str axTableGroupText()
+    {
+        if (!tableName2Id(this.TableName))
+        {
+            return "@SIMSTSize:CopyReadinessNotInApplication";
+        }
+
+        str words = System.Text.RegularExpressions.Regex::Replace(enum2Symbol(enumNum(TableGroup), this.AxTableGroup), '(?<=[a-z])(?=[A-Z])', ' ');
+
+        return strUpr(subStr(words, 1, 1)) + strLwr(subStr(words, 2, strLen(words)));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>dataSizeGb</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -170,6 +220,20 @@ public class SIMSTSizeTable extends common
     public display SIMSTSizeSizeGb dataSizeGb()
     {
         return SIMSTSizeWorkspaceFacts::gigabytes(this.DataSize);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>indexSizeGb</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the indexes of the table in gigabytes.
+    /// </summary>
+    /// <returns>The size in gigabytes.</returns>
+    public display SIMSTSizeSizeGb indexSizeGb()
+    {
+        return SIMSTSizeWorkspaceFacts::gigabytes(this.IndexSize);
     }
 
 ]]></Source>
@@ -312,7 +376,7 @@ public class SIMSTSizeTable extends common
 			i:type="AxTableFieldReal">
 			<Name>DatabaseShare</Name>
 			<AllowEdit>No</AllowEdit>
-			<ExtendedDataType>Percent</ExtendedDataType>
+			<ExtendedDataType>SIMSTSizeSharePercent</ExtendedDataType>
 			<HelpText>@SIMSTSize:FieldDatabaseShareHelp</HelpText>
 			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
 			<Label>@SIMSTSize:FieldDatabaseShare</Label>
@@ -380,6 +444,15 @@ public class SIMSTSizeTable extends common
 			<HelpText>@SIMSTSize:FieldDataSizeHelp</HelpText>
 			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
 			<Label>@SIMSTSize:FieldDataSize</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldReal">
+			<Name>IndexSize</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>SIMSTSizeSizeMB</ExtendedDataType>
+			<HelpText>@SIMSTSize:FieldIndexSizeHelp</HelpText>
+			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
+			<Label>@SIMSTSize:FieldIndexSize</Label>
 		</AxTableField>
 	</Fields>
 	<FullTextIndexes />

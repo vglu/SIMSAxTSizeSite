@@ -4,7 +4,7 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Finds large tables of other vendors whose table group a copy without transactions does not empty.
+/// Finds large tables not published by Microsoft whose table group a copy without transactions does not empty.
 /// </summary>
 [SIMSAdvEvaluatorAttribute('CopyKeepsTable')]
 public final class SIMSTSizeAdvCopyKeepsTableEvaluator extends SIMSAdvEvaluator
@@ -143,6 +143,19 @@ public final class SIMSTSizeAdvCopyKeepsTableEvaluator extends SIMSAdvEvaluator
 
 ]]></Source>
 			</Method>
+<Method>
+<Name>measureUnitText</Name>
+<Source><![CDATA[
+    /// <summary>
+    /// Returns gigabytes, the unit of the measured size and of its threshold.
+    /// </summary>
+    /// <returns>The unit.</returns>
+    public str measureUnitText()
+    {
+        return "@SIMSAdvisor:EnumUnitGB";
+    }
+]]></Source>
+</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

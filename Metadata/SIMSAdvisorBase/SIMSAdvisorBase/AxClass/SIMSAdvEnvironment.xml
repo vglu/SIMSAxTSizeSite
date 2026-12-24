@@ -4,7 +4,7 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Tells whether the environment is managed by Microsoft: its database is an Azure SQL Database.
+/// Reads facts of the environment: whether Microsoft manages it and when its database was created.
 /// </summary>
 public final class SIMSAdvEnvironment
 {
@@ -89,6 +89,51 @@ public final class SIMSAdvEnvironment
         }
 
         return edition;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>databaseCreatedDateTime</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the creation moment of the current database; a copy of another environment has a new one.
+    /// </summary>
+    /// <returns>The moment; empty when it cannot be read.</returns>
+    public static utcdatetime databaseCreatedDateTime()
+    {
+        System.Exception readException;
+        Connection connection;
+        Statement statement;
+        ResultSet resultSet;
+        utcdatetime created;
+
+        try
+        {
+            connection = new Connection();
+            statement = connection.createStatement();
+            resultSet = statement.executeQueryWithParameters(
+                'SELECT DATEDIFF_BIG(SECOND, CAST(\'1900-01-01\' AS DATETIME2), d.create_date) FROM sys.databases d WHERE d.database_id = DB_ID()',
+                SqlParams::create());
+
+            if (resultSet.next())
+            {
+                created = DateTimeUtil::addSeconds(DateTimeUtil::newDateTime(1\1\1900, 0), resultSet.getInt64(1));
+            }
+
+            resultSet.close();
+            statement.close();
+        }
+        catch (Exception::Error)
+        {
+            created = utcDateTimeNull();
+        }
+        catch (readException)
+        {
+            created = utcDateTimeNull();
+        }
+
+        return created;
     }
 
 ]]></Source>

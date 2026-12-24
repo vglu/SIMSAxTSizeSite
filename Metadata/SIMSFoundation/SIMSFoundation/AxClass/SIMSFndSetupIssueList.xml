@@ -4,13 +4,14 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// The setup issues of one model, at most fifty; later issues are dropped.
+/// The setup issues of one model and the checks that passed, at most fifty of each; later ones are dropped.
 /// </summary>
 public final class SIMSFndSetupIssueList
 {
     private const int MaxIssues = 50;
 
     private List issues;
+    private List passedChecks;
 }
 ]]></Declaration>
 		<Methods>
@@ -20,6 +21,7 @@ public final class SIMSFndSetupIssueList
     private void new()
     {
         issues = new List(Types::Class);
+        passedChecks = new List(Types::Class);
     }
 
 ]]></Source>
@@ -99,6 +101,38 @@ public final class SIMSFndSetupIssueList
     public void addWarning(SIMSFndSetupIssueCode _code, str _text, str _fixMenuItemName = '', MenuItemType _fixMenuItemType = MenuItemType::Display)
     {
         this.add(SIMSFndSetupIssue::construct(_code, SIMSFndSetupSeverityType::Warning, _text, _fixMenuItemName, _fixMenuItemType));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addPassed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a check that passed. It is not an issue and does not count as one.
+    /// </summary>
+    /// <param name = "_code">The code of the check</param>
+    /// <param name = "_text">The text, already formatted</param>
+    public void addPassed(SIMSFndSetupIssueCode _code, str _text)
+    {
+        if (passedChecks.elements() < MaxIssues)
+        {
+            passedChecks.addEnd(SIMSFndSetupIssue::construct(_code, SIMSFndSetupSeverityType::Ok, _text));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getPassedEnumerator</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns an enumerator of the checks that passed, as <c>SIMSFndSetupIssue</c> objects with the severity Ok.
+    /// </summary>
+    /// <returns>The enumerator.</returns>
+    public ListEnumerator getPassedEnumerator()
+    {
+        return passedChecks.getEnumerator();
     }
 
 ]]></Source>

@@ -10,7 +10,7 @@ public final class SIMSTSizeCopyRule
 {
     public const str SettingTruncatedGroups = 'TruncatedGroups';
 
-    private const str RuleId = 'SZ-23';
+    public const str RuleId = 'SZ-23';
 }
 ]]></Declaration>
 		<Methods>
