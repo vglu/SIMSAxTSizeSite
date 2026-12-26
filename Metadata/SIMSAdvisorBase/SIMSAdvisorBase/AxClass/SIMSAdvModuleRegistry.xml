@@ -54,6 +54,35 @@ public final class SIMSAdvModuleRegistry
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>ruleSources</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the rule sources that installed models export for a module; the classes are found once per session.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <returns>A list of <c>SIMSAdvIRuleSource</c> objects.</returns>
+    public static List ruleSources(SIMSAdvModuleType _module)
+    {
+        ListEnumerator sourceEnumerator = SIMSFndPluginRegistry::instances(classStr(SIMSAdvIRuleSource)).getEnumerator();
+        List moduleSources = new List(Types::Class);
+        SIMSAdvIRuleSource ruleSource;
+
+        while (sourceEnumerator.moveNext())
+        {
+            ruleSource = sourceEnumerator.current();
+
+            if (ruleSource.module() == _module)
+            {
+                moduleSources.addEnd(ruleSource);
+            }
+        }
+
+        return moduleSources;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>accessibleModules</Name>
 				<Source><![CDATA[
     /// <summary>

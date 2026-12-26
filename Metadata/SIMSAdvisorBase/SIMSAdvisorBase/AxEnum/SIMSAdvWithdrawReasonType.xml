@@ -38,5 +38,15 @@
 			<Label>@SIMSAdvisor:EnumWithdrawReasonNotMeasured</Label>
 			<Value>6</Value>
 		</AxEnumValue>
+		<AxEnumValue>
+			<Name>NotCovered</Name>
+			<Label>@SIMSAdvisor:EnumWithdrawReasonNotCovered</Label>
+			<Value>7</Value>
+		</AxEnumValue>
+		<AxEnumValue>
+			<Name>RuleChanged</Name>
+			<Label>@SIMSAdvisor:EnumWithdrawReasonRuleChanged</Label>
+			<Value>8</Value>
+		</AxEnumValue>
 	</EnumValues>
 </AxEnum>

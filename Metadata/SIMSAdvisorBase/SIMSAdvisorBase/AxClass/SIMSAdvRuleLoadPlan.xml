@@ -1,0 +1,216 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvRuleLoadPlan</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Holds what a load of advisor rules will do, one line for each rule, before anything is written.
+/// </summary>
+public final class SIMSAdvRuleLoadPlan
+{
+    private SIMSAdvModuleType module;
+    private SIMSAdvRuleLoadSource loadSource;
+    private Newtonsoft.Json.Linq.JArray rows;
+    private List lines;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+        lines = new List(Types::Class);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newFor</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates an empty plan.
+    /// </summary>
+    /// <param name = "_module">The module that owns the rules.</param>
+    /// <param name = "_loadSource">The source of the rules.</param>
+    /// <returns>The plan.</returns>
+    public static SIMSAdvRuleLoadPlan newFor(SIMSAdvModuleType _module, SIMSAdvRuleLoadSource _loadSource)
+    {
+        SIMSAdvRuleLoadPlan loadPlan = SIMSAdvRuleLoadPlan::newForSource(_loadSource);
+
+        loadPlan.module = _module;
+
+        return loadPlan;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newForSource</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates an empty plan whose module is read from the text.
+    /// </summary>
+    /// <param name = "_loadSource">The source of the rules.</param>
+    /// <returns>The plan.</returns>
+    internal static SIMSAdvRuleLoadPlan newForSource(SIMSAdvRuleLoadSource _loadSource)
+    {
+        SIMSAdvRuleLoadPlan loadPlan = new SIMSAdvRuleLoadPlan();
+
+        loadPlan.loadSource = _loadSource;
+
+        return loadPlan;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>module</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the module that owns the rules.
+    /// </summary>
+    /// <returns>The module.</returns>
+    public SIMSAdvModuleType module()
+    {
+        return module;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmModule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets/Sets the module that owns the rules.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    /// <returns>The module.</returns>
+    internal SIMSAdvModuleType parmModule(SIMSAdvModuleType _module = module)
+    {
+        module = _module;
+        return module;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>loadSource</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the source of the rules.
+    /// </summary>
+    /// <returns>The source.</returns>
+    public SIMSAdvRuleLoadSource loadSource()
+    {
+        return loadSource;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRows</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets/Sets the rule and setting rows of the text.
+    /// </summary>
+    /// <param name = "_rows">The rows.</param>
+    /// <returns>The rows; null when the text could not be read.</returns>
+    internal Newtonsoft.Json.Linq.JArray parmRows(Newtonsoft.Json.Linq.JArray _rows = rows)
+    {
+        rows = _rows;
+        return rows;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addLine</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a line.
+    /// </summary>
+    /// <param name = "_line">The line.</param>
+    internal void addLine(SIMSAdvRuleLoadLine _line)
+    {
+        lines.addEnd(_line);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>reject</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a rejected line.
+    /// </summary>
+    /// <param name = "_rowNo">The number of the row; 0 for the whole text.</param>
+    /// <param name = "_ruleId">The rule ID as the row has it.</param>
+    /// <param name = "_reason">The reason.</param>
+    internal void reject(int _rowNo, str _ruleId, str _reason)
+    {
+        this.addLine(SIMSAdvRuleLoadLine::newFor(_rowNo, _ruleId, SIMSAdvRuleLoadActionType::Rejected, _reason));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lines</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the lines in the order of the rows.
+    /// </summary>
+    /// <returns>A list of <c>SIMSAdvRuleLoadLine</c> objects.</returns>
+    public List lines()
+    {
+        return lines;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>countOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts the lines with an action.
+    /// </summary>
+    /// <param name = "_action">The action.</param>
+    /// <returns>The number of lines.</returns>
+    public int countOf(SIMSAdvRuleLoadActionType _action)
+    {
+        ListEnumerator lineEnumerator = lines.getEnumerator();
+        SIMSAdvRuleLoadLine line;
+        int lineCount;
+
+        while (lineEnumerator.moveNext())
+        {
+            line = lineEnumerator.current();
+
+            if (line.action() == _action)
+            {
+                lineCount++;
+            }
+        }
+
+        return lineCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canApply</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the plan may be written; one rejected row stops all rows of an external source.
+    /// </summary>
+    /// <returns>true if the plan may be written; otherwise, false.</returns>
+    public boolean canApply()
+    {
+        return rows != null && (loadSource.isProduct() || !this.countOf(SIMSAdvRuleLoadActionType::Rejected));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

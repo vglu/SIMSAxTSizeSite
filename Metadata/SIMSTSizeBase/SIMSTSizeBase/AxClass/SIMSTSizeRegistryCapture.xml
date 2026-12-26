@@ -81,6 +81,7 @@ public final class SIMSTSizeRegistryCapture
         int                     minRecordCount = SIMSTSizeParameters::find().MinRecordCount;
         Set                     copyGroups = SIMSTSizeCopyRule::currentGroups();
         utcdatetime             stamp;
+        int                     goneTables;
 
         this.groupCheck();
 
@@ -140,9 +141,12 @@ public final class SIMSTSizeRegistryCapture
         // Captures stored before the table of the captures existed get their row first, so the newest capture is known.
         SIMSTSizeSnapshotRun::backfillFromSnapshot();
 
+        // The reading leaves out objects that the login may not see, so a missing table is looked up before it gets zero.
+        goneTables = this.refreshUnmeasured(tmpSnapshot, dbDenominator);
+
         stamp = SIMSTSizeRegistryCapture::captureStamp(_transDate, SIMSTSizeSnapshotAsOf::latestCapture(), DateTimeUtil::getSystemDateTime());
 
-        this.updateDataTable(tmpSnapshot, stamp);
+        this.updateDataTable(tmpSnapshot, stamp, DateTimeUtil::getSystemDateTime(), goneTables);
 
         SIMSTSizeRecommendationMatcher::refreshTableFlags();
 
@@ -227,6 +231,213 @@ public final class SIMSTSizeRegistryCapture
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>refreshUnmeasured</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Brings every tracked table to its measured size, and a table that no longer exists to zero.
+    /// </summary>
+    /// <param name = "_tmpSnapshot">The list of measured sizes; a gone table is added to it with zero size.</param>
+    /// <param name = "_dbDenominator">The database size that shares are measured against.</param>
+    /// <param name = "_seesAllObjects">Whether a table that the database does not list is proven absent.</param>
+    /// <returns>The number of gone tables.</returns>
+    /// <remarks>
+    /// An empty list changes nothing. A table excluded from the statistics is not touched.
+    /// A table that exists but was not measured keeps its size; without the right to see all objects every missing table does.
+    /// </remarks>
+    public int refreshUnmeasured(SIMSTSizeTmpSnapshot _tmpSnapshot, SIMSTSizeSizeMB _dbDenominator, boolean _seesAllObjects = SIMSTSizeRegistryCapture::seesAllObjects())
+    {
+        SIMSTSizeTable  registry;
+        boolean         measured;
+        int             gone;
+        int             notProven;
+
+        select firstonly RecId from _tmpSnapshot;
+
+        if (!_tmpSnapshot.RecId)
+        {
+            return 0;
+        }
+
+        while select SchemaName, TableName, RecordCount, TotalSize, DataSize, IndexSize from registry
+            where registry.SkipFromStatistics == NoYes::No
+               && registry.SchemaName != ''
+        {
+            measured = this.selectMeasured(_tmpSnapshot, registry.SchemaName, registry.TableName);
+
+            if (measured
+                && registry.RecordCount == _tmpSnapshot.RecordCount
+                && registry.TotalSize == _tmpSnapshot.TotalSize
+                && registry.DataSize == _tmpSnapshot.DataSize
+                && registry.IndexSize == _tmpSnapshot.IndexSize)
+            {
+                continue;
+            }
+
+            if (!measured)
+            {
+                if (!registry.RecordCount && !registry.TotalSize)
+                {
+                    continue;
+                }
+
+                if (!_seesAllObjects)
+                {
+                    notProven++;
+                    continue;
+                }
+
+                if (SIMSTSizeRegistryCapture::tableExists(registry.SchemaName, registry.TableName))
+                {
+                    continue;
+                }
+
+                _tmpSnapshot.clear();
+                _tmpSnapshot.SchemaName = registry.SchemaName;
+                _tmpSnapshot.TableName = registry.TableName;
+                _tmpSnapshot.insert();
+                gone++;
+            }
+
+            this.writeMeasuredSize(_tmpSnapshot, registry.TableName, _dbDenominator);
+        }
+
+        if (notProven)
+        {
+            warning(strFmt("@SIMSTSize:WarningMissingTablesNotProven", notProven));
+        }
+
+        return gone;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>selectMeasured</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Selects the measured row of a tracked table, by its registry name or by its database name.
+    /// </summary>
+    private boolean selectMeasured(SIMSTSizeTmpSnapshot _tmpSnapshot, SysElementName _schemaName, TableName _tableName)
+    {
+        SqlDictionary sqlDictionary;
+
+        select firstonly _tmpSnapshot
+            where _tmpSnapshot.SchemaName == _schemaName
+               && _tmpSnapshot.TableName == _tableName;
+
+        if (!_tmpSnapshot.RecId && _schemaName == DefaultSchemaName)
+        {
+            select firstonly sqlName from sqlDictionary
+                where sqlDictionary.name == _tableName
+                   && sqlDictionary.fieldId == 0;
+
+            if (sqlDictionary.sqlName)
+            {
+                select firstonly _tmpSnapshot
+                    where _tmpSnapshot.SchemaName == _schemaName
+                       && _tmpSnapshot.TableName == sqlDictionary.sqlName;
+            }
+        }
+
+        return _tmpSnapshot.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>seesAllObjects</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the login may see every object of the database, so that a table it cannot find is gone.
+    /// </summary>
+    /// <returns>true if the login has the right on the database and no refusal on a schema or an object; otherwise, false.</returns>
+    public static boolean seesAllObjects()
+    {
+        Connection  connection = new Connection();
+        Statement   statement = connection.createStatement();
+        ResultSet   resultSet;
+        boolean     result;
+
+        resultSet = statement.executeQueryWithParameters(@"
+            SELECT CASE WHEN HAS_PERMS_BY_NAME(QUOTENAME(DB_NAME()), N'DATABASE', N'VIEW DEFINITION') = 1
+                AND NOT EXISTS (
+                    SELECT 1 FROM sys.database_permissions p
+                    WHERE p.state = 'D' AND p.type IN ('VW', 'CL') AND p.class IN (1, 3)
+                        AND (p.grantee_principal_id = DATABASE_PRINCIPAL_ID() OR IS_MEMBER(USER_NAME(p.grantee_principal_id)) = 1))
+                THEN 1 ELSE 0 END", SqlParams::create());
+
+        if (resultSet.next())
+        {
+            result = resultSet.getInt(1) == 1;
+        }
+
+        resultSet.close();
+        statement.close();
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tableExists</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the database lists a table under its registry name or its database name.
+    /// </summary>
+    private static boolean tableExists(SysElementName _schemaName, TableName _tableName)
+    {
+        SqlDictionary   sqlDictionary;
+        Connection      connection = new Connection();
+        Statement       statement = connection.createStatement();
+        ResultSet       resultSet;
+        Map             parameters = SqlParams::create();
+        boolean         result;
+
+        select firstonly sqlName from sqlDictionary
+            where sqlDictionary.name == _tableName
+               && sqlDictionary.fieldId == 0;
+
+        parameters.insert('schemaName', _schemaName);
+        parameters.insert('tableName', _tableName);
+        parameters.insert('sqlName', _schemaName == DefaultSchemaName && sqlDictionary.sqlName ? sqlDictionary.sqlName : _tableName);
+
+        resultSet = statement.executeQueryWithParameters(@"
+            SELECT TOP (1) 1 FROM sys.tables t
+                JOIN sys.schemas s ON s.schema_id = t.schema_id
+            WHERE s.name = @schemaName AND t.name IN (@tableName, @sqlName)", parameters);
+        result = resultSet.next();
+        resultSet.close();
+        statement.close();
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>writeMeasuredSize</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the measured rows and sizes to a registry row, keeping its group and classification.
+    /// </summary>
+    private void writeMeasuredSize(SIMSTSizeTmpSnapshot _tmpSnapshot, TableName _tableName, SIMSTSizeSizeMB _dbDenominator)
+    {
+        SIMSTSizeTable sizeTable;
+
+        ttsbegin;
+
+        sizeTable = SIMSTSizeTable::find(_tmpSnapshot.SchemaName, _tableName, true);
+        sizeTable.initFromBuffer(_tmpSnapshot);
+        sizeTable.DatabaseShare = SIMSTSizeTable::sharePercent(sizeTable.TotalSize, _dbDenominator);
+        sizeTable.update();
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>measureKindForStamp</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -295,13 +506,14 @@ public final class SIMSTSizeRegistryCapture
     /// <param name = "_tmpSnapshot">The measured sizes</param>
     /// <param name = "_stamp">The moment of the capture, later than every stored capture</param>
     /// <param name = "_now">The moment that decides which day is today; the system time by default</param>
+    /// <param name = "_goneTables">The rows of the list that stand for gone tables and are not measured objects</param>
     /// <remarks>
     /// A table is stored when it has no stored row up to the capture or when its total size differs
     /// from its newest stored row by more than the threshold of the parameters. Nothing stored is
     /// deleted: each capture of a day stays readable. A table that the client excluded from the
     /// statistics, or that is not in the registry, is not stored.
     /// </remarks>
-    public void updateDataTable(SIMSTSizeTmpSnapshot _tmpSnapshot, utcdatetime _stamp, utcdatetime _now = DateTimeUtil::getSystemDateTime())
+    public void updateDataTable(SIMSTSizeTmpSnapshot _tmpSnapshot, utcdatetime _stamp, utcdatetime _now = DateTimeUtil::getSystemDateTime(), int _goneTables = 0)
     {
         SIMSTSizeSnapshot           snapshot;
         SIMSTSizeSnapshotRun        run;
@@ -316,7 +528,7 @@ public final class SIMSTSizeRegistryCapture
         int                         storedRows;
 
         select count(RecId) from _tmpSnapshot;
-        measuredObjects = any2int(_tmpSnapshot.RecId);
+        measuredObjects = any2int(_tmpSnapshot.RecId) - _goneTables;
 
         // The baseline is every capture stored up to this one, including the earlier captures of the same day.
         SIMSTSizeSnapshotAsOf::fillTables(baseline, _stamp, false);

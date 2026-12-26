@@ -1,0 +1,128 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvRuleLoadLine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One line of a rule load: a rule, what the load does with it, and why.
+/// </summary>
+public final class SIMSAdvRuleLoadLine
+{
+    private int rowNo;
+    private str ruleId;
+    private SIMSAdvRuleLoadActionType action;
+    private str message;
+    private boolean keepsSettings;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newFor</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a line.
+    /// </summary>
+    /// <param name = "_rowNo">The number of the row, starting at 1; 0 when the line is about the whole text.</param>
+    /// <param name = "_ruleId">The rule ID as the row has it.</param>
+    /// <param name = "_action">The action.</param>
+    /// <param name = "_message">The title of the rule, or the reason of a rejection.</param>
+    /// <returns>The line.</returns>
+    public static SIMSAdvRuleLoadLine newFor(int _rowNo, str _ruleId, SIMSAdvRuleLoadActionType _action, str _message)
+    {
+        SIMSAdvRuleLoadLine line = new SIMSAdvRuleLoadLine();
+
+        line.rowNo = _rowNo;
+        line.ruleId = _ruleId;
+        line.action = _action;
+        line.message = _message;
+
+        return line;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rowNo</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the number of the row, starting at 1.
+    /// </summary>
+    /// <returns>The number; 0 when the line is about the whole text.</returns>
+    public int rowNo()
+    {
+        return rowNo;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ruleId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the rule ID as the row has it.
+    /// </summary>
+    /// <returns>The rule ID; may be empty or longer than a stored ID in a rejected line.</returns>
+    public str ruleId()
+    {
+        return ruleId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>action</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns what the load does with the rule.
+    /// </summary>
+    /// <returns>The action.</returns>
+    public SIMSAdvRuleLoadActionType action()
+    {
+        return action;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>message</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the title of the rule, or the reason of a rejection.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public str message()
+    {
+        return message;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmKeepsSettings</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets/Sets whether the stored settings stay because the higher version of the rule names none.
+    /// </summary>
+    /// <param name = "_keepsSettings">true if the settings stay.</param>
+    /// <returns>true if the settings stay; otherwise, false.</returns>
+    internal boolean parmKeepsSettings(boolean _keepsSettings = keepsSettings)
+    {
+        keepsSettings = _keepsSettings;
+
+        return keepsSettings;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

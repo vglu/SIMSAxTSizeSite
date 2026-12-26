@@ -33,6 +33,7 @@ ColumnMoney=Cost
 ColumnRisk=Risk
 ColumnRule=Rule
 ColumnSafeguards=Safeguards
+ColumnSettingCaption=Setting description
 ColumnSources=Sources
 ColumnStillFound=Earlier mark
 ColumnTitle=Finding
@@ -61,7 +62,7 @@ EdtEvaluatorKindHelp=The kind of the class that evaluates the rule.
 EdtForbiddenActions=Forbidden actions
 EdtForbiddenActionsHelp=The actions that a finding of the rule must never propose.
 EdtLabelId=Label ID
-EdtLabelIdHelp=The ID of a label with the text of the rule.
+EdtLabelIdHelp=The ID of a label with the text of the rule, or the text itself.
 EdtMeasure=Measure
 EdtMeasureHelp=A number measured by a rule.
 EdtMeasurementRef=Measurement reference
@@ -189,8 +190,10 @@ EnumWithdrawReasonConditionGone=No longer detected
 EnumWithdrawReasonCopyRefreshed=Database refreshed from another environment
 EnumWithdrawReasonHelp=Why a finding was withdrawn.
 EnumWithdrawReasonNone=None
+EnumWithdrawReasonNotCovered=The rule no longer covers this table
 EnumWithdrawReasonNotMeasured=Could not be measured
 EnumWithdrawReasonObjectGone=Object no longer exists
+EnumWithdrawReasonRuleChanged=Rule limit changed
 EnumWithdrawReasonRuleDisabled=Rule disabled
 EnumWithdrawReasonUserDismissed=Dismissed by a user
 ErrorForbiddenAction=A finding of rule %1 proposes an action that the rule forbids; it is refused.
@@ -199,6 +202,7 @@ ErrorNoMarkAccess=You do not have access to mark advisor findings as done.
 ErrorParametersDelete=The advisor parameters cannot be deleted.
 ErrorPrivacy=A finding of rule %1 shows a name that the module hides or a text in its evidence; it is refused.
 ErrorSeedResourceMissing=The rule resource %1 is not installed.
+ErrorSettingNegative=The value of a setting cannot be negative.
 ErrorWriterInTransaction=The advisor findings must be written outside a transaction of the caller.
 EvidenceMeasuredThreshold=Measured: %1; threshold: %2
 FieldActedBy=Done by
@@ -445,9 +449,126 @@ TaskEvaluate=Evaluate advisor rules
 VerifySourceAfter=After: measured %1, run %2
 VerifySourceBefore=Before measured at %1
 VerifySourceMeasure=Measure: %1
+WarningAfterEvaluation=The findings were saved, but the step after the evaluation failed. The next evaluation tries again.
 WarningEvaluationRunning=An evaluation of module %1 is running; this one is refused.
 WarningModuleNotInstalled=Module %1 is not installed or not available.
 WarningObjectOfPageNotFound=%1 named in the finding is not in the stored data, so the page was not opened.
  ;Warning when the page of a finding has no row for the object. %1 is the name of the object.
 WarningSeedNotLoaded=The advisor rules could not be loaded; the next evaluation loads them.
+WarningSeedRuleNotLoaded=Rule %1 is not loaded: %2
+ ;%1 is the rule ID, %2 is the reason.
 WarningSeedRuleWithoutSafeguards=Rule %1 is not loaded: its row does not name the evidence flag, the forbidden actions and the managed applicability.
+EnumRuleLoadAction=Action
+EnumRuleLoadActionHelp=What a load of advisor rules does with a rule.
+EnumRuleLoadActionUnchanged=Unchanged
+EnumRuleLoadActionUnchangedHelp=The stored rule has the same or a higher version.
+EnumRuleLoadActionAdd=Add
+EnumRuleLoadActionAddHelp=The rule is new.
+EnumRuleLoadActionUpdate=Update
+EnumRuleLoadActionUpdateHelp=The rule has a higher version; your own settings stay.
+EnumRuleLoadActionRetire=Retire
+EnumRuleLoadActionRetireHelp=The rule is kept but no longer evaluated.
+EnumRuleLoadActionSupersede=Supersede
+EnumRuleLoadActionSupersedeHelp=The product rule is turned off because another rule replaces it.
+EnumRuleLoadActionRejected=Rejected
+EnumRuleLoadActionRejectedHelp=The row has an error, so the rules are not loaded.
+EnumRuleLoadActionRemoveSetting=Remove setting
+EnumRuleLoadActionRemoveSettingHelp=The higher version of the rule no longer has the setting.
+FieldIsRetired=Retired
+FieldIsRetiredHelp=The rule was withdrawn by its publisher and is not evaluated.
+RuleLoadBadJson=The text is not a JSON array: %1
+ ;%1 is the message of the reader.
+RuleLoadTooLarge=The text is larger than %1 KB.
+ ;%1 is the limit.
+RuleLoadTooManyRules=The module would have %1 rules; at most %2 are allowed.
+ ;%1 is the number of rules, %2 is the limit.
+RuleLoadRowNotObject=The row is not a JSON object.
+RuleLoadUnknownProperty=The property %1 is not part of the format.
+ ;%1 is the name of the property.
+RuleLoadPropertyNotText=The value of %1 must be a text in quotes.
+ ;%1 is the name of the property.
+RuleLoadBadRuleId=The rule ID must be a namespace of 2 to 6 upper-case letters other than SIMS, a period and a name, at most %1 characters in all.
+ ;%1 is the length limit.
+RuleLoadDuplicate=The row repeats an earlier row.
+RuleLoadWrongModule=The property Module must be %1 in every rule of this load.
+ ;%1 is the symbol of the module. Do not translate Module.
+RuleLoadOtherModule=A rule with this ID belongs to the module %1.
+ ;%1 is the name of the module.
+RuleLoadOwnedByModel=The rule belongs to the installed model %1. A file cannot change it; use a rule ID of your own.
+ ;%1 is the name of the model.
+RuleLoadNoSafeguards=The row must name IsEvidenceBased, ForbiddenActions and ManagedApplicability.
+ ;Do not translate the property names.
+RuleLoadBadValue=%1 has the unknown value "%2".
+ ;%1 is the name of the property, %2 is the value.
+RuleLoadTooLong=%1 is longer than %2 characters.
+ ;%1 is the name of the property, %2 is the limit.
+RuleLoadUnknownLabel=%1 names the label %2, which is not installed.
+ ;%1 is the name of the property, %2 is the label ID.
+RuleLoadUnknownMenuItem=The menu item %1 does not exist.
+ ;%1 is the name of the menu item.
+RuleLoadUnknownKind=No installed evaluator has the kind "%1".
+ ;%1 is the evaluator kind.
+RuleLoadClosedKind=The evaluator kind %1 is not open to rules from outside the product.
+ ;%1 is the evaluator kind.
+RuleLoadSupersedeRefused=Only a file loaded with the consent of the administrator can replace the product rule %1.
+ ;%1 is the rule ID.
+RuleLoadSupersedeUnknown=%1 is not a product rule of this module.
+ ;%1 is the rule ID.
+RuleLoadSettingWithoutRule=The setting names a rule that is not in this load.
+RuleLoadUnknownSetting=The evaluator of the rule does not use the setting "%1".
+ ;%1 is the name of the setting.
+RuleLoadRemovalLine=Rule %1: %2
+ ;%1 is the rule ID, %2 is the text about the removed setting.
+RuleLoadSettingRemoved=The setting %1 is no longer part of the rule and is removed.
+ ;%1 is the name of the setting.
+RuleLoadSettingRemovedWithValue=The setting %1 is no longer part of the rule and is removed with your value %2.
+ ;%1 is the name of the setting, %2 is the value that the client entered.
+RuleLoadNoSettings=The higher version has no setting row, so every stored setting of the rule would be removed. Name the settings again.
+RuleLoadUnknownPredecessor=SucceedsRule names %1, which is not another rule of this module.
+ ;%1 is the rule ID in the row. Do not translate SucceedsRule.
+RuleLoadArrivesOff=Arrives turned off, as %1.
+ ;%1 is the ID of the rule that the new rule succeeds.
+RuleLoadArrivesHidden=Only administrators see its findings, as with %1.
+ ;%1 is the ID of the rule that the new rule succeeds.
+RuleLoadTakesValue=Takes your value of %1, %2, from %3.
+ ;%1 is the name of the setting, %2 is the value, %3 is the ID of the rule that the new rule succeeds.
+RuleLoadStaysOff=Stays turned off. The rule %1, which replaced it, is retired; turn this rule on if you still need it.
+ ;%1 is the ID of the retired rule.
+RuleLoadSupersededBy=Replaced by %1.
+ ;%1 is the ID of the new rule.
+WarningRuleLoadRejected=%1, row %2, rule %3: %4
+ ;%1 is the resource or file, %2 is the row number, %3 is the rule ID, %4 is the reason.
+WarningRuleKeepsSettings=The higher version of the rule %1 has no setting row. The stored settings of the rule stay.
+ ;%1 is the rule ID.
+WarningRuleSourceNotLoaded=The advisor rules of the source %1 could not be loaded.
+ ;%1 is the name of a class.
+RuleLoadUnknownModule=The property Module must name an installed advisor module; it has "%1".
+ ;%1 is the value of the property. Do not translate Module.
+RuleLoadNoRules=The file has no rule.
+MenuRuleImportFile=Load rules from file
+MenuRuleImportFileHelp=Add or update advisor rules from a JSON file, after a preview of the changes.
+PrivilegeRulesImport=Load advisor rules from a file
+PrivilegeRulesImportDescription=Load advisor rules from a file and let them replace product rules
+ErrorNoRuleImportAccess=You do not have access to load advisor rules from a file.
+RuleImportFormatText=Select a JSON file with rules for one advisor module. The file is only read: it holds rules and their settings, no code.
+RuleImportRowText=Row numbers count the objects in the file from the top, starting at 1. One row with an error stops the whole file.
+RuleImportFileGroup=File
+RuleImportFileName=File name
+RuleImportAllowSupersede=Allow these rules to replace product rules
+RuleImportAllowSupersedeHelp=A product rule that a rule of the file replaces is turned off. You can turn it on again on the Advisor rules page.
+RuleImportPreview=Preview
+RuleImportPreviewText=Changes
+RuleImportPreviewHelp=What the load does with each rule. Nothing is written until you select OK.
+RuleImportNotUploaded=The file was not uploaded. Select the file again.
+RuleImportSummary=Rules to add: %1, to update: %2, to retire: %3; product rules to turn off: %4; unchanged: %5; settings to remove: %6.
+ ;%1 to %5 are numbers of rules, %6 is the number of settings.
+RuleImportRefused=%1 cannot be loaded and changes nothing. Errors: %2.
+ ;%1 is the name of the file, %2 is the number of errors.
+RuleImportFileLine=Whole file: %1. %2
+ ;%1 is the action, %2 is the reason.
+RuleImportRowLine=Row %1: %2. %3
+ ;%1 is the row number, %2 is the action, %3 is the reason.
+RuleImportRuleLine=Row %1, %2: %3. %4
+ ;%1 is the row number, %2 is the rule ID, %3 is the action, %4 is the title of the rule or the reason.
+RuleImportDone=%1 is loaded. Rules added or changed: %2, product rules turned off: %3, settings removed: %4.
+ ;%1 is the name of the file, %2 and %3 are numbers of rules, %4 is the number of settings.

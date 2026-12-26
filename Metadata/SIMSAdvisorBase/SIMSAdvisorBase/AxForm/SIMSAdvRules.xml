@@ -12,6 +12,8 @@
 [Form]
 public class SIMSAdvRules extends FormRun
 {
+    private const int SettingCaptionPosition = 1;
+    private const int SettingHelpPosition = 2;
     private SIMSAdvEvaluator evaluator;
 }
 
@@ -72,6 +74,50 @@ public class SIMSAdvRules extends FormRun
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>settingText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns one of the words that the evaluator of the selected rule has for a setting.
+    /// </summary>
+    /// <param name = "_name">The technical name of the setting.</param>
+    /// <param name = "_position">The position of the words: the caption or the help.</param>
+    /// <returns>The text; empty when the evaluator has none.</returns>
+    internal str settingText(SIMSAdvSettingName _name, int _position)
+    {
+        container labels = evaluator ? evaluator.settingLabels(_name) : conNull();
+
+        return conLen(labels) >= _position ? conPeek(labels, _position) : '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showSettings</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the settings of the selected rule, with their words when its evaluator has words for one of them.
+    /// </summary>
+    private void showSettings()
+    {
+        SIMSAdvRuleSetting ruleSetting;
+        boolean hasSettings;
+        boolean hasWords;
+
+        while select Name from ruleSetting
+            where ruleSetting.RuleId == SIMSAdvRule.RuleId
+        {
+            hasSettings = true;
+            hasWords = hasWords || this.settingText(ruleSetting.Name, SettingCaptionPosition) != '';
+        }
+
+        SettingsTabGrid.visible(hasSettings);
+        SettingsNoneText.visible(!hasSettings);
+        SettingsTabGrid_settingCaption.visible(hasWords);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>init</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -100,18 +146,14 @@ public class SIMSAdvRules extends FormRun
         /// <returns>The result of the base method.</returns>
         public int active()
         {
+            evaluator = SIMSAdvEvaluator::newForKind(SIMSAdvRule.EvaluatorKind);
+            SettingsHelpText.text('');
+
             int ret = super();
 
-            evaluator = SIMSAdvEvaluator::newForKind(SIMSAdvRule.EvaluatorKind);
             SafeguardsText.text(SIMSAdvRule.safeguardText());
 
-            SIMSAdvRuleSetting ruleSetting;
-
-            select firstOnly RecId from ruleSetting
-                where ruleSetting.RuleId == SIMSAdvRule.RuleId;
-
-            SettingsTabGrid.visible(ruleSetting.RecId != 0);
-            SettingsNoneText.visible(ruleSetting.RecId == 0);
+            element.showSettings();
 
             return ret;
         }
@@ -134,6 +176,47 @@ public class SIMSAdvRules extends FormRun
             {
                 SIMSAdvFindingWriter::construct().markCounted(SIMSAdvRule.Module, SIMSAdvModuleBase::unitOf(SIMSAdvRule.Module));
             }
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+			<DataSource>
+				<Name>SIMSAdvRuleSetting</Name>
+				<Methods>
+					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Shows the help of the selected setting under the settings.
+        /// </summary>
+        /// <returns>The result of the base method.</returns>
+        public int active()
+        {
+            int ret = super();
+
+            SettingsHelpText.text(element.settingText(SIMSAdvRuleSetting.Name, SettingHelpPosition));
+
+            return ret;
+        }
+
+]]></Source>
+					</Method>
+					<Method>
+						<Name>settingCaption</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Returns the words for a setting, or its technical name when the evaluator has none.
+        /// </summary>
+        /// <param name = "_ruleSetting">The setting of the row.</param>
+        /// <returns>The text.</returns>
+        public display Name settingCaption(SIMSAdvRuleSetting _ruleSetting)
+        {
+            str caption = element.settingText(_ruleSetting.Name, SettingCaptionPosition);
+
+            return caption ? caption : _ruleSetting.Name;
         }
 
 ]]></Source>
@@ -197,6 +280,9 @@ public class SIMSAdvRules extends FormRun
 				</AxFormDataSourceField>
 				<AxFormDataSourceField>
 					<DataField>Enabled</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>IsRetired</DataField>
 				</AxFormDataSourceField>
 				<AxFormDataSourceField>
 					<DataField>AdministratorOnly</DataField>
@@ -343,6 +429,7 @@ public class SIMSAdvRules extends FormRun
 								<Type>MenuFunctionButton</Type>
 								<FormControlExtension
 									i:nil="true" />
+								<DataSource>SIMSAdvRule</DataSource>
 								<MenuItemName>SIMSAdvEvaluationController</MenuItemName>
 								<MenuItemType>Action</MenuItemType>
 							</AxFormControl>
@@ -356,6 +443,15 @@ public class SIMSAdvRules extends FormRun
 						<FormControlExtension
 							i:nil="true" />
 						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuFunctionButtonControl">
+								<Name>ImportFileButton</Name>
+								<Type>MenuFunctionButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<MenuItemName>SIMSAdvRuleImportFile</MenuItemName>
+								<MenuItemType>Action</MenuItemType>
+							</AxFormControl>
 							<AxFormControl xmlns=""
 								i:type="AxFormMenuFunctionButtonControl">
 								<Name>ParametersButton</Name>
@@ -424,6 +520,16 @@ public class SIMSAdvRules extends FormRun
 									i:nil="true" />
 								<DataField>Module</DataField>
 								<DataSource>SIMSAdvRule</DataSource>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>Grid_IsRetired</Name>
+								<Type>String</Type><Width>70</Width><WidthMode>Manual</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<DataMethod>retiredText</DataMethod>
+								<DataSource>SIMSAdvRule</DataSource>
+								<Label>@SIMSAdvisor:FieldIsRetired</Label>
 							</AxFormControl>
 						</Controls>
 						<DataSource>SIMSAdvRule</DataSource>
@@ -751,6 +857,21 @@ public class SIMSAdvRules extends FormRun
 								<Controls>
 									<AxFormControl xmlns=""
 										i:type="AxFormStringControl">
+										<Name>SettingsTabGrid_settingCaption</Name>
+										<AutoDeclaration>Yes</AutoDeclaration>
+										<Skip>Yes</Skip>
+										<Type>String</Type>
+										<Visible>No</Visible>
+										<Width>190</Width>
+										<WidthMode>Manual</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
+										<DataMethod>settingCaption</DataMethod>
+										<DataSource>SIMSAdvRuleSetting</DataSource>
+										<Label>@SIMSAdvisor:ColumnSettingCaption</Label>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormStringControl">
 										<Name>SettingsTabGrid_Name</Name>
 										<Type>String</Type>
 										<Width>160</Width>
@@ -814,6 +935,15 @@ public class SIMSAdvRules extends FormRun
 								<Style>Tabular</Style>
 								<VisibleRows>3</VisibleRows>
 								<VisibleRowsMode>Fixed</VisibleRowsMode>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormStaticTextControl">
+								<Name>SettingsHelpText</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<Type>StaticText</Type>
+								<WidthMode>SizeToAvailable</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
 							</AxFormControl>
 							<AxFormControl xmlns=""
 								i:type="AxFormStaticTextControl">

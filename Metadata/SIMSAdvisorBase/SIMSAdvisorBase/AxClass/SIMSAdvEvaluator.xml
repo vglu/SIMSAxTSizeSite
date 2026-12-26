@@ -39,6 +39,36 @@ public abstract class SIMSAdvEvaluator
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>settingNames</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the names of the settings that a rule from outside the product may give this evaluator.
+    /// </summary>
+    /// <returns>A container of names; empty when the evaluator is closed to rules from outside the product.</returns>
+    public container settingNames()
+    {
+        return conNull();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>settingTextRefusal</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks the text of a setting before a rule is loaded.
+    /// </summary>
+    /// <param name = "_name">The name of the setting.</param>
+    /// <param name = "_text">The text.</param>
+    /// <returns>The reason why the evaluator cannot use the text; empty when it can.</returns>
+    public str settingTextRefusal(SIMSAdvSettingName _name, str _text)
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>isApplicable</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -141,6 +171,21 @@ public abstract class SIMSAdvEvaluator
     /// A position keeps one meaning in every result of the evaluator, also when the rule is not applicable.
     /// </remarks>
     public container measureLabels()
+    {
+        return conNull();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>settingLabels</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the name and the help of a setting of this evaluator for the rules page.
+    /// </summary>
+    /// <param name = "_name">The technical name of the setting.</param>
+    /// <returns>A container of two label texts, the name and the help; empty when the page shows the technical name.</returns>
+    public container settingLabels(SIMSAdvSettingName _name)
     {
         return conNull();
     }

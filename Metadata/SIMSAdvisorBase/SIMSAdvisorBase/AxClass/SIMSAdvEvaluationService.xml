@@ -67,17 +67,18 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
             SIMSAdvCopyRefresh::withdrawIfRefreshed(moduleType, startedAt, databaseCreated, writer);
             SIMSAdvRuleSeedLoader::construct().load(module);
 
-            while select RuleId from rule
+            while select rule
                 where rule.Module == moduleType
-                   && rule.Enabled == NoYes::No
+                   && (rule.Enabled == NoYes::No || rule.IsRetired == NoYes::Yes)
             {
-                writer.withdrawRule(rule.RuleId);
+                this.withdrawRule(rule, module, writer, startedAt);
             }
 
             while select rule
                 order by RuleId
                 where rule.Module == moduleType
                    && rule.Enabled == NoYes::Yes
+                   && rule.IsRetired == NoYes::No
             {
                 evaluated++;
 
@@ -90,6 +91,7 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
             }
 
             writer.markCounted(moduleType, SIMSAdvModuleBase::unitOf(moduleType));
+            SIMSAdvEvaluationService::runAfterEvaluation(module);
         }
         finally
         {
@@ -97,6 +99,45 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
         }
 
         info(strFmt("@SIMSAdvisor:InfoEvaluated", min(evaluated, SIMSAdvConstants::MaxRulesPerModule), moduleType));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>runAfterEvaluation</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs the step of a module after its evaluation; a failure gives a warning.
+    /// </summary>
+    /// <param name = "_module">The module.</param>
+    internal static void runAfterEvaluation(SIMSAdvIModule _module)
+    {
+        SIMSAdvModuleBase module = _module as SIMSAdvModuleBase;
+        System.Exception clrException;
+        boolean failed;
+
+        if (!module)
+        {
+            return;
+        }
+
+        try
+        {
+            module.afterEvaluation();
+        }
+        catch (Exception::Error)
+        {
+            failed = true;
+        }
+        catch (clrException)
+        {
+            failed = true;
+        }
+
+        if (failed)
+        {
+            warning("@SIMSAdvisor:WarningAfterEvaluation");
+        }
     }
 
 ]]></Source>
@@ -146,6 +187,43 @@ public final class SIMSAdvEvaluationService extends SysOperationServiceBase
         if (failed)
         {
             _writer.writeRunOnly(ruleContext, SIMSAdvRunResultType::Failed, conNull(), stopwatch.get_ElapsedMilliseconds());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>withdrawRule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Closes the findings of a rule that is off or retired; a failure is stored as a failed rule run.
+    /// </summary>
+    /// <param name = "_rule">The rule.</param>
+    /// <param name = "_module">The module.</param>
+    /// <param name = "_writer">The writer.</param>
+    /// <param name = "_evaluatedAt">The moment of the evaluation of the module.</param>
+    private void withdrawRule(SIMSAdvRule _rule, SIMSAdvIModule _module, SIMSAdvFindingWriter _writer, utcdatetime _evaluatedAt)
+    {
+        System.Exception clrException;
+        SIMSAdvRuleContext ruleContext = SIMSAdvRuleContext::newForRule(_rule, _module, _evaluatedAt);
+        boolean failed;
+
+        try
+        {
+            _writer.withdrawRule(ruleContext, SIMSAdvEvaluator::newForKind(_rule.EvaluatorKind));
+        }
+        catch (Exception::Error)
+        {
+            failed = true;
+        }
+        catch (clrException)
+        {
+            failed = true;
+        }
+
+        if (failed)
+        {
+            _writer.writeRunOnly(ruleContext, SIMSAdvRunResultType::Failed, conNull(), 0);
         }
     }
 

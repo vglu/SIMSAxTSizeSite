@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvIRuleSource</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Adds advisor rules to an installed module; any model exports an implementation for the plug-in factory.
+/// </summary>
+/// <remarks>
+/// The interface does not grow. The rules follow the format of the product seed, with the property Module in every rule.
+/// </remarks>
+public interface SIMSAdvIRuleSource
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>module</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the module that the rules belong to.
+    /// </summary>
+    /// <returns>The module.</returns>
+    public SIMSAdvModuleType module()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>seedResource</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the name of the JSON resource with the rules.
+    /// </summary>
+    /// <returns>The name of the resource.</returns>
+    public str seedResource()
+    {
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

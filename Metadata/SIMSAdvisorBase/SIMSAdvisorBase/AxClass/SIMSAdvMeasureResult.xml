@@ -4,12 +4,14 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Holds a new measurement of an open finding: not measured, object gone, or the measured numbers.
+/// Holds a new measurement of an open finding: not measured, object gone, no longer covered, limit changed, or the numbers.
 /// </summary>
 public final class SIMSAdvMeasureResult
 {
     private boolean measured;
     private boolean objectGone;
+    private boolean ruleLeftObject;
+    private boolean ruleChanged;
     private boolean conditionHolds;
     private real value;
     private real freedGB;
@@ -56,6 +58,71 @@ public final class SIMSAdvMeasureResult
         result.objectGone = true;
 
         return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>notCovered</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a result for a finding whose object exists but is no longer a target of the rule.
+    /// </summary>
+    /// <param name = "_numbers">The measurement of the object; the writer verifies a marked finding with it.</param>
+    /// <returns>The result.</returns>
+    public static SIMSAdvMeasureResult notCovered(SIMSAdvMeasureResult _numbers = null)
+    {
+        SIMSAdvMeasureResult result = _numbers ? _numbers : new SIMSAdvMeasureResult();
+
+        result.ruleLeftObject = true;
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isNotCovered</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the rule no longer covers the object of the finding.
+    /// </summary>
+    /// <returns>true if not covered; otherwise, false.</returns>
+    public boolean isNotCovered()
+    {
+        return ruleLeftObject;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newRuleChanged</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a result for a finding that a new limit of its rule closes, not a repair.
+    /// </summary>
+    /// <returns>The result.</returns>
+    public static SIMSAdvMeasureResult newRuleChanged()
+    {
+        SIMSAdvMeasureResult result = new SIMSAdvMeasureResult();
+
+        result.ruleChanged = true;
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isRuleChanged</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a new limit of the rule closes the finding.
+    /// </summary>
+    /// <returns>true if the limit changed; otherwise, false.</returns>
+    public boolean isRuleChanged()
+    {
+        return ruleChanged;
     }
 
 ]]></Source>

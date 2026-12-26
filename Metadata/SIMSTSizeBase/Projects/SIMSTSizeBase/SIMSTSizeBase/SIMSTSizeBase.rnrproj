@@ -775,6 +775,11 @@
       <Name>SIMSTSizeCopyReadinessDrill</Name>
       <Link>Action Menu Items\SIMSTSizeCopyReadinessDrill</Link>
     </Content>
+    <Content Include="AxSecurityPrivilege\SIMSTSizeIndexView">
+      <SubType>Content</SubType>
+      <Name>SIMSTSizeIndexView</Name>
+      <Link>Security Privileges\SIMSTSizeIndexView</Link>
+    </Content>
     <Content Include="AxSecurityPrivilege\SIMSTSizeTableGrowthDeltaChartView">
       <SubType>Content</SubType>
       <Name>SIMSTSizeTableGrowthDeltaChartView</Name>

@@ -275,6 +275,54 @@ public abstract class SIMSAdvModuleBase implements SIMSAdvIModule
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>relatedMissingText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns why the related page of a finding was not opened when its record does not exist.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The text; empty by default, which gives the shared warning that names the object.</returns>
+    public str relatedMissingText(SIMSAdvFinding _finding)
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>noRelatedPageText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns why a finding has no related page.
+    /// </summary>
+    /// <param name = "_finding">The finding.</param>
+    /// <returns>The text; empty by default, which shows nothing.</returns>
+    /// <remarks>
+    /// An override must not read the database, because the page asks for the text on every row.
+    /// </remarks>
+    public str noRelatedPageText(SIMSAdvFinding _finding)
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>afterEvaluation</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Called when the findings of an evaluation of the module are stored; does nothing by default.
+    /// </summary>
+    /// <remarks>
+    /// The run of the module is still locked. An error gives a warning and leaves the findings as they are.
+    /// </remarks>
+    public void afterEvaluation()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>objectKeyOfCaller</Name>
 				<Source><![CDATA[
     /// <summary>

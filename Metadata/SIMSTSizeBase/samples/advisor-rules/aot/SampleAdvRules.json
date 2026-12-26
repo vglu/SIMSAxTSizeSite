@@ -1,0 +1,41 @@
+[
+  {
+    "RuleId": "SAMPLE.TS-101",
+    "Module": "Size",
+    "Version": "1",
+    "Family": "Storage",
+    "EvaluatorKind": "TableSize",
+    "Mode": "A",
+    "OwnerRole": "ClientAdministrator",
+    "Confidence": "CommonPractice",
+    "IsEvidenceBased": "1",
+    "ForbiddenActions": "WriteClientDatabase",
+    "ManagedApplicability": "ClientCan",
+    "AdministratorOnly": "0",
+    "Enabled": "1",
+    "TitleLabel": "Old sales quotations take space",
+    "CauseLabel": "Quotations stay after they are won, lost or expired.",
+    "ActionLabel": "Delete quotations that nobody needs.",
+    "WhereLabel": "Sales and marketing, Periodic tasks.",
+    "RiskLabel": "A deleted quotation can no longer be viewed.",
+    "VerifyLabel": "The next size snapshot shows the table smaller.",
+    "WhereMenuItem": "",
+    "WhereMenuItemType": "Display"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-101",
+    "Name": "Pattern",
+    "Unit": "Text",
+    "DefaultValue": "0",
+    "TextValue": "Prefix:SALESQUOTATION"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-101",
+    "Name": "MinGB",
+    "Unit": "GB",
+    "DefaultValue": "2",
+    "TextValue": ""
+  }
+]

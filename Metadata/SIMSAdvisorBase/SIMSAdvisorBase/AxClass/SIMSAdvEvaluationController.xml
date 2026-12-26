@@ -42,14 +42,59 @@ public final class SIMSAdvEvaluationController extends SysOperationServiceContro
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>proposeModule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the module of the selected rule or of the menu item parameter; otherwise the contract stays.
+    /// </summary>
+    /// <param name = "_contract">The contract.</param>
+    /// <param name = "_args">The arguments of the caller.</param>
+    internal static void proposeModule(SIMSAdvEvaluationContract _contract, Args _args)
+    {
+        SIMSAdvRule rule;
+
+        if (!_args)
+        {
+            return;
+        }
+        if (_args.dataset() == tableNum(SIMSAdvRule))
+        {
+            rule = _args.record();
+            if (rule.RuleId)
+            {
+                _contract.parmModule(rule.Module);
+            }
+        }
+        else if (_args.parmEnumType() == enumNum(SIMSAdvModuleType))
+        {
+            _contract.parmModule(_args.parmEnum());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>main</Name>
 				<Source><![CDATA[
     public static void main(Args _args)
     {
         SIMSAdvEvaluationController controller = SIMSAdvEvaluationController::construct();
 
+        FormDataSource ruleSource;
+
         controller.parmArgs(_args);
+        // Reading the contract loads the last values first, so the module of the caller replaces them.
+        SIMSAdvEvaluationController::proposeModule(controller.getDataContractObject(), _args);
         controller.startOperation();
+
+        if (_args && _args.dataset() == tableNum(SIMSAdvRule))
+        {
+            ruleSource = FormDataUtil::getFormDataSource(_args.record());
+        }
+        if (ruleSource)
+        {
+            ruleSource.research(true);
+        }
     }
 
 ]]></Source>

@@ -15,6 +15,7 @@ public final class SIMSTSizeAdvGrowthRunwayEvaluator extends SIMSAdvEvaluator
     private const real DaysPerMonth = 30.4375;
     private const int MonthsProjected = 12;
     private const int UnknownRunway = -1;
+    private const int EnteredUsedPosition = 5;
     private int days;
     private real gigabytesPerMonth;
     private real latestGB;
@@ -51,21 +52,19 @@ public final class SIMSTSizeAdvGrowthRunwayEvaluator extends SIMSAdvEvaluator
     {
         SIMSAdvFindingDraft draft;
         real capacityGB = SIMSTSizeEntitlementReader::capacityGB();
-        real runwayMonths = UnknownRunway;
+        real enteredUsedGB = SIMSTSizeParameters::find().TenantUsedGB;
+        real runwayMonths;
 
         if (gigabytesPerMonth <= 0)
         {
             return;
         }
 
-        if (capacityGB > latestGB)
-        {
-            runwayMonths = (capacityGB - latestGB) / gigabytesPerMonth;
-        }
+        runwayMonths = SIMSTSizeAdvGrowthRunwayEvaluator::runwayMonths(capacityGB, enteredUsedGB, latestGB, gigabytesPerMonth);
 
         draft = SIMSAdvFindingDraft::newFor(SIMSAdvObjectType::Database, DatabaseKey);
         draft.parmMeasuredValue(gigabytesPerMonth);
-        draft.parmEvidenceData([gigabytesPerMonth, latestGB + gigabytesPerMonth * MonthsProjected, days, runwayMonths]);
+        draft.parmEvidenceData([gigabytesPerMonth, latestGB + gigabytesPerMonth * MonthsProjected, days, runwayMonths, enteredUsedGB]);
         _sink.add(draft);
     }
 
@@ -123,11 +122,43 @@ public final class SIMSTSizeAdvGrowthRunwayEvaluator extends SIMSAdvEvaluator
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>runwayMonths</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the months until the capacity is used up at the measured growth of this database.
+    /// </summary>
+    /// <param name = "_capacityGB">The capacity; zero when unknown</param>
+    /// <param name = "_enteredUsedGB">The used capacity of the tenant; zero when not entered</param>
+    /// <param name = "_databaseGB">The size of this database, counted when no used capacity is entered</param>
+    /// <param name = "_gigabytesPerMonth">The growth a month, above zero</param>
+    /// <returns>The months; zero when the capacity is used up; -1 when the capacity is unknown</returns>
+    public static real runwayMonths(real _capacityGB, real _enteredUsedGB, real _databaseGB, real _gigabytesPerMonth)
+    {
+        real usedGB = _enteredUsedGB > 0 ? _enteredUsedGB : _databaseGB;
+
+        if (_capacityGB <= 0)
+        {
+            return UnknownRunway;
+        }
+
+        return _capacityGB > usedGB ? (_capacityGB - usedGB) / _gigabytesPerMonth : 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>evidenceText</Name>
 				<Source><![CDATA[
     public str evidenceText(SIMSAdvFinding _finding)
     {
-        return strFmt("@SIMSTSize:AdvEvidenceGrowth", conPeek(_finding.EvidenceData, 1), conPeek(_finding.EvidenceData, 2), conPeek(_finding.EvidenceData, 3), conPeek(_finding.EvidenceData, 4));
+        container evidence = _finding.EvidenceData;
+
+        if (conLen(evidence) >= EnteredUsedPosition && conPeek(evidence, EnteredUsedPosition) > 0)
+        {
+            return strFmt("@SIMSTSize:AdvEvidenceGrowthTenant", conPeek(evidence, 1), conPeek(evidence, 2), conPeek(evidence, 3), conPeek(evidence, 4), conPeek(evidence, EnteredUsedPosition));
+        }
+
+        return strFmt("@SIMSTSize:AdvEvidenceGrowth", conPeek(evidence, 1), conPeek(evidence, 2), conPeek(evidence, 3), conPeek(evidence, 4));
     }
 
 ]]></Source>

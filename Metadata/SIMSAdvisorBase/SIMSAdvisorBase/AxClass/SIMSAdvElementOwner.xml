@@ -76,6 +76,23 @@ public final class SIMSAdvElementOwner
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>modelOfClass</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Names the model that defines a class.
+    /// </summary>
+    /// <param name = "_class">The name of the class.</param>
+    /// <returns>The name of the model; empty when the metadata cannot be read.</returns>
+    public static str modelOfClass(ClassName _class)
+    {
+        Microsoft.Dynamics.AX.Metadata.MetaModel.ModelInfo modelInfo = SIMSAdvElementOwner::definingModel(_class, new Microsoft.Dynamics.AX.Metadata.MetaModel.AxClass().GetType());
+
+        return modelInfo ? modelInfo.get_Name() : '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>ownerOfModel</Name>
 				<Source><![CDATA[
     /// <summary>

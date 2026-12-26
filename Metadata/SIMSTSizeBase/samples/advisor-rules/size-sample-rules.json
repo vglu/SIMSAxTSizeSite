@@ -1,0 +1,222 @@
+[
+  {
+    "RuleId": "SAMPLE.TS-001",
+    "Module": "Size",
+    "Version": "1",
+    "Family": "Storage",
+    "EvaluatorKind": "TableSize",
+    "Mode": "A",
+    "OwnerRole": "ClientAdministrator",
+    "Confidence": "CommonPractice",
+    "IsEvidenceBased": "1",
+    "ForbiddenActions": "WriteClientDatabase",
+    "ManagedApplicability": "ClientCan",
+    "AdministratorOnly": "0",
+    "Enabled": "1",
+    "TitleLabel": "Old cost calculations take space",
+    "CauseLabel": "Cost calculations stay until they are cleaned up.",
+    "ActionLabel": "Run the clean up of BOM calculations for dates that nobody needs.",
+    "WhereLabel": "Inventory management, Periodic tasks, Clean up. The button opens the clean up dialog.",
+    "RiskLabel": "OK in the dialog deletes the calculations; their details can no longer be viewed.",
+    "VerifyLabel": "The next size snapshot shows the table smaller.",
+    "WhereMenuItem": "BOMCalcCleanUp",
+    "WhereMenuItemType": "Action"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-001",
+    "Name": "Pattern",
+    "Unit": "Text",
+    "DefaultValue": "0",
+    "TextValue": "Prefix:BOMCALCTABLE;Prefix:BOMCALCTRANS"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-001",
+    "Name": "MinGB",
+    "Unit": "GB",
+    "DefaultValue": "5",
+    "TextValue": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-001",
+    "Name": "MinRows",
+    "Unit": "Rows",
+    "DefaultValue": "1000000",
+    "TextValue": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-001",
+    "Name": "EffectIsUpTo",
+    "Unit": "Count",
+    "DefaultValue": "1",
+    "TextValue": ""
+  },
+  {
+    "RuleId": "SAMPLE.TS-002",
+    "Module": "Size",
+    "Version": "1",
+    "Family": "Storage",
+    "EvaluatorKind": "TableSize",
+    "Mode": "A",
+    "OwnerRole": "ClientAdministrator",
+    "Confidence": "CommonPractice",
+    "IsEvidenceBased": "1",
+    "ForbiddenActions": "WriteClientDatabase",
+    "ManagedApplicability": "ClientCan",
+    "AdministratorOnly": "0",
+    "Enabled": "1",
+    "TitleLabel": "Transactions of unused plans take space",
+    "CauseLabel": "Every master plan keeps its own requirement transactions, also when nobody uses it.",
+    "ActionLabel": "Run the clean up of unused plan versions, and delete plans that nobody uses.",
+    "WhereLabel": "Master planning, Master planning, Maintain plans. The button opens the clean up dialog.",
+    "RiskLabel": "OK in the dialog deletes plan versions; the planned orders of a deleted plan are lost.",
+    "VerifyLabel": "The next size snapshot shows the table smaller.",
+    "WhereMenuItem": "ReqCalcUnusedPlanVersionsCleanup",
+    "WhereMenuItemType": "Action"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-002",
+    "Name": "Pattern",
+    "Unit": "Text",
+    "DefaultValue": "0",
+    "TextValue": "Prefix:REQTRANS"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-002",
+    "Name": "MinGB",
+    "Unit": "GB",
+    "DefaultValue": "5",
+    "TextValue": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-002",
+    "Name": "MinRows",
+    "Unit": "Rows",
+    "DefaultValue": "10000000",
+    "TextValue": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-002",
+    "Name": "EffectIsUpTo",
+    "Unit": "Count",
+    "DefaultValue": "1",
+    "TextValue": ""
+  },
+  {
+    "RuleId": "SAMPLE.TS-003",
+    "Module": "Size",
+    "Version": "1",
+    "Family": "Storage",
+    "EvaluatorKind": "TableSize",
+    "Mode": "A",
+    "OwnerRole": "ClientAdministrator",
+    "Confidence": "CommonPractice",
+    "IsEvidenceBased": "1",
+    "ForbiddenActions": "WriteClientDatabase",
+    "ManagedApplicability": "ClientCan",
+    "AdministratorOnly": "0",
+    "Enabled": "1",
+    "TitleLabel": "The activity log of mobile devices takes space",
+    "CauseLabel": "The log of the warehouse app grows with every scan until it is cleaned up.",
+    "ActionLabel": "Run the clean up of the activity log on a schedule.",
+    "WhereLabel": "Warehouse management, Periodic tasks, Clean up. The button opens the clean up dialog.",
+    "RiskLabel": "OK in the dialog deletes log rows; older activity can no longer be analyzed.",
+    "VerifyLabel": "The next size snapshot shows the table smaller.",
+    "WhereMenuItem": "WHSMobileDeviceActivityLogCleanup",
+    "WhereMenuItemType": "Action"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-003",
+    "Name": "Pattern",
+    "Unit": "Text",
+    "DefaultValue": "0",
+    "TextValue": "Prefix:WHSMOBILEDEVICEACTIVITYLOG"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-003",
+    "Name": "MinGB",
+    "Unit": "GB",
+    "DefaultValue": "1",
+    "TextValue": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-003",
+    "Name": "MinRows",
+    "Unit": "Rows",
+    "DefaultValue": "5000000",
+    "TextValue": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-003",
+    "Name": "EffectIsUpTo",
+    "Unit": "Count",
+    "DefaultValue": "1",
+    "TextValue": ""
+  },
+  {
+    "RuleId": "SAMPLE.TS-004",
+    "Module": "Size",
+    "Version": "1",
+    "Family": "Storage",
+    "EvaluatorKind": "TableSize",
+    "Mode": "A",
+    "OwnerRole": "ClientAdministrator",
+    "Confidence": "CommonPractice",
+    "IsEvidenceBased": "1",
+    "ForbiddenActions": "WriteClientDatabase",
+    "ManagedApplicability": "ClientCan",
+    "AdministratorOnly": "0",
+    "Enabled": "1",
+    "TitleLabel": "Stored tax calculation documents take space",
+    "CauseLabel": "The input and the result of each tax calculation are kept as JSON.",
+    "ActionLabel": "Run the clean up of tax documents for posted transactions.",
+    "WhereLabel": "Tax, Periodic tasks. The button opens the clean up dialog.",
+    "RiskLabel": "OK in the dialog deletes documents; the input of an old calculation can no longer be checked.",
+    "VerifyLabel": "The next size snapshot shows the table smaller.",
+    "WhereMenuItem": "TaxDocumentJsonCleanup",
+    "WhereMenuItemType": "Action"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-004",
+    "Name": "Pattern",
+    "Unit": "Text",
+    "DefaultValue": "0",
+    "TextValue": "Prefix:TAXDOCUMENTJSON"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-004",
+    "Name": "MinGB",
+    "Unit": "GB",
+    "DefaultValue": "0.5",
+    "TextValue": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-004",
+    "Name": "MinRows",
+    "Unit": "Rows",
+    "DefaultValue": "0",
+    "TextValue": ""
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SAMPLE.TS-004",
+    "Name": "EffectIsUpTo",
+    "Unit": "Count",
+    "DefaultValue": "1",
+    "TextValue": ""
+  }
+]

@@ -1,0 +1,144 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvRuleLoadSource</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Describes where a text with advisor rules comes from and what the rules in it may do.
+/// </summary>
+public final class SIMSAdvRuleLoadSource
+{
+    private str origin;
+    private boolean isProduct;
+    private boolean isFile;
+    private boolean allowSupersede;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>product</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the source of the seed that a module ships itself.
+    /// </summary>
+    /// <returns>The source.</returns>
+    public static SIMSAdvRuleLoadSource product()
+    {
+        SIMSAdvRuleLoadSource loadSource = new SIMSAdvRuleLoadSource();
+
+        loadSource.isProduct = true;
+
+        return loadSource;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>aot</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the source of rules that another model ships as a resource.
+    /// </summary>
+    /// <param name = "_resourceName">The name of the resource.</param>
+    /// <returns>The source; it never replaces a product rule.</returns>
+    public static SIMSAdvRuleLoadSource aot(str _resourceName)
+    {
+        SIMSAdvRuleLoadSource loadSource = new SIMSAdvRuleLoadSource();
+
+        loadSource.origin = _resourceName;
+
+        return loadSource;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>file</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates the source of rules that an administrator loads from a file.
+    /// </summary>
+    /// <param name = "_fileName">The name of the file.</param>
+    /// <param name = "_allowSupersede">true if the administrator lets the rules replace product rules.</param>
+    /// <returns>The source.</returns>
+    public static SIMSAdvRuleLoadSource file(str _fileName, boolean _allowSupersede)
+    {
+        SIMSAdvRuleLoadSource loadSource = new SIMSAdvRuleLoadSource();
+
+        loadSource.origin = _fileName;
+        loadSource.isFile = true;
+        loadSource.allowSupersede = _allowSupersede;
+
+        return loadSource;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>origin</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the name of the resource or file.
+    /// </summary>
+    /// <returns>The name; empty for the product seed.</returns>
+    public str origin()
+    {
+        return origin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isProduct</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the rules are the own seed of the module, which is not validated as external data.
+    /// </summary>
+    /// <returns>true for the product seed; otherwise, false.</returns>
+    public boolean isProduct()
+    {
+        return isProduct;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isFile</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether an administrator loads the rules from a file.
+    /// </summary>
+    /// <returns>true for a file; false for the seed of a module and for the resource of a model.</returns>
+    public boolean isFile()
+    {
+        return isFile;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>allowSupersede</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the rules may turn off the product rules that they name.
+    /// </summary>
+    /// <returns>true if the administrator agreed; otherwise, false.</returns>
+    public boolean allowSupersede()
+    {
+        return allowSupersede;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

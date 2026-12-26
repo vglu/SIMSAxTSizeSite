@@ -5,6 +5,9 @@
 	<Label>@SIMSTSize:DutySetupMaintain</Label>
 	<Privileges>
 		<AxSecurityPrivilegeReference>
+			<Name>SIMSAdvRulesImport</Name>
+		</AxSecurityPrivilegeReference>
+		<AxSecurityPrivilegeReference>
 			<Name>SIMSTSizeParametersMaintain</Name>
 		</AxSecurityPrivilegeReference>
 		<AxSecurityPrivilegeReference>

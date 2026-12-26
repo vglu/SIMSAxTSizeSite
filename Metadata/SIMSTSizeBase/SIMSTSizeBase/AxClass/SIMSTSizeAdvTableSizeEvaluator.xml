@@ -14,9 +14,20 @@ public final class SIMSTSizeAdvTableSizeEvaluator extends SIMSAdvEvaluator
     private const str SettingMinRows = 'MinRows';
     private const str SettingEffectIsUpTo = 'EffectIsUpTo';
     private const str DedupPrefix = 'TABLE';
+    private const int FirstRegistryRow = 3;
 }
 ]]></Declaration>
 		<Methods>
+			<Method>
+				<Name>settingNames</Name>
+				<Source><![CDATA[
+    public container settingNames()
+    {
+        return [SettingPattern, SettingMinGB, SettingMinRows, SettingEffectIsUpTo];
+    }
+
+]]></Source>
+			</Method>
 			<Method>
 				<Name>isApplicable</Name>
 				<Source><![CDATA[
@@ -45,23 +56,31 @@ public final class SIMSTSizeAdvTableSizeEvaluator extends SIMSAdvEvaluator
         SIMSAdvFindingDraft draft;
         container patterns = _ctx.settingList(SettingPattern);
         SIMSAdvRecommendationId portalId = _ctx.rule().RecommendationPortalId;
+        Set evaluatedNames = new Set(Types::String);
+        real megabytes;
+        int64 recordCount;
+        container schemaNames;
+        container recordIds;
         real gigabytes;
         real totalGB;
         int found;
         int matched;
 
-        while select TableName, TotalSize, RecordCount, RecommendationCount from sizeTable
+        while select TableName, RecommendationCount from sizeTable
             where sizeTable.SkipFromStatistics == NoYes::No
         {
-            if (!this.isTarget(sizeTable, patterns, portalId))
+            // A finding names a table without its schema, so one name gives one draft.
+            if (evaluatedNames.in(strUpr(sizeTable.TableName)) || !this.isTarget(sizeTable, patterns, portalId))
             {
                 continue;
             }
 
+            evaluatedNames.add(strUpr(sizeTable.TableName));
+            [megabytes, recordCount, schemaNames, recordIds] = SIMSTSizeAdvSizes::totalOf(sizeTable.TableName);
             matched++;
-            gigabytes = SIMSAdvConstants::gigabytes(sizeTable.TotalSize);
+            gigabytes = SIMSAdvConstants::gigabytes(megabytes);
 
-            if (!this.meetsThreshold(_ctx, gigabytes, sizeTable.RecordCount))
+            if (!this.meetsThreshold(_ctx, gigabytes, recordCount))
             {
                 continue;
             }
@@ -74,7 +93,8 @@ public final class SIMSTSizeAdvTableSizeEvaluator extends SIMSAdvEvaluator
             draft.parmEffectGB(gigabytes);
             draft.parmEffectIsUpTo(_ctx.setting(SettingEffectIsUpTo) != 0);
             draft.parmDedupKey(DedupPrefix + SIMSAdvConstants::KeySeparator + SIMSTSizeRecommendationMatcher::normalizedName(sizeTable.TableName));
-            draft.parmEvidenceData([sizeTable.RecordCount, sizeTable.TotalSize]);
+            // Evidence holds numbers only, so the schemas are kept as the record IDs of the registry rows.
+            draft.parmEvidenceData([recordCount, megabytes] + recordIds);
             _sink.add(draft);
         }
 
@@ -91,29 +111,45 @@ public final class SIMSTSizeAdvTableSizeEvaluator extends SIMSAdvEvaluator
     /// </summary>
     /// <param name = "_ctx">The rule and its settings.</param>
     /// <param name = "_finding">The finding.</param>
-    /// <returns>The measurement; gone when the table is no longer tracked or is no target of the rule.</returns>
+    /// <returns>The measurement; gone when the table is no longer tracked; marked as not covered when it is no target.</returns>
+    /// <remarks>
+    /// The registry does not keep the object ID, so a table with a new name counts as freed under its old one.
+    /// </remarks>
     public SIMSAdvMeasureResult remeasure(SIMSAdvRuleContext _ctx, SIMSAdvFinding _finding)
     {
-        SIMSTSizeTable sizeTable = SIMSTSizeAdvSizes::registry(_finding.ObjectKey);
+        SIMSTSizeTable sizeTable;
+        SIMSAdvMeasureResult measure;
         container patterns = _ctx.settingList(SettingPattern);
+        container schemaNames;
+        real megabytes;
         real gigabytes;
-        // A portal rule cannot judge a table whose recommendations are not counted yet.
-        boolean judged = conLen(patterns) || sizeTable.RecommendationCount > 0;
+        int64 recordCount;
+        // A portal rule cannot judge a table before the first feed of recommendations arrived.
+        boolean judged = conLen(patterns) || SIMSTSizeParameters::find().RecommendationsSyncedAt != utcDateTimeNull();
 
-        if (!sizeTable.RecId || (judged && !this.isTarget(sizeTable, patterns, _ctx.rule().RecommendationPortalId)))
+        select firstonly TableName, RecommendationCount from sizeTable
+            order by RecommendationCount desc
+            where sizeTable.TableName == _finding.ObjectKey;
+
+        if (!sizeTable.RecId)
         {
             return SIMSAdvMeasureResult::gone();
         }
 
-        gigabytes = SIMSAdvConstants::gigabytes(sizeTable.TotalSize);
+        [megabytes, recordCount, schemaNames] = SIMSTSizeAdvSizes::totalOf(sizeTable.TableName);
+        gigabytes = SIMSAdvConstants::gigabytes(megabytes);
 
-        return SIMSAdvMeasureResult::newValue(
-            this.meetsThreshold(_ctx, gigabytes, sizeTable.RecordCount),
+        measure = SIMSAdvMeasureResult::newValue(
+            this.meetsThreshold(_ctx, gigabytes, recordCount),
             gigabytes,
-            SIMSTSizeAdvSizes::gigabytesAt([_finding.ObjectKey], _finding.FirstFoundDateTime) - gigabytes,
+            SIMSTSizeAdvSizes::gigabytesAt([_finding.ObjectKey], _finding.FirstFoundDateTime, schemaNames) - gigabytes,
             0,
             SIMSTSizeAdvSizes::latestRunRef(),
             SIMSTSizeAdvSizes::measuredAt());
+
+        return judged && !this.isTarget(sizeTable, patterns, _ctx.rule().RecommendationPortalId)
+            ? SIMSAdvMeasureResult::notCovered(measure)
+            : measure;
     }
 
 ]]></Source>
@@ -167,7 +203,31 @@ public final class SIMSTSizeAdvTableSizeEvaluator extends SIMSAdvEvaluator
 				<Source><![CDATA[
     public str evidenceText(SIMSAdvFinding _finding)
     {
-        return strFmt("@SIMSTSize:AdvEvidenceTableSize", _finding.ObjectCaption, _finding.MeasuredValue, conPeek(_finding.EvidenceData, 1));
+        SIMSTSizeTable sizeTable;
+        container schemaNames;
+        str schemas;
+        str evidence = strFmt("@SIMSTSize:AdvEvidenceTableSize", _finding.ObjectCaption, _finding.MeasuredValue, conPeek(_finding.EvidenceData, 1));
+        RecId registryRecId;
+        int i;
+
+        for (i = FirstRegistryRow; i <= conLen(_finding.EvidenceData); i++)
+        {
+            registryRecId = conPeek(_finding.EvidenceData, i);
+
+            select firstonly SchemaName from sizeTable
+                where sizeTable.RecId == registryRecId;
+
+            if (sizeTable.SchemaName)
+            {
+                schemaNames += sizeTable.SchemaName;
+            }
+        }
+
+        schemas = con2Str(schemaNames, ', ');
+
+        return !schemas || schemas == SIMSTSizeAdvSizes::DefaultSchemaName
+            ? evidence
+            : strFmt("@SIMSTSize:AdvEvidenceInSchemas", evidence, schemas);
     }
 
 ]]></Source>
@@ -195,6 +255,16 @@ public final class SIMSTSizeAdvTableSizeEvaluator extends SIMSAdvEvaluator
     }
 ]]></Source>
 </Method>
+			<Method>
+				<Name>settingTextRefusal</Name>
+				<Source><![CDATA[
+    public str settingTextRefusal(SIMSAdvSettingName _name, str _text)
+    {
+        return _name == SettingPattern ? SIMSTSizeAdvSizes::patternRefusal(_text) : super(_name, _text);
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

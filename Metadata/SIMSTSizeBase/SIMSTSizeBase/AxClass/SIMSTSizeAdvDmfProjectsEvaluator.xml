@@ -162,6 +162,16 @@ public final class SIMSTSizeAdvDmfProjectsEvaluator extends SIMSAdvEvaluator
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>settingTextRefusal</Name>
+				<Source><![CDATA[
+    public str settingTextRefusal(SIMSAdvSettingName _name, str _text)
+    {
+        return _name == SettingPattern ? SIMSTSizeAdvSizes::patternRefusal(_text) : super(_name, _text);
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

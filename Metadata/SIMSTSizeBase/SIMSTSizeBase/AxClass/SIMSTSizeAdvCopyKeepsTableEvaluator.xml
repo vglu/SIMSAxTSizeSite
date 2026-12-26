@@ -16,6 +16,16 @@ public final class SIMSTSizeAdvCopyKeepsTableEvaluator extends SIMSAdvEvaluator
 ]]></Declaration>
 		<Methods>
 			<Method>
+				<Name>settingNames</Name>
+				<Source><![CDATA[
+    public container settingNames()
+    {
+        return [SettingMinGB, SettingMinRows, SIMSTSizeCopyRule::SettingTruncatedGroups];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>isApplicable</Name>
 				<Source><![CDATA[
     public boolean isApplicable(SIMSAdvRuleContext _ctx)
@@ -33,6 +43,9 @@ public final class SIMSTSizeAdvCopyKeepsTableEvaluator extends SIMSAdvEvaluator
     /// </summary>
     /// <param name = "_ctx">The rule and its settings.</param>
     /// <param name = "_sink">The collector of the drafts.</param>
+    /// <remarks>
+    /// The tables of the application are in the default schema; a table of the same name in another schema is not one of them.
+    /// </remarks>
     public void evaluate(SIMSAdvRuleContext _ctx, SIMSAdvFindingSink _sink)
     {
         SIMSTSizeTable sizeTable;
@@ -46,7 +59,8 @@ public final class SIMSTSizeAdvCopyKeepsTableEvaluator extends SIMSAdvEvaluator
         int found;
 
         while select TableName, TotalSize, RecordCount from sizeTable
-            where sizeTable.TotalSize >= minMegabytes
+            where sizeTable.SchemaName == SIMSTSizeAdvSizes::DefaultSchemaName
+               && sizeTable.TotalSize >= minMegabytes
                && sizeTable.RecordCount >= minRows
         {
             owner = this.keptOwner(sizeTable.TableName, truncatedGroups);

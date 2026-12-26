@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.5 (2026-12-26)
+- Advisor rules: **Load rules from file** adds or updates your own rules from a JSON file, with a preview; a file can also retire a rule. Four complete examples are in size-sample-rules.json.
+- A table that was emptied or deleted shows its real size after the next snapshot, so its finding can close.
+- A finding marked as done is checked for the space saved before it is closed. One table name in several database schemas gives one finding.
+- Time until the capacity is used up counts the used space that you enter for the tenant.
+
+Upgrade: install the three models, synchronize the database and the security data. With Batch Insight 1.0 the base models of 1.1.5.0 must be the ones that stay. Known limits, also for the role Table size analyst, are listed in the [release](https://github.com/vglu/SIMSAxTSizeSite/releases/tag/v1.1.5).
+
 ## 1.1.4 (2026-12-24)
 - Workspace with growth charts, top tables and a daily series; charts of the growth of one table.
 - Advisor: a finding of a table that left its rule is withdrawn at the next evaluation. The advice on old batch jobs names the switch "Delete by end datetime" of the clean up.

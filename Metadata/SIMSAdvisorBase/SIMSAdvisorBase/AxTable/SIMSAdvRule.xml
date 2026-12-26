@@ -56,13 +56,30 @@ public class SIMSAdvRule extends common
 				<Name>labelText</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Returns the text of a label ID stored in a field of the rule, in the language of the user.
+    /// Returns the label in the language of the user, or the literal text, of a field of the rule.
     /// </summary>
-    /// <param name = "_labelId">The label ID.</param>
-    /// <returns>The text; empty for an empty ID.</returns>
+    /// <param name = "_labelId">The label ID, or a text that does not start with the label prefix.</param>
+    /// <returns>The text; empty for an empty field.</returns>
     public static str labelText(SIMSAdvLabelId _labelId)
     {
-        return _labelId ? SysLabel::labelId2String(_labelId) : '';
+        return SIMSAdvRule::isLabelId(_labelId) ? SysLabel::labelId2String(_labelId) : _labelId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isLabelId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a text of the rule is a label ID.
+    /// </summary>
+    /// <param name = "_text">The label ID or the literal text.</param>
+    /// <returns>true if the text starts with the label prefix; otherwise, false.</returns>
+    public static boolean isLabelId(str _text)
+    {
+        const str LabelPrefix = '@';
+
+        return subStr(_text, 1, 1) == LabelPrefix;
     }
 
 ]]></Source>
@@ -88,6 +105,20 @@ public class SIMSAdvRule extends common
     public display SIMSAdvEvaluatorKind evaluatorKindText()
     {
         return System.Text.RegularExpressions.Regex::Replace(this.EvaluatorKind, '([a-z0-9])([A-Z])', '$1 $2');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>retiredText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Says that the rule is retired.
+    /// </summary>
+    /// <returns>The word for a retired rule; otherwise, empty.</returns>
+    public display Name retiredText()
+    {
+        return this.IsRetired == NoYes::Yes ? "@SIMSAdvisor:FieldIsRetired" : '';
     }
 
 ]]></Source>
@@ -201,7 +232,7 @@ public class SIMSAdvRule extends common
 		</Methods>
 	</SourceCode>
 	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>
-	<DeveloperDocumentation>One row per advisor rule of an installed module, loaded from the seed of the module by SIMSAdvRuleSeedLoader. About 60 rows a module; setup data, not purged.</DeveloperDocumentation>
+	<DeveloperDocumentation>One row per advisor rule of an installed module, loaded by SIMSAdvRuleSeedLoader from the seed of the module, the rule sources of other models and rule files. About 60 rows a module; setup data, not purged.</DeveloperDocumentation>
 	<FormRef>SIMSAdvRules</FormRef>
 	<Label>@SIMSAdvisor:TableRule</Label>
 	<TableGroup>Group</TableGroup>
@@ -285,6 +316,9 @@ public class SIMSAdvRule extends common
 				</AxTableFieldGroupField>
 				<AxTableFieldGroupField>
 					<DataField>Enabled</DataField>
+				</AxTableFieldGroupField>
+				<AxTableFieldGroupField>
+					<DataField>IsRetired</DataField>
 				</AxTableFieldGroupField>
 			</Fields>
 		</AxTableFieldGroup>
@@ -473,6 +507,15 @@ public class SIMSAdvRule extends common
 			<HelpText>@SIMSAdvisor:FieldAliasRuleIdHelp</HelpText>
 			<IgnoreEDTRelation>Yes</IgnoreEDTRelation>
 			<Label>@SIMSAdvisor:FieldAliasRuleId</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldEnum">
+			<Name>IsRetired</Name>
+			<AllowEdit>No</AllowEdit>
+			<ExtendedDataType>NoYesId</ExtendedDataType>
+			<HelpText>@SIMSAdvisor:FieldIsRetiredHelp</HelpText>
+			<Label>@SIMSAdvisor:FieldIsRetired</Label>
+			<EnumType>NoYes</EnumType>
 		</AxTableField>
 	</Fields>
 	<FullTextIndexes />

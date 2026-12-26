@@ -11,6 +11,7 @@ public final class SIMSAdvConstants
     public const str RunLockRuleId = '*RUN';
     public const str ProbeRuleId = '*PROBE';
     public const str SettingConfirmShare = 'ConfirmShare';
+    public const str SettingSucceedsRule = 'SucceedsRule';
     public const real DefaultConfirmSharePercent = 50;
     public const int RunLockSeconds = 7200;
     public const int DefaultClosedFindingRetentionDays = 400;
@@ -51,6 +52,20 @@ public final class SIMSAdvConstants
     public static int forbiddenBit(SIMSAdvForbiddenActionType _action)
     {
         return enum2int(_action);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>commonSettingNames</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the names of the settings that every rule may have, because the writer of the findings reads them.
+    /// </summary>
+    /// <returns>A container of names.</returns>
+    public static container commonSettingNames()
+    {
+        return [SettingConfirmShare, SettingSucceedsRule];
     }
 
 ]]></Source>

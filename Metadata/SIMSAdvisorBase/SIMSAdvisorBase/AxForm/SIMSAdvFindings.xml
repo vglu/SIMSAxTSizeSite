@@ -17,6 +17,7 @@ public class SIMSAdvFindings extends FormRun
     private SIMSAdvPageLink relatedLink;
     private str emptyListNote;
     private boolean openedShown;
+    private int64 refusalMessageId;
 }
 
 ]]></Source>
@@ -206,13 +207,18 @@ public class SIMSAdvFindings extends FormRun
 				<Name>updateRelatedButton</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Shows the Related information button for the page of the module that answers for the object of the finding.
+    /// Shows the Related information button for the page of the object of the finding, or why there is none.
     /// </summary>
     private void updateRelatedButton()
     {
         SIMSAdvModuleBase module = SIMSAdvModuleBase::forModule(SIMSAdvFinding.Module);
+        str noPageText;
 
         relatedLink = module && SIMSAdvFinding.RecId ? module.relatedPage(SIMSAdvFinding) : null;
+        noPageText = module && SIMSAdvFinding.RecId && !relatedLink ? module.noRelatedPageText(SIMSAdvFinding) : '';
+
+        RelatedReasonText.text(noPageText);
+        RelatedReasonText.visible(noPageText != '');
 
         RelatedPageButton.visible(relatedLink && relatedLink.canOpen());
 
@@ -220,6 +226,38 @@ public class SIMSAdvFindings extends FormRun
         {
             RelatedPageButton.menuItemName(relatedLink.menuItemName());
             RelatedPageButton.menuItemType(relatedLink.menuItemType());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showRefusal</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Says in one message bar why the related page was not opened.
+    /// </summary>
+    /// <param name = "_reason">The reason of the module; empty for the shared warning that names the object.</param>
+    private void showRefusal(str _reason)
+    {
+        refusalMessageId = Message::Add(MessageSeverity::Warning,
+            _reason ? _reason : strFmt("@SIMSAdvisor:WarningObjectOfPageNotFound", SIMSAdvFinding.listTitleText()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>removeRefusal</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Removes the message of a related page that was not opened.
+    /// </summary>
+    private void removeRefusal()
+    {
+        if (refusalMessageId)
+        {
+            Message::Remove(refusalMessageId);
+            refusalMessageId = 0;
         }
     }
 
@@ -428,6 +466,7 @@ public class SIMSAdvFindings extends FormRun
 
             // A query without a row does not call active, so the page would keep the finding shown before it.
             element.updateEmptyState();
+            element.removeRefusal();
             element.updateRelatedButton();
             element.updateWhereButton();
             element.updateCaption();
@@ -452,6 +491,7 @@ public class SIMSAdvFindings extends FormRun
         {
             int ret = super();
 
+            element.removeRefusal();
             element.updateRelatedButton();
             element.updateWhereButton();
             element.updateMoney();
@@ -667,10 +707,24 @@ public class SIMSAdvFindings extends FormRun
         public void clicked()
         {
             SIMSAdvModuleBase module = SIMSAdvModuleBase::forModule(SIMSAdvFinding.Module);
+            Common relatedRecord;
 
-            if (relatedLink && module)
+            element.removeRefusal();
+
+            if (!relatedLink || !module)
             {
-                relatedLink.openRecord(module.relatedRecord(SIMSAdvFinding), SIMSAdvFinding.listTitleText());
+                return;
+            }
+
+            relatedRecord = module.relatedRecord(SIMSAdvFinding);
+
+            if (relatedRecord && relatedRecord.RecId)
+            {
+                relatedLink.open(relatedRecord);
+            }
+            else
+            {
+                element.showRefusal(module.relatedMissingText(SIMSAdvFinding));
             }
         }
 
@@ -1286,6 +1340,16 @@ public class SIMSAdvFindings extends FormRun
 										<DataSource>SIMSAdvRule</DataSource>
 										<Label>@SIMSAdvisor:ColumnWhere</Label>
 										<MultiLine>Yes</MultiLine>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormStaticTextControl">
+										<Name>RelatedReasonText</Name>
+										<AutoDeclaration>Yes</AutoDeclaration>
+										<Type>StaticText</Type>
+										<Visible>No</Visible>
+										<WidthMode>SizeToAvailable</WidthMode>
+										<FormControlExtension
+											i:nil="true" />
 									</AxFormControl>
 									<AxFormControl xmlns=""
 										i:type="AxFormStringControl">

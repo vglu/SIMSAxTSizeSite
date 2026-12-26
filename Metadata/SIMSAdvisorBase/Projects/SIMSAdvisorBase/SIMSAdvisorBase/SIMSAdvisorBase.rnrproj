@@ -164,6 +164,11 @@
       <Name>SIMSAdvIModule</Name>
       <Link>Classes\SIMSAdvIModule</Link>
     </Content>
+    <Content Include="AxClass\SIMSAdvIRuleSource">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvIRuleSource</Name>
+      <Link>Classes\SIMSAdvIRuleSource</Link>
+    </Content>
     <Content Include="AxClass\SIMSAdvMeasureResult">
       <SubType>Content</SubType>
       <Name>SIMSAdvMeasureResult</Name>
@@ -188,6 +193,26 @@
       <SubType>Content</SubType>
       <Name>SIMSAdvRuleContext</Name>
       <Link>Classes\SIMSAdvRuleContext</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvRuleImportFile">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleImportFile</Name>
+      <Link>Classes\SIMSAdvRuleImportFile</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvRuleLoadLine">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleLoadLine</Name>
+      <Link>Classes\SIMSAdvRuleLoadLine</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvRuleLoadPlan">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleLoadPlan</Name>
+      <Link>Classes\SIMSAdvRuleLoadPlan</Link>
+    </Content>
+    <Content Include="AxClass\SIMSAdvRuleLoadSource">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleLoadSource</Name>
+      <Link>Classes\SIMSAdvRuleLoadSource</Link>
     </Content>
     <Content Include="AxClass\SIMSAdvRuleSeedLoader">
       <SubType>Content</SubType>
@@ -308,6 +333,11 @@
       <SubType>Content</SubType>
       <Name>SIMSAdvRunResultType</Name>
       <Link>Base Enums\SIMSAdvRunResultType</Link>
+    </Content>
+    <Content Include="AxEnum\SIMSAdvRuleLoadActionType">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleLoadActionType</Name>
+      <Link>Base Enums\SIMSAdvRuleLoadActionType</Link>
     </Content>
     <Content Include="AxEnum\SIMSAdvUnitType">
       <SubType>Content</SubType>
@@ -549,6 +579,11 @@
       <Name>SIMSAdvFindingMarkActed</Name>
       <Link>Action Menu Items\SIMSAdvFindingMarkActed</Link>
     </Content>
+    <Content Include="AxMenuItemAction\SIMSAdvRuleImportFile">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRuleImportFile</Name>
+      <Link>Action Menu Items\SIMSAdvRuleImportFile</Link>
+    </Content>
     <Content Include="AxSecurityPrivilege\SIMSAdvCleanupProcess">
       <SubType>Content</SubType>
       <Name>SIMSAdvCleanupProcess</Name>
@@ -578,6 +613,11 @@
       <SubType>Content</SubType>
       <Name>SIMSAdvFindingsView</Name>
       <Link>Security Privileges\SIMSAdvFindingsView</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\SIMSAdvRulesImport">
+      <SubType>Content</SubType>
+      <Name>SIMSAdvRulesImport</Name>
+      <Link>Security Privileges\SIMSAdvRulesImport</Link>
     </Content>
     <Content Include="AxSecurityPrivilege\SIMSAdvRulesMaintain">
       <SubType>Content</SubType>

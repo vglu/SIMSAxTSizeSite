@@ -58,6 +58,28 @@ public class SIMSAdvRuleSetting extends common
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>validateField</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Refuses a negative value; zero is allowed.
+    /// </summary>
+    /// <param name = "_fieldIdToCheck">The ID of the field.</param>
+    /// <returns>true if the field is valid; otherwise, false.</returns>
+    public boolean validateField(FieldId _fieldIdToCheck)
+    {
+        boolean ret = super(_fieldIdToCheck);
+
+        if (ret && _fieldIdToCheck == fieldNum(SIMSAdvRuleSetting, Value) && this.Value < 0)
+        {
+            ret = checkFailed("@SIMSAdvisor:ErrorSettingNegative");
+        }
+
+        return ret;
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>

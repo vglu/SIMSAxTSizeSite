@@ -13,7 +13,7 @@ public class SIMSAdvConfirmation extends common
 		<Methods />
 	</SourceCode>
 	<ConfigurationKey>SIMSAdvisorBase</ConfigurationKey>
-	<DeveloperDocumentation>One row per verified finding: the drop shown by a measurement of the module after the action was marked; ActedDateTime copies the mark, and the card counts only rows that have it. A few rows a month; deleted by SIMSAdvCleanupService after ConfirmationRetentionDays (1095).</DeveloperDocumentation>
+	<DeveloperDocumentation>One row per verified finding: the drop shown by a measurement of the module after the action was marked; ActedDateTime copies the mark, and the card counts only rows that have it; it is empty when the predecessor or the successor of the rule verified the same clean-up. A few rows a month; deleted by SIMSAdvCleanupService after ConfirmationRetentionDays (1095).</DeveloperDocumentation>
 	<Label>@SIMSAdvisor:TableConfirmation</Label>
 	<TableGroup>Transaction</TableGroup>
 	<TitleField1>RuleId</TitleField1>

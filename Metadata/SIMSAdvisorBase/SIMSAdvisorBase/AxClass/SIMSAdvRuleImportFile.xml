@@ -1,0 +1,419 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SIMSAdvRuleImportFile</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Asks for a file with advisor rules, shows what it changes, and loads it when the user confirms.
+/// </summary>
+/// <remarks>
+/// <c>SIMSAdvRuleSeedLoader</c> reads and checks the file; this class only shows the plan and starts the load.
+/// </remarks>
+public final class SIMSAdvRuleImportFile extends RunBase
+{
+    private const str FileUploadName = 'FileUpload';
+    private const str OkButtonName = 'OkButton';
+    private const str AcceptedFileType = '.json';
+    private const str LineBreak = '\n';
+    private const int CurrentVersion = 1;
+    private const int TextLength = 50;
+    private const int PreviewLength = 100;
+    private const int PreviewHeight = 12;
+
+    private DialogRunbase dialog;
+    private DialogField consentField;
+    private DialogField previewField;
+    private SIMSAdvRuleLoadPlan loadPlan;
+    private str fileName;
+    private str fileText;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    public static SIMSAdvRuleImportFile construct()
+    {
+        return new SIMSAdvRuleImportFile();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canImport</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the user may run the menu item that loads rules from a file.
+    /// </summary>
+    /// <returns>true if the user may load rules; otherwise, false.</returns>
+    public static boolean canImport()
+    {
+        return hasMenuItemAccess(menuItemActionStr(SIMSAdvRuleImportFile), MenuItemType::Action);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dialog</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Builds the dialog with the text about the format, the upload control, the consent and the preview.
+    /// </summary>
+    /// <returns>The dialog.</returns>
+    public Object dialog()
+    {
+        DialogGroup dialogGroup;
+        DialogGroup previewGroup;
+        FormBuildGroupControl mainGroup;
+        FormBuildControl formBuildControl;
+        FileUploadBuild fileUploadBuild;
+
+        dialog = new DialogRunbase("@SIMSAdvisor:MenuRuleImportFile", this);
+
+        // One fixed column gives the texts and the preview the width of the dialog.
+        mainGroup = dialog.mainFormGroup();
+        mainGroup.columns(1);
+        mainGroup.columnsMode(ColumnsMode::Fixed);
+
+        SIMSAdvRuleImportFile::wrapText(dialog.addText("@SIMSAdvisor:RuleImportFormatText"), TextLength);
+        SIMSAdvRuleImportFile::wrapText(dialog.addText("@SIMSAdvisor:RuleImportRowText"), TextLength);
+
+        dialogGroup = dialog.addGroup("@SIMSAdvisor:RuleImportFileGroup");
+        dialogGroup.widthMode(FormWidth::ColumnWidth);
+        formBuildControl = dialog.formBuildDesign().control(dialogGroup.name());
+
+        fileUploadBuild = formBuildControl.addControlEx(classStr(FileUpload), FileUploadName);
+        fileUploadBuild.style(FileUploadStyle::MinimalWithFilename);
+        fileUploadBuild.baseFileUploadStrategyClassName(classStr(FileUploadTemporaryStorageStrategy));
+        fileUploadBuild.fileTypesAccepted(AcceptedFileType);
+        fileUploadBuild.fileNameLabel("@SIMSAdvisor:RuleImportFileName");
+
+        consentField = dialog.addField(extendedTypeStr(NoYesId), "@SIMSAdvisor:RuleImportAllowSupersede", "@SIMSAdvisor:RuleImportAllowSupersedeHelp");
+        consentField.widthMode(FormWidth::ColumnWidth);
+
+        previewGroup = dialog.addGroup("@SIMSAdvisor:RuleImportPreview");
+        previewGroup.widthMode(FormWidth::ColumnWidth);
+        previewField = dialog.addField(extendedTypeStr(Notes), "@SIMSAdvisor:RuleImportPreviewText", "@SIMSAdvisor:RuleImportPreviewHelp");
+        previewField.allowEdit(false);
+        previewField.multiLine(true);
+        previewField.widthMode(FormWidth::ColumnWidth);
+        previewField.displayLength(PreviewLength);
+        previewField.displayHeight(PreviewHeight);
+
+        return dialog;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>wrapText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Lets a text of the dialog wrap inside the width of the dialog.
+    /// </summary>
+    /// <param name = "_text">The text.</param>
+    /// <param name = "_length">The number of characters of a line.</param>
+    private static void wrapText(DialogText _text, int _length)
+    {
+        _text.widthMode(FormWidth::ColumnWidth);
+        _text.heightMode(FormHeight::ColumnHeight);
+        _text.displayLengthMode(0);
+        _text.displayLengthValue(_length);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dialogPostRun</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Keeps the confirmation of the dialog unavailable until a file without errors is uploaded.
+    /// </summary>
+    /// <param name = "_dialog">The dialog.</param>
+    public void dialogPostRun(DialogRunbase _dialog)
+    {
+        FileUpload fileUpload = this.getFormControl(FileUploadName);
+
+        super(_dialog);
+
+        fileUpload.notifyUploadCompleted += eventhandler(this.uploadCompleted);
+        consentField.registerOverrideMethod(methodStr(FormCheckBoxControl, modified), methodStr(SIMSAdvRuleImportFile, consentModified), this);
+        this.showPlan();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>uploadCompleted</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the uploaded file and shows its plan; a failed upload leaves no plan to load.
+    /// </summary>
+    private void uploadCompleted()
+    {
+        FileUpload fileUpload = this.getFormControl(FileUploadName);
+        FileUploadTemporaryStorageResult uploadResult = fileUpload.getFileUploadResult();
+        System.IO.StreamReader streamReader;
+
+        loadPlan = null;
+        fileText = '';
+
+        if (!uploadResult || !uploadResult.getUploadStatus())
+        {
+            warning(uploadResult ? uploadResult.getLogMessage() : "@SIMSAdvisor:RuleImportNotUploaded");
+            this.showPlan();
+            return;
+        }
+
+        streamReader = new System.IO.StreamReader(uploadResult.openResult());
+        fileText = streamReader.ReadToEnd();
+        streamReader.Dispose();
+        fileName = uploadResult.getFileName();
+
+        this.planText(fileName, fileText, consentField.value());
+        this.showPlan();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>consentModified</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Plans the uploaded file again, because the consent decides whether product rules may be replaced.
+    /// </summary>
+    /// <param name = "_control">The control of the consent.</param>
+    /// <returns>The result of the base method.</returns>
+    public boolean consentModified(FormCheckBoxControl _control)
+    {
+        boolean ret = _control.modified();
+
+        if (loadPlan)
+        {
+            this.planText(fileName, fileText, _control.value());
+            this.showPlan();
+        }
+
+        return ret;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>planText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads and checks a text with advisor rules; nothing is written.
+    /// </summary>
+    /// <param name = "_fileName">The name of the file.</param>
+    /// <param name = "_fileText">The text of the file.</param>
+    /// <param name = "_allowSupersede">true if the administrator lets the rules replace product rules.</param>
+    /// <returns>The plan, which run() writes.</returns>
+    public SIMSAdvRuleLoadPlan planText(str _fileName, str _fileText, boolean _allowSupersede)
+    {
+        loadPlan = SIMSAdvRuleSeedLoader::construct().planFile(_fileText, SIMSAdvRuleLoadSource::file(_fileName, _allowSupersede));
+
+        return loadPlan;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>previewText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Describes the plan: the numbers of rules, or the refusal, and then one line for each rule.
+    /// </summary>
+    /// <returns>The text; empty before a file is uploaded.</returns>
+    public str previewText()
+    {
+        ListEnumerator lineEnumerator;
+        str text;
+
+        if (!loadPlan)
+        {
+            return '';
+        }
+
+        text = loadPlan.canApply()
+            ? strFmt("@SIMSAdvisor:RuleImportSummary",
+                loadPlan.countOf(SIMSAdvRuleLoadActionType::Add),
+                loadPlan.countOf(SIMSAdvRuleLoadActionType::Update),
+                loadPlan.countOf(SIMSAdvRuleLoadActionType::Retire),
+                loadPlan.countOf(SIMSAdvRuleLoadActionType::Supersede),
+                loadPlan.countOf(SIMSAdvRuleLoadActionType::Unchanged),
+                loadPlan.countOf(SIMSAdvRuleLoadActionType::RemoveSetting))
+            : strFmt("@SIMSAdvisor:RuleImportRefused", loadPlan.loadSource().origin(), loadPlan.countOf(SIMSAdvRuleLoadActionType::Rejected));
+
+        lineEnumerator = loadPlan.lines().getEnumerator();
+
+        while (lineEnumerator.moveNext())
+        {
+            text += LineBreak + SIMSAdvRuleImportFile::lineText(lineEnumerator.current());
+        }
+
+        return text;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lineText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Describes one line of a plan with its row, its rule, the action and the title or reason.
+    /// </summary>
+    /// <param name = "_line">The line.</param>
+    /// <returns>The text; without the row or the rule when the line has none.</returns>
+    private static str lineText(SIMSAdvRuleLoadLine _line)
+    {
+        if (!_line.rowNo())
+        {
+            return strFmt("@SIMSAdvisor:RuleImportFileLine", _line.action(), _line.message());
+        }
+
+        if (!_line.ruleId())
+        {
+            return strFmt("@SIMSAdvisor:RuleImportRowLine", _line.rowNo(), _line.action(), _line.message());
+        }
+
+        return strFmt("@SIMSAdvisor:RuleImportRuleLine", _line.rowNo(), _line.ruleId(), _line.action(), _line.message());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>showPlan</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the plan in the dialog; only a plan that may be written can be confirmed.
+    /// </summary>
+    private void showPlan()
+    {
+        FormControl okButtonControl = this.getFormControl(OkButtonName);
+
+        previewField.value(this.previewText());
+
+        if (okButtonControl)
+        {
+            okButtonControl.enabled(loadPlan != null && loadPlan.canApply());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getFormControl</Name>
+				<Source><![CDATA[
+    private FormControl getFormControl(str _controlName)
+    {
+        return dialog.formRun().control(dialog.formRun().controlId(_controlName));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the plan that the user confirmed; the access of the user is checked here again.
+    /// </summary>
+    public void run()
+    {
+        int changed;
+
+        if (!SIMSAdvRuleImportFile::canImport())
+        {
+            throw error("@SIMSAdvisor:ErrorNoRuleImportAccess");
+        }
+
+        if (!loadPlan)
+        {
+            throw error("@SIMSAdvisor:RuleImportNotUploaded");
+        }
+
+        if (!loadPlan.canApply())
+        {
+            throw error(this.previewText());
+        }
+
+        changed = SIMSAdvRuleSeedLoader::construct().apply(loadPlan);
+        info(strFmt("@SIMSAdvisor:RuleImportDone", loadPlan.loadSource().origin(), changed, loadPlan.countOf(SIMSAdvRuleLoadActionType::Supersede), loadPlan.countOf(SIMSAdvRuleLoadActionType::RemoveSetting)));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pack</Name>
+				<Source><![CDATA[
+    public container pack()
+    {
+        return [CurrentVersion];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unpack</Name>
+				<Source><![CDATA[
+    public boolean unpack(container _packedClass)
+    {
+        return conPeek(_packedClass, 1) == CurrentVersion;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canRunInNewSession</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Keeps the load in the session of the dialog, which holds the plan.
+    /// </summary>
+    /// <returns>false.</returns>
+    protected boolean canRunInNewSession()
+    {
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows the dialog, loads the confirmed file and refreshes the list of rules of the caller.
+    /// </summary>
+    /// <param name = "_args">The arguments of the menu item.</param>
+    public static void main(Args _args)
+    {
+        SIMSAdvRuleImportFile importFile = SIMSAdvRuleImportFile::construct();
+        FormDataSource ruleSource;
+
+        if (!SIMSAdvRuleImportFile::canImport())
+        {
+            throw error("@SIMSAdvisor:ErrorNoRuleImportAccess");
+        }
+
+        if (!importFile.prompt())
+        {
+            return;
+        }
+
+        importFile.runOperation();
+
+        if (_args && _args.dataset() == tableNum(SIMSAdvRule))
+        {
+            ruleSource = FormDataUtil::getFormDataSource(_args.record());
+        }
+
+        if (ruleSource)
+        {
+            ruleSource.research(true);
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

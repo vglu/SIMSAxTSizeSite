@@ -1,10 +1,15 @@
 AdvEvidenceBatchJobs=About %1 finished, failed and canceled jobs are older than the retention; jobs on hold are kept: %2. Up to %3 GB.
 AdvEvidenceCopyKeeps=%1: %2 GB and %3 rows stay in every copy without transactions.
 AdvEvidenceDmf=%1 projects, of them single-use %2 (-1 means not known); data management tables %3 GB; single-use clean up parameter rows %4.
-AdvEvidenceGrowth=Growth %1 GB a month; in 12 months %2 GB; %3 days of series; runway %4 months (-1 means the capacity is not known).
+AdvEvidenceGrowth=Growth %1 GB a month; in 12 months %2 GB; %3 days of series; runway %4 months, counting only the tables of this database as used capacity (-1 means the capacity is not known).
+AdvEvidenceGrowthTenant=Growth %1 GB a month; in 12 months %2 GB; %3 days of series; runway %4 months, from the entered tenant used capacity of %5 GB and the growth of this database alone (-1 means the capacity is not known).
+AdvEvidenceInSchemas=%1 Schemas: %2.
+ ;Evidence of a finding followed by the schemas in which the table was measured.
 AdvEvidenceTableSize=%1: %2 GB, %3 rows.
 AdvMeasureSource=reserved pages (sys.dm_db_partition_stats reserved_page_count)
 AdvMoneyPerMonth=Up to %1 %2 a month at the price per GB of the parameters; the capacity is exceeded by %3 GB.
+AdvPatternUnknownKind=The pattern "%1" is not known. Use Prefix: or Suffix: and a part of the table name.
+ ;Reason why an advisor rule is refused; %1 is the pattern. Do not translate Prefix: and Suffix:.
 AdvSz01Action=Plan the capacity: compare the growth with the capacity of the tenant and act on the largest growing tables.
 AdvSz01Cause=The database grows; the slope is measured over the daily size series.
 AdvSz01Risk=None: the finding only measures.
@@ -23,12 +28,12 @@ AdvSz06Risk=Jobs on hold of the client are not touched; the clean up removes his
 AdvSz06Title=Old batch jobs take space
 AdvSz06Verify=The next size snapshot after the clean up shows the batch tables smaller.
 AdvSz06Where=System administration, batch job clean up.
-AdvSz08Action=Make the integration reuse its project, then run the clean up of single-use projects.
-AdvSz08Cause=An integration creates a data management project for every message.
+AdvSz08Action=Check what creates the projects; if an integration does, make it reuse its project. Then run the clean up of single-use projects.
+AdvSz08Cause=The data management projects or their tables reached the threshold. To look at: an integration that creates a project for every message.
 AdvSz08Risk=A project that a recurring job uses must not be removed.
 AdvSz08Title=Data management projects pile up
 AdvSz08Verify=The next size snapshot shows fewer projects and smaller data management tables.
-AdvSz08Where=Data management, clean up of single-use projects; the integration of the partner.
+AdvSz08Where=Data management, clean up of single-use projects; the integrations that create projects.
 AdvSz12Action=Run the purchase update history clean up for executed updates.
 AdvSz12Cause=The history of purchase updates is kept.
 AdvSz12Risk=Only executed updates are removed; open updates stay.
@@ -82,7 +87,7 @@ DutyAnalysisMaintainDescription=Capture size snapshots, rebuild the daily size s
  ;Description of the duty that runs the analysis tasks.
 DutySetupMaintain=Maintain table size setup
  ;Label of the duty that maintains the setup and sends to the portal.
-DutySetupMaintainDescription=Maintain the parameters, the tracked tables and the table groups, view the send log, refresh the recommendations, send to the portal and clean up the snapshots
+DutySetupMaintainDescription=Maintain the parameters, the tracked tables and the table groups, view the send log, refresh the recommendations, send to the portal, clean up the snapshots and load advisor rules from a file
  ;Description of the duty that maintains the setup and sends to the portal.
 EdtPricePerGB=Price per GB a month
 EdtPricePerGBHelp=The list price of one gigabyte of additional database capacity a month, from secondary sources; with a price of zero no money is shown.
@@ -328,15 +333,23 @@ PrivilegeTableSetupMaintain=Maintain tracked tables
  ;Label of the privilege SIMSTSizeTableSetupMaintain.
 PrivilegeTableSetupMaintainDescription=Set the table group of a tracked table and keep it out of the statistics that are sent
  ;Description of the privilege SIMSTSizeTableSetupMaintain.
+PrivilegeIndexView=View indexes of tables (obsolete)
+ ;Label of the privilege that opens the indexes of a table.
+PrivilegeIndexViewDescription=Obsolete, kept for roles that hold it. The privilege View table sizes opens the indexes of a tracked table
+ ;Description of the privilege that opens the indexes of a table.
 PrivilegeTableView=View table sizes
  ;Label of the privilege SIMSTSizeTableView.
 PrivilegeTableViewDescription=View the tracked tables, their sizes and the facts of a table
  ;Description of the privilege SIMSTSizeTableView.
 RecommendationLinkMissing=The selected recommendation has no web address to open.
  ;Warning when the address of a recommendation is missing or is not a web address.
+WarningMissingTablesNotProven=%1 tracked tables were not measured and keep their last size. The database login may not see all objects, so it is not known whether these tables still exist.
+ ;Warning of a capture when the login lacks the right to see the definition of all objects. %1 is the number of tables.
+WarningServiceLimitNotRead=The size limit of the database service objective could not be read. The sizes are captured without it.
+ ;Warning of a capture when the database refuses the view of the service limits.
 RoleAnalyst=Table size analyst
  ;Label of the role that views and runs the table size analysis.
-RoleAnalystHelp=Views the table size data and runs the capture, the daily series rebuild and the recommendations refresh. Cannot change the setup, see the send log or send anything to the portal
+RoleAnalystHelp=Views the table size data; runs the capture, the daily series rebuild and the data age refresh. Runs the advisor, works with its findings and changes its rules and parameters; has the standard duty of the optimization advisor workspace. Cannot change the table size setup, refresh the recommendations, see the send log, load advisor rules from a file or send anything to the portal
  ;Description of the table size analyst role.
 SendResultFailed=Failed
  ;Result of a send that was refused or did not reach the portal.
@@ -1021,7 +1034,7 @@ RiskLevelMedium=Medium
  ;Risk - Medium.
 RoleAdministrator=Table size administrator
  ;Label of the administrator role.
-RoleAdministratorHelp=Maintains the table size setup, runs the analysis, sends the results to the table size portal and sees the send log
+RoleAdministratorHelp=Maintains the table size setup, loads advisor rules from a file, runs the analysis, sends the results to the table size portal and sees the send log
  ;Description of the table size administrator role.
 RoleViewer=Table size viewer
  ;Label of the viewer role.

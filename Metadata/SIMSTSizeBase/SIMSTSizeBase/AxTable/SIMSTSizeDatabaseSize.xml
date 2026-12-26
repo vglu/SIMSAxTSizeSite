@@ -12,22 +12,11 @@ public class SIMSTSizeDatabaseSize extends common
 				<Name>updateData</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Records how large the database files are and how much of them is actually in use.
+    /// Records how large the database files are and how much of them is in use.
     /// </summary>
     /// <remarks>
-    /// Two distinct numbers, deliberately kept apart. `size` is what SQL Server has
-    /// allocated on disk; `SpaceUsed` is what is filled. Deleting rows moves used space
-    /// down but leaves allocated space untouched until someone runs SHRINK — so a cleanup
-    /// that genuinely freed 40 GB shows no change at all in the allocated figure. Reporting
-    /// only allocated size made successful cleanups look like they did nothing.
-    ///
-    /// Both figures are now summed across every ROWS file. The previous loop assigned
-    /// instead of accumulating, so a database with more than one data file — the normal
-    /// case for a large F&amp;O install — reported only whichever file the query happened to
-    /// return last, understating the database by as much as the other files combined.
-    ///
-    /// The time stored is the moment of the reading. The stamp of the snapshot is the day that
-    /// the reading is filed under and can be a noon of yesterday.
+    /// Allocated and used size are kept apart, because deleted rows lower only the used size.
+    /// Both are summed over all data files; the stored time is the moment of the reading.
     /// </remarks>
     public static void updateData()
     {
@@ -96,6 +85,53 @@ public class SIMSTSizeDatabaseSize extends common
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>serviceLimits</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the limits of the service objective, and warns when the database refuses the reading.
+    /// </summary>
+    /// <param name = "_connection">The connection of the reading of the files.</param>
+    /// <param name = "_statement">The query that returns the name and the largest size in MB.</param>
+    /// <returns>The largest size in MB and the name of the service objective; 0 and empty when not readable.</returns>
+    public static container serviceLimits(Connection _connection, str _statement)
+    {
+        Statement statement;
+        ResultSet resultSet;
+        int64 serviceMaxMb;
+        str serviceObjective;
+        int infologStart = infologLine();
+
+        try
+        {
+            statement = _connection.createStatement();
+            resultSet = statement.executeQueryWithParameters(_statement, SqlParams::create());
+
+            if (resultSet.next())
+            {
+                serviceObjective = resultSet.getString(1);
+                serviceMaxMb = resultSet.getInt64(2);
+            }
+
+            resultSet.close();
+            statement.close();
+        }
+        catch (Exception::Error)
+        {
+            infolog.clear(infologStart);
+            warning("@SIMSTSize:WarningServiceLimitNotRead");
+        }
+        catch (Exception::CLRError)
+        {
+            infolog.clear(infologStart);
+            warning("@SIMSTSize:WarningServiceLimitNotRead");
+        }
+
+        return [serviceMaxMb, serviceObjective];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>readLimits</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -137,17 +173,7 @@ public class SIMSTSizeDatabaseSize extends common
             return [capMb, 0, ''];
         }
 
-        statement = _connection.createStatement();
-        resultSet = statement.executeQueryWithParameters(governanceStatement, SqlParams::create());
-
-        if (resultSet.next())
-        {
-            serviceObjective = resultSet.getString(1);
-            serviceMaxMb = resultSet.getInt64(2);
-        }
-
-        resultSet.close();
-        statement.close();
+        [serviceMaxMb, serviceObjective] = SIMSTSizeDatabaseSize::serviceLimits(_connection, governanceStatement);
 
         return [capMb, serviceMaxMb, serviceObjective];
     }

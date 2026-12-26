@@ -81,6 +81,7 @@ public final class SIMSAdvFindingWriter
         int newCount;
         int closedCount;
         int refusedCount;
+        SIMSAdvRuleId succeededRuleId = _ruleContext.settingText(SIMSAdvConstants::SettingSucceedsRule);
 
         this.checkNoTransaction();
 
@@ -114,13 +115,26 @@ public final class SIMSAdvFindingWriter
                 continue;
             }
 
-            foundCount++;
             seenKeys.add(SIMSAdvFindingWriter::objectKey(draft.parmObjectKey(), draft.parmCompany()));
 
             select firstonly forupdate finding
                 where finding.RuleId == rule.RuleId
                    && finding.ObjectKey == draft.parmObjectKey()
                    && finding.Company == draft.parmCompany();
+
+            if (SIMSAdvFindingWriter::isUntouched(finding) && SIMSAdvFindingWriter::isDismissedUnder(succeededRuleId, draft))
+            {
+                if (finding.RecId && finding.WithdrawReason != SIMSAdvWithdrawReasonType::UserDismissed)
+                {
+                    this.withdraw(finding, SIMSAdvWithdrawReasonType::UserDismissed, _ruleContext.evaluatedAt());
+                    finding.update();
+                    closedCount++;
+                }
+
+                continue;
+            }
+
+            foundCount++;
 
             if (!finding.RecId)
             {
@@ -162,7 +176,7 @@ public final class SIMSAdvFindingWriter
 
         if (!_findingSink.truncated())
         {
-            closedCount = this.closeGone(_ruleContext, _evaluator, seenKeys);
+            closedCount += this.closeGone(_ruleContext, _evaluator, seenKeys);
         }
 
         result = foundCount ? SIMSAdvRunResultType::Found : SIMSAdvRunResultType::NothingFound;
@@ -177,6 +191,46 @@ public final class SIMSAdvFindingWriter
         ttscommit;
 
         return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isDismissedUnder</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether a user dismissed the object of a draft under the rule that this rule succeeds.
+    /// </summary>
+    private static boolean isDismissedUnder(SIMSAdvRuleId _succeededRuleId, SIMSAdvFindingDraft _draft)
+    {
+        SIMSAdvFinding finding;
+
+        if (!_succeededRuleId)
+        {
+            return false;
+        }
+
+        select firstonly RecId from finding
+            where finding.RuleId == _succeededRuleId
+               && finding.ObjectKey == _draft.parmObjectKey()
+               && finding.Company == _draft.parmCompany()
+               && finding.WithdrawReason == SIMSAdvWithdrawReasonType::UserDismissed;
+
+        return finding.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isUntouched</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether no user has marked a finding as done; a finding that is not stored counts as untouched.
+    /// </summary>
+    private static boolean isUntouched(SIMSAdvFinding _finding)
+    {
+        return _finding.ActedDateTime == utcDateTimeNull()
+            && _finding.PriorActedDateTime == utcDateTimeNull();
     }
 
 ]]></Source>
@@ -484,14 +538,19 @@ public final class SIMSAdvFindingWriter
 				<Name>withdrawRule</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Withdraws the open findings of a rule that the client disabled and marks the counted findings of its module again.
+    /// Closes the open findings of a rule that is off or retired; a finding marked as done is measured first.
     /// </summary>
-    /// <param name = "_ruleId">The rule.</param>
-    public void withdrawRule(SIMSAdvRuleId _ruleId)
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <param name = "_evaluator">The evaluator of the rule; null when it is not installed, which withdraws every finding.</param>
+    /// <remarks>
+    /// A marked finding is confirmed by its saving, and stays open while no measurement is later than its mark.
+    /// </remarks>
+    public void withdrawRule(SIMSAdvRuleContext _ruleContext, SIMSAdvEvaluator _evaluator)
     {
+        SIMSAdvRule rule = _ruleContext.rule();
         SIMSAdvFinding finding;
-        SIMSAdvRule rule = SIMSAdvRule::find(_ruleId);
         utcdatetime currentDateTime = DateTimeUtil::utcNow();
+        int closedMarked;
 
         ttsbegin;
 
@@ -500,15 +559,71 @@ public final class SIMSAdvFindingWriter
                 WithdrawReason = SIMSAdvWithdrawReasonType::RuleDisabled,
                 ClosedDateTime = currentDateTime,
                 CountedOnCard = NoYes::No
-            where finding.RuleId == _ruleId
-               && finding.State == SIMSAdvFindingStateType::Found;
+            where finding.RuleId == rule.RuleId
+               && finding.State == SIMSAdvFindingStateType::Found
+               && finding.ActedDateTime == utcDateTimeNull();
 
         ttscommit;
 
-        if (finding.rowCount() && rule.RecId)
+        closedMarked = this.closeMarkedOfRule(_ruleContext, _evaluator, currentDateTime);
+
+        if (finding.rowCount() || closedMarked)
         {
             this.markCounted(rule.Module, SIMSAdvModuleBase::unitOf(rule.Module));
         }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>closeMarkedOfRule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Closes the marked findings of a rule that is off, as verified when they show their saving and withdrawn otherwise.
+    /// </summary>
+    /// <param name = "_ruleContext">The rule and its settings.</param>
+    /// <param name = "_evaluator">The evaluator of the rule; may be null.</param>
+    /// <param name = "_closedAt">The moment.</param>
+    /// <returns>The number of findings closed.</returns>
+    private int closeMarkedOfRule(SIMSAdvRuleContext _ruleContext, SIMSAdvEvaluator _evaluator, utcdatetime _closedAt)
+    {
+        SIMSAdvRule rule = _ruleContext.rule();
+        SIMSAdvFinding finding;
+        SIMSAdvMeasureResult measure;
+        real confirmShare = _ruleContext.setting(SIMSAdvConstants::SettingConfirmShare, SIMSAdvConstants::DefaultConfirmSharePercent);
+        int closed;
+
+        ttsbegin;
+
+        while select forupdate finding
+            where finding.RuleId == rule.RuleId
+               && finding.State == SIMSAdvFindingStateType::Found
+               && finding.ActedDateTime != utcDateTimeNull()
+        {
+            measure = _evaluator ? _evaluator.remeasure(_ruleContext, finding) : SIMSAdvMeasureResult::notMeasured();
+
+            if (measure.isMeasured() && measure.measuredAt() <= finding.ActedDateTime)
+            {
+                continue;
+            }
+
+            if (measure.isMeasured() && SIMSAdvFindingWriter::isConfirmed(finding, measure, confirmShare))
+            {
+                this.insertConfirmation(finding, measure);
+                this.closeMeasured(finding, SIMSAdvFindingStateType::Confirmed, measure, _closedAt);
+            }
+            else
+            {
+                this.withdraw(finding, SIMSAdvWithdrawReasonType::RuleDisabled, _closedAt);
+            }
+
+            finding.update();
+            closed++;
+        }
+
+        ttscommit;
+
+        return closed;
     }
 
 ]]></Source>
@@ -713,6 +828,8 @@ public final class SIMSAdvFindingWriter
     /// <returns>The number of findings closed.</returns>
     /// <remarks>
     /// Only a marked finding measured after its mark can be verified; a gone condition without a mark is withdrawn.
+    /// A marked finding that its rule no longer covers waits for that measurement, and is withdrawn when it shows no saving.
+    /// A changed limit withdraws a marked finding too.
     /// </remarks>
     private int closeGone(SIMSAdvRuleContext _ruleContext, SIMSAdvEvaluator _evaluator, Set _seenKeys)
     {
@@ -738,11 +855,19 @@ public final class SIMSAdvFindingWriter
             {
                 this.withdraw(finding, SIMSAdvWithdrawReasonType::ObjectGone, currentDateTime);
             }
+            else if (measure.isNotCovered() && (!measure.isMeasured() || finding.ActedDateTime == utcDateTimeNull()))
+            {
+                this.withdraw(finding, SIMSAdvWithdrawReasonType::NotCovered, currentDateTime);
+            }
+            else if (measure.isRuleChanged())
+            {
+                this.withdraw(finding, SIMSAdvWithdrawReasonType::RuleChanged, currentDateTime);
+            }
             else if (!measure.isMeasured())
             {
                 this.withdraw(finding, SIMSAdvWithdrawReasonType::NotMeasured, currentDateTime);
             }
-            else if (measure.conditionHolds() || measure.measuredAt() <= finding.FirstFoundDateTime)
+            else if ((measure.conditionHolds() && !measure.isNotCovered()) || measure.measuredAt() <= finding.FirstFoundDateTime)
             {
                 continue;
             }
@@ -758,6 +883,10 @@ public final class SIMSAdvFindingWriter
             {
                 this.insertConfirmation(finding, measure);
                 this.closeMeasured(finding, SIMSAdvFindingStateType::Confirmed, measure, currentDateTime);
+            }
+            else if (measure.isNotCovered())
+            {
+                this.withdraw(finding, SIMSAdvWithdrawReasonType::NotCovered, currentDateTime);
             }
             else
             {
@@ -864,6 +993,9 @@ public final class SIMSAdvFindingWriter
     /// </summary>
     /// <param name = "_finding">The finding.</param>
     /// <param name = "_measure">The later measurement.</param>
+    /// <remarks>
+    /// The mark is left empty when a related rule verified the same clean-up, because the card counts rows with a mark.
+    /// </remarks>
     private void insertConfirmation(SIMSAdvFinding _finding, SIMSAdvMeasureResult _measure)
     {
         SIMSAdvConfirmation confirmation;
@@ -873,13 +1005,48 @@ public final class SIMSAdvFindingWriter
         confirmation.Module = _finding.Module;
         confirmation.ObjectKey = _finding.ObjectKey;
         confirmation.ConfirmedDateTime = _measure.measuredAt();
-        confirmation.ActedDateTime = _finding.ActedDateTime;
+        confirmation.ActedDateTime = SIMSAdvFindingWriter::isCountedByRelatedRule(_finding) ? utcDateTimeNull() : _finding.ActedDateTime;
         confirmation.MeasurementRef = _measure.measurementRef();
         confirmation.BeforeValue = _finding.MeasuredValue;
         confirmation.AfterValue = _measure.value();
         confirmation.GBFreed = max(0.0, _measure.freedGB());
         confirmation.MinutesPerDaySaved = max(0.0, _measure.savedMinutes());
         confirmation.insert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isCountedByRelatedRule</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether the predecessor or the successor of the rule already verified the same clean-up of the object.
+    /// </summary>
+    /// <param name = "_finding">The finding that is verified.</param>
+    /// <returns>true if the journal has a counted row of the related rule; otherwise, false.</returns>
+    /// <remarks>
+    /// It is the same clean-up when it was measured after this finding was last seen; a later growth is seen again first.
+    /// </remarks>
+    private static boolean isCountedByRelatedRule(SIMSAdvFinding _finding)
+    {
+        SIMSAdvConfirmation confirmation;
+        SIMSAdvFinding relatedFinding;
+        SIMSAdvRuleSetting ruleSetting;
+
+        select firstonly RecId from confirmation
+            where confirmation.Module == _finding.Module
+               && confirmation.ConfirmedDateTime > _finding.LastSeenDateTime
+               && confirmation.ObjectKey == _finding.ObjectKey
+               && confirmation.ActedDateTime != utcDateTimeNull()
+            exists join relatedFinding
+                where relatedFinding.RecId == confirmation.FindingRefRecId
+                   && relatedFinding.Company == _finding.Company
+            exists join ruleSetting
+                where ruleSetting.Name == SIMSAdvConstants::SettingSucceedsRule
+                   && ((ruleSetting.RuleId == _finding.RuleId && ruleSetting.TextValue == confirmation.RuleId)
+                    || (ruleSetting.RuleId == confirmation.RuleId && ruleSetting.TextValue == _finding.RuleId));
+
+        return confirmation.RecId != 0;
     }
 
 ]]></Source>

@@ -1,0 +1,38 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>SampleAdvRuleSource</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Adds the rules of a resource of this model to the table size module.
+/// </summary>
+[System.ComponentModel.Composition.ExportAttribute(identifierStr(Dynamics.AX.Application.SIMSAdvIRuleSource)),
+System.ComponentModel.Composition.ExportMetadataAttribute(enumStr(SIMSAdvModuleType), 'Size')]
+public final class SampleAdvRuleSource implements SIMSAdvIRuleSource
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>module</Name>
+				<Source><![CDATA[
+    public SIMSAdvModuleType module()
+    {
+        return SIMSAdvModuleType::Size;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>seedResource</Name>
+				<Source><![CDATA[
+    public str seedResource()
+    {
+        return resourceStr(SampleAdvRules);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -8,8 +8,9 @@
 /// </summary>
 public final class SIMSTSizeAdvSizes
 {
-    private const str DefaultSchemaName = 'dbo';
+    public const str DefaultSchemaName = 'dbo';
     private const str PatternSeparator = ':';
+    private const str ListSeparator = ';';
 }
 ]]></Declaration>
 		<Methods>
@@ -58,6 +59,50 @@ public final class SIMSTSizeAdvSizes
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>totalOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds up the registry rows of a table name over its schemas.
+    /// </summary>
+    /// <param name = "_tableName">The table name.</param>
+    /// <returns>The megabytes, the number of rows, a container of the schemas and one of the record IDs.</returns>
+    /// <remarks>
+    /// A table that is excluded from the statistics, and a row without a schema, count only when there is no other row.
+    /// </remarks>
+    public static container totalOf(TableName _tableName)
+    {
+        SIMSTSizeTable sizeTable;
+        real megabytes;
+        int64 recordCount;
+        container schemaNames;
+        container recordIds;
+        NoYes isExcluded;
+
+        while select RecId, SchemaName, TotalSize, RecordCount, SkipFromStatistics from sizeTable
+            order by SkipFromStatistics, SchemaName desc
+            where sizeTable.TableName == _tableName
+        {
+            if (!conLen(schemaNames))
+            {
+                isExcluded = sizeTable.SkipFromStatistics;
+            }
+            else if (sizeTable.SkipFromStatistics != isExcluded || !sizeTable.SchemaName)
+            {
+                break;
+            }
+
+            megabytes += sizeTable.TotalSize;
+            recordCount += sizeTable.RecordCount;
+            schemaNames += sizeTable.SchemaName;
+            recordIds += sizeTable.RecId;
+        }
+
+        return [megabytes, recordCount, schemaNames, recordIds];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>gigabytesAt</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -65,22 +110,27 @@ public final class SIMSTSizeAdvSizes
     /// </summary>
     /// <param name = "_tableNames">A container of table names.</param>
     /// <param name = "_at">The moment.</param>
+    /// <param name = "_schemaNames">The schemas in which each name is counted; the default schema by default.</param>
     /// <returns>The gigabytes; a table without a stored row up to the moment counts as zero.</returns>
-    public static real gigabytesAt(container _tableNames, utcdatetime _at)
+    public static real gigabytesAt(container _tableNames, utcdatetime _at, container _schemaNames = [DefaultSchemaName])
     {
         SIMSTSizeSnapshot snapshot;
         real megabytes;
         int i;
+        int j;
 
         for (i = 1; i <= conLen(_tableNames); i++)
         {
-            select firstonly TotalSize from snapshot
-                order by SnapshotDateTime desc
-                where snapshot.SchemaName == DefaultSchemaName
-                   && snapshot.TableName == conPeek(_tableNames, i)
-                   && snapshot.SnapshotDateTime <= _at;
+            for (j = 1; j <= conLen(_schemaNames); j++)
+            {
+                select firstonly TotalSize from snapshot
+                    order by SnapshotDateTime desc
+                    where snapshot.SchemaName == conPeek(_schemaNames, j)
+                       && snapshot.TableName == conPeek(_tableNames, i)
+                       && snapshot.SnapshotDateTime <= _at;
 
-            megabytes += snapshot.TotalSize;
+                megabytes += snapshot.TotalSize;
+            }
         }
 
         return SIMSAdvConstants::gigabytes(megabytes);
@@ -165,6 +215,51 @@ public final class SIMSTSizeAdvSizes
         }
 
         return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>patternRefusal</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks that each pattern of a list has a known kind and, where the kind compares names, a text.
+    /// </summary>
+    /// <param name = "_patterns">The patterns, separated by semicolons.</param>
+    /// <returns>The reason that names the first unknown pattern; empty when all patterns are known.</returns>
+    public static str patternRefusal(str _patterns)
+    {
+        container patterns = str2con(_patterns, ListSeparator, false);
+        str pattern;
+        str kind;
+        str patternText;
+        int separator;
+        boolean isKnown;
+        int i;
+
+        for (i = 1; i <= conLen(patterns); i++)
+        {
+            pattern = strLRTrim(conPeek(patterns, i));
+
+            if (!pattern)
+            {
+                continue;
+            }
+
+            separator = strScan(pattern, PatternSeparator, 1, strLen(pattern));
+            kind = strUpr(subStr(pattern, 1, max(separator - 1, 0)));
+            patternText = separator ? subStr(pattern, separator + 1, strLen(pattern) - separator) : '';
+
+            isKnown = kind == strUpr(enumLiteralStr(SIMSTSizeMatchKind, DmfStaging))
+                || (patternText && (kind == strUpr(enumLiteralStr(SIMSTSizeMatchKind, Prefix)) || kind == strUpr(enumLiteralStr(SIMSTSizeMatchKind, Suffix))));
+
+            if (!isKnown)
+            {
+                return strFmt("@SIMSTSize:AdvPatternUnknownKind", pattern);
+            }
+        }
+
+        return '';
     }
 
 ]]></Source>

@@ -312,6 +312,14 @@
   {
     "Row": "Setting",
     "RuleId": "SZ-12S",
+    "Name": "SucceedsRule",
+    "Unit": "Text",
+    "DefaultValue": "0",
+    "TextValue": "SZ-12"
+  },
+  {
+    "Row": "Setting",
+    "RuleId": "SZ-12S",
     "Name": "Pattern",
     "Unit": "Text",
     "DefaultValue": "0",
